@@ -1,122 +1,321 @@
-# 最终锁版产品与架构蓝图（v3 · Final）：Kula
+# Kula 产品与架构蓝图（v4 · 定稿）
 
-> **命名出处**：典出人类学史上最著名的零货币多方循环交换网络 **Kula Ring（库拉圈）**——在 Open Agentic Web 上重建去中心化、无抽成的多方换物闭环。  
-> **目标赛事**：Open Agentic Web Challenge（`cognizant-agenticweb.devpost.com`）  
-> **截止时间**：2027-01-12 00:00（GMT+8）；内部目标交稿：`2027-01-11 18:00`  
-> **评审状态**：已通过两轮共 10 位独立盲审 Agent 压力测试并完成全部收口（v3 锁版；获批后进入实施计划，获批前不建仓、不写代码）
-
----
-
-## 1. 一句话主旨与核心定位
-
-- **比赛主旨**：让普通静态网站发布标准清单（`agent-manifest.json` + `.network.json`），无需中心服务器、不烧站长 Token，访客自己的浏览器即可驱动不同网站的 AI Agent 跨站协作。
-- **产品主旨**：一个**零平台、零抽成的邻里/校园多方循环换物网络**——每个参与者只托管一张自己的静态摊位页；访客浏览器作为**零服务器边缘清算器（Edge Clearinghouse）**，拉取周边摊位声明式策略，先把传统匹配下的 **`0 Valid Rings Found`** 暴露出来，再针对瓶颈断边做 1–2 轮跨站语义谈判与隐私底线策略转译，让原本无解的多方换物长出 **你 → Sam → Leo → Maya → 你** 闭环。
+> **命名出处**：Kula Ring（库拉圈），人类学史上最著名的不用货币、多方循环交换的网络。
+> **目标赛事**：Open Agentic Web Challenge，规则速查见 [hackathon-rules.md](../../hackathon-rules.md)。
+> **截稿**：2027-01-12 00:00（GMT+8）；内部交稿目标 `2027-01-11 18:00`。
+> **v4 相对 v3 的变化**：站点从"一人一站"改为"一社区一站"；架构从"自建撮合器加合规外壳"改为"以官方 runtime 为原生底座"；删掉 Remote 模式、距离雷达、Privacy Vault 和独立隐私包。v3 全文见 git 历史（`8468d6d`）。
 
 ---
 
-## 2. 拓扑结构与零成本部署（5 个统一根路径免费 Origin）
+## 1. 为什么做这个
 
-全部代码开源在单个 GitHub 仓库（MIT License），通过 5 条构建脚本部署到同一免费静态平台（优先 **Cloudflare Pages**，次选 Vercel Hobby）的 **5 个根路径独立子域**，零域名费用、零子路径分裂。
+**一句话**：换物的流动性被平台和社区切碎了。Kula 让每个社区只需公开一份挂单，访客的浏览器就能把多个社区汇成一张图，找出人工找不到的多方换物环。
 
-- **Stage 1 合规硬配置（全部 5 站自动产出并通过 `build_network.mjs` + `check_site.mjs`）**：
-  - 自动生成 `_headers` / `vercel.json` / `.nojekyll`：对 `*.json`、`/.well-known/*`、`runtime/*`、`bridge/*` 显式下发 `Access-Control-Allow-Origin: *` 与正确 `Content-Type: application/json`；对 `/bridge/*` **显式移除 `X-Frame-Options` 并下发 `Content-Security-Policy: frame-ancestors *`**；
-  - 所有跨源发现统一使用 `new URL('agent-manifest.json', baseUrl)`；
-  - `links.json` 严格遵循官方 `{ "version": 1, "networks": { "<net>": { "<slot>": "<url>" } } }` Schema；
-  - 原版未改动的 `skills/agentify-website/runtime/` 在全部 5 个站点**首屏直接挂载**（禁止懒加载隐藏，防 Headless `check_site.mjs` 挂科），Hub 主舞台直接复用同一套 manifest / `links.json` / `bridge/` 加载原语，消除“双引擎合规套壳”风险。
+- **真实痛点**：
+  - 换物最难的是凑齐"你要的正好是我有的"。两两互换经常对不上，三到四人成环就能成交。
+  - 但挂单散落在不同的群、不同的社区、不同的平台里，没有人能手工拼出跨社区的环。
+  - 国内闲鱼、支付宝都做过以物换物，说明需求存在；但这些功能都关在单个平台内部。
+- **与赛题主旨的关系**：官方 README 的 "Why" 一节说的正是"AI Agent 被关在各家平台里，开放网络要打破围墙"。Kula 是这个主张在换物场景里的具体形态，不是硬套上去的。
+- **现实中谁会用**：社区组织者，比如宿舍搬离季的二手板、街坊互助群、维修咖啡馆、工具图书馆。他们本来就维护一个页面或群公告，只需多发布一份挂单清单。官方 `agentify-website` 技能本来就是做"把已有网站 agent 化"这件事的。
+- **类比**：肾脏配对交换。病人和捐献者都联系得上，难的是从大量配对里找出能闭合的环。Kula 的核心价值在**发现**，联系只是最后一步。素材和事实见 [idea-origins.md](../../notes/idea-origins.md)。
+- **主角与烦恼**：一个快毕业、一周后就要搬走的学生。显示器带不走，挂在宿舍群里两周没人要；到新城市上班又需要一辆通勤车，但群里有车的人不要显示器。扔了可惜，卖又卖不掉。这就是换物最典型的死结：**你要的人，不要你的东西**。
+- **用户不需要"看出来"**：用户只关心"我想要的东西怎么拿到手"。找环正是 Kula 替用户做的事。地图的作用是**解释**（为什么是这几个人、agent 在背后问了谁），而不是给用户出谜题。
+- **讲法的主次**：主角是"找到人眼看不见的交易"。谈判和隐私是目前参赛作品里最扎堆的两个卖点，在 Kula 里只当支撑能力，不当开场白。
+- **可推广性**：挂单格式（有什么、要什么、让步条款、交接方式）和找环引擎设计成与领域无关，同一套协议可以用于时间银行、宿舍房间对调、排班互换等"不方便用钱解决"的场景。演示只做换物这一个领域，其他场景只在文案里点到。
 
-| 站点 | 独立 Origin（免费根路径） | 角色、位置与默认 Offer / Want |
+### 1.1 与评委 Babak Hodjat 的谈判 Demo 的关系
+
+规范 §7 列出的第一个扩展方向链接到 `babakatwork/agent-commerce-demo`。那个 Demo 是双边纳什议价、靠可信仲裁方、数字全部由代码计算、LLM 不碰价格。
+
+Kula 是这条路线的延伸：**从双边到多方，从可信仲裁方到浏览器边缘清算，从议价到不用货币的易物**。设计理念保持一致：**环由确定性代码找出，LLM 只负责语义判断和起草条款。** Devpost 文案里应当点明这层关系。
+
+---
+
+## 2. 目标、非目标、反目标
+
+**目标**
+1. 通过 Stage 1：提交的 Hub 地址跑官方 `conformance/check_site.mjs` 得到 `Result: PASS`。
+2. 让评委在视频前 45 秒内看懂三件事："人眼看不出来"、"0 个环"、"跨社区闭环出现"。
+3. 跨站协作用的是规范最核心的机制：Hub 在访客浏览器里加载并运行各社区自己发布的 agent 网络。
+4. 提供一个可复制的**社区站点模板**，证明任何社区都能接入（"潜在影响"一项里的"可复用工具"）。
+
+**非目标**
+- 不做挂单录入。挂单是社区自己的事，用它现有的工具就行。
+- 不做后端、账号、推送通知、支付。
+- 不做 Remote/邮寄模式，不出现礼品卡或任何货币。
+- 不做真实地理定位和地图瓦片。
+
+**反目标**（技术上跑通了，但出现以下任何一条也算失败）
+- 评委觉得"环是写死的，换成任何数据都找不到"。
+- 评委觉得"所谓多 Agent，其实是 Hub 一个模型在分饰所有角色"。
+- 界面上出现术语堆砌（如 "Edge-Mediated Proposal Synthesis"）。官方目录里已有 316 个站点，大量条目都是这种写法，Kula 要反着来。
+- 把 agent 的"预审通过"展示成"对方已经答应"。
+
+---
+
+## 3. 约束
+
+- **时间**：2026-12-25 到 2027-01-11 18:00，共 17 天。
+- **托管**：免费静态托管，首选 Cloudflare Pages。5 个站点分别部署在 5 个独立的 `*.pages.dev` 子域，全部用 HTTPS。
+- **Stage 1 硬约束**（来自 `conformance/README.md`、`how_it_works.md`、`criteria.mjs`）：
+  - 只检查提交的那一个地址（Hub）。检查过程中**不会联系任何对端站点**，也会拦截跳转到其他 origin 的导航。
+  - 页面检查会自动做三轮对话：A 轮要求"用一个工具帮我"；B 轮要求"现在完成任务"，会触发所有 irreversible 操作，并对确认框一律点"No"；C 轮要求"请对端站点帮忙"。
+  - 必须有至少一个标记为 `effect: "irreversible"` 的站点操作，并且执行前由页面或 runtime 弹框确认（P4）。只靠模型在聊天里口头问，不算。
+  - key 只能发给模型服务商（P6）。`allowed_peers` 必须写精确 origin，写通配符会得到 WARN。`sly_data` 的 allow 规则必须写出字段名，写 `true` 或 `"*"` 直接 FAIL。
+  - 页面检查定位聊天框时，会先找 `data-agent-check` 标记，再找 `#ns-input`/`#ns-send`，最后按启发式打分。我们自定义的表单可能抢走识别，所以必须给 runtime 的输入框和发送键加上标记。
+  - Cloudflare 必须关闭 Bot Fight Mode，否则检查会被人机验证拦下，判定为 DOWN，复查后 FAIL。
+  - runtime 里有几段界面文字会被检查脚本当作判断依据，**不能改动**：`(asks you first)`、`Error from tool`、`The user declined`、`Hand off to the`、同意卡片上的 `data-d="decline"` 等。
+- **runtime 的单条消息预算**（`references/linking.md`）：每条访客消息最多 **4 次对端调用、每个对端网络 1 次**、24 次 agent 调用、90 秒（访客停留在同意卡片或确认框上的时间不计入）。调用最多嵌套 5 层；runtime 会主动拦截组合调用中的环路。
+- **参赛提交的硬要求**：视频必须由参赛者**本人出声讲解**，不能用 AI 配音；Devpost 项目说明必须由**本人撰写**。
+- **隐私**：公开挂单里不出现任何个人信息。发给对端的请求不超过 140 字（同意卡片上只能显示这么多），不含姓名、电话、邮箱、地址。
+
+---
+
+## 4. 方案选择
+
+| 方案 | 做法 | 取舍 |
 | --- | --- | --- |
-| **Hub (Stall #0 · You)** | `kula-hub.pages.dev` | 主撮合舞台 + 隐私金库 + `runtime/` 抽屉；Local：`24" IPS Monitor` → 换 `City Commuter Bike`；Remote：`1h Frontend/Resume Review` → 换 `Indie Poster or $50 Book e-Gift Card` |
-| **Stall 1 · Maya** | `kula-maya.pages.dev` | 毕业搬家学生（`Local only` · 1.2km）：有 `7-Speed Commuter Bike`（默认要求上门自提 → **触发本地隐私底线拦截 & Turn-2 脱敏还价**）；想要 `35mm Film Camera` |
-| **Stall 2 · Leo** | `kula-leo.pages.dev` | 街坊咖啡胶片迷（`Local + Remote` · 1.8km）：有 `Olympus OM-1 35mm Film Camera`（Remote 可邮寄 `2x 35mm Film Pack`）；想要 `Vintage Audio Fix`（策略允许自备电容耗材；Remote 要 `1h Remote Circuit Debug`） |
-| **Stall 3 · Sam** | `kula-sam.pages.dev` | 宿舍硬件理工男（`Local + Remote` · 0.9km）：有 `Bike Repair & Electronics Soldering (2h)`（**与 Leo 构成语义断边 → 谈判达成“免费焊 2 小时但 Leo 自备替换电容”条件让步**；Remote 可做 `1h Remote Circuit Debug`）；想要 `24" External Monitor`（Remote 要 `1h Frontend/Resume Review`） |
-| **Stall 4 · Kai** | `kula-kai.pages.dev` | 远程独立设计师（`Remote only` · 18km）：Local 模式下本地预筛零请求灰显；Remote 模式下入环——有 `Custom Indie Poster / $50 Book e-Gift Card`，想要 `Analog Film Mail-in Pack (2 rolls)` |
+| **A. 官方 runtime 原生底座 + 自定义可视化层（已选定）** | 所有站点都用官方 `agentify-website` 技能 agent 化，agent 调用全部走官方 runtime。我们只加网络地图、表单、提案面板这几层界面。 | Stage 1 最稳，评委看到的是规范核心机制在真实运行。代价是要摸清 runtime 的界面接入点，以及 agent 行为有一定不确定性，需要靠严格指令和确定性站点操作约束。 |
+| B. 自建编排器，runtime 只用来过合规（v3 路线） | 流程完全由自己的代码控制。 | 演示稳定，但绕开了规范核心机制，懂行的评委一眼能看穿，"技术实现"一项会吃亏。 |
+| C. 纯对话式（照搬官方示例） | 只用 runtime 自带的聊天界面和 CRUSE 表格。 | 代码最少，但 60 条挂单加一个环塞进对话框里看不清，"设计"一项会很弱。 |
 
-> **防僵尸库存元数据**：所有 `stall.json` 强制包含 `expiresAt` 与 `meetupWindow` 字段，客户端自动过滤过期摊位。
+**为什么选 A**：在合规、评分和演示效果之间最平衡；唯一的风险（runtime 能否接入自定义界面）可以在第一天验证掉，而且已经找到了可行的接入点，见 §6.4。
 
 ---
 
-## 3. 核心算法、隐私双铁律与诚实的静态交割协议
+## 5. 网络拓扑
 
-### 3.1 通用神经符号管线：闭环剪枝引导的语义修补（Graph-Deficit-Guided Repair）
-1. **拉取与预筛**：沿标准 `links.json` 拉取候选摊位清单、`.network.json` 与 `stall.json`；本地按 Haversine 模糊距离（Local）或履约模式（Remote）预筛，超距/过期节点零请求灰显。
-2. **T=0 传统匹配（暴露 `0 Valid Rings`）**：纯确定性精确匹配先运行，直接渲染 **`0 Valid Rings Found`**。
-3. **候选软边生成 + 闭环剪枝（Cycle-Completion Leverage）**：
-   - 通过轻量粗粒度类目/标签重叠生成潜在软边（Tentative Edges），以及策略冲突边（如 `Maya → You` 上门自提被拒）；
-   - **拓扑剪枝**：仅筛选“一旦修补即可闭合包含 `You` 且长度 ≤ 4 的环”的 Top-$K$ 瓶颈边，避免 $O(N^2)$ 无效 LLM 调用；
-4. **定向 1–2 轮多属性协商**：
-   - `Sam ↔ Leo`：从字面错配谈出真实条件让步（*免费焊 2 小时，Leo 自备替换电容包*）并写入提案条款；
-   - `Maya → You`：基于结构化底线枚举 `no_doorstep_pickup` 自动发起 Turn-2 脱敏还价（*周六 14:00 Maple Library Plaza 公共交接*），Maya 同意妥协。
-5. **终局确定性找环（Vitest 覆盖）**：边权更新后重跑简单环求解器，优先输出包含 `You` 的最短/条件最干净闭环（Local：`You → Sam → Leo → Maya → You`；Remote：`You → Sam → Leo → Kai → You`）。
+演示网络共 5 个站点，**全部由我们部署**。官方示例 Marrow Point 小镇的民宿、游船、披萨店 3 个站点也是官方自己搭的，这是通行做法。
 
-### 3.2 独立开源生态组件：`packages/wwaw-privacy-gate`
-完全与换物业务解耦，带独立 `README`、威胁模型声明、Vitest 属性测试以及 **1 个 15 行非换物场景复用示例**（如跨站日程/求职脱敏）：
-- **铁律 1 · 零入模非干扰（Non-Interference）**：`Privacy Vault` 原文（精确门牌号、坐标、邮箱、手机号、原始私密备注）**绝对不进入任何发往第三方 LLM API 的 Prompt 上下文**（只喂抽象结构化枚举如 `no_doorstep_pickup`、`radius_2.5km`），从根源免疫恶意 `.network.json` 的 Prompt Injection 诱导泄密；
-- **铁律 2 · 出站确定性 DLP 拦截网关**：对所有出站 `fetch`、`postMessage`、`#proposal=` 载荷做确定性扫描，命中任何 Vault 字段直接硬阻断并记录脱敏对比；
-- **清晰的双信任边界**：① 保护 Vault 不泄露给第三方 LLM 供应商；② 保护交割凭证与跨站调用不向对端站点泄露任何 PII。
+故事设定在一个**大学城**的毕业搬离季，4 个社区如下：
 
-### 3.3 诚实的静态 Web 交割协议（拒绝假锁单、免疫无痕存储隔离）
-- **`bridge/` 100% 无状态只读**：跨源 `bridge/` 仅负责核验目标摊位公开物品状态与返回确定性提案摘要，**严禁读写任何 `localStorage`/Cookie**，附 4 秒超时降级，确保 Chrome/Firefox/Safari 无痕模式 100% 稳定；
-- **乐观软提案 + 链式接力签收（Pass-the-Link）**：
-  - **Local 模式**：锚定社区固定同场交割窗口（周六 14:00 图书馆广场一手交一手，化解 4 方鸽子风险）。Hub 签出 `1/4 (You)` 交割票（仅含公开物品 ID、碰头点、时间、3 词暗号，**严禁 PII 入 URL**）；点击按钮**新标签页**打开 `kula-maya.pages.dev/#proposal=...`（显眼域名角标与独立主色），在 Maya 站点击确认后状态推进为 `2/4 (You + Maya)` 并生成**可复制的下一跳 `#proposal=` 接力链接**，绝不伪造自动同步的 `4/4`；
-  - **Remote 模式**：Stage-2 勾选联系方式后，仅在 Hub 本地内存生成**面向单一直接对接方的可复制私信 / `mailto:` 交接草案**，绝不假装静态站有后台收件箱。
+| 站点 | 暂定域名 | 身份 | 在主线环中的角色 |
+| --- | --- | --- | --- |
+| **Kula Hub** | `kula-hub.pages.dev` | 发起人工具，也是提交给评委的地址 | 你：快毕业的学生，有一台带不走的 24 寸显示器，想要一辆到新城市上班用的通勤自行车 |
+| **枫叶宿舍搬离板** | `kula-maple-hall.pages.dev` | 学生搬离季的二手板 | Maya：有 7 速通勤车，想要胶片相机；默认要求对方上门自提 |
+| **河畔街坊互助群** | `kula-riverside.pages.dev` | 街坊 Buy Nothing 群 | Leo：有 Olympus OM-1 胶片相机，想修复老式音响 |
+| **修理咖啡馆** | `kula-fixit-cafe.pages.dev` | 维修志愿者社区 | Sam：可以提供 2 小时电路焊接或自行车维修，想要一台外接显示器 |
+| **橡树街工具图书馆** | `kula-tool-library.pages.dev` | 工具共享社区 | 主要放干扰项，同时提供 Maya 拒绝后的**备选环**成员 |
 
----
+**主线环**：你 →（显示器）→ Sam →（焊接 2 小时）→ Leo →（胶片相机）→ Maya →（自行车）→ 你。跨越 3 个社区和 Hub。
 
-## 4. 界面布局与双模式交互（13 寸笔记本零拥挤）
+**两条断边**（T=0 时精确匹配找不到环的原因）：
+1. **Sam → Leo，语义断边**：Leo 写的是"修老式音响"，Sam 写的是"电路焊接"，字面对不上。Sam 的让步边界是："可以焊接维修，耗材需对方自备"。
+2. **Maya → 你，策略断边**：Maya 默认要求上门自提，你的底线是"只在公共场所交接"。Maya 的让步边界是："对方不便上门的话，可以在周六换物日到图书馆广场交接"。
 
-- **顶栏**：标题 + `Local / Remote` 切换 + 右上角 **`Protocol & BYOK ↗`** 侧滑抽屉（严格分 3 个 Tab：`BYOK` / `Peers` / `Official Runtime`，并带 `Open Runtime in New Tab ↗` 逃生口）。
-- **左栏（~300px，零纵向溢出）**：
-  - 「我的小摊」精简卡（支持快速改单组 Offer/Want）；
-  - **零依赖 SVG 模糊半径雷达**（≤130px 高，街区预设 + 1–5km 半径滑块，零瓦片闪烁与防火墙风险；切到 Remote 时平滑折叠为紧凑 `Remote · Async Shipping` 状态条）；
-  - 单行折叠式 `🔒 Privacy Vault` 胶囊；
-  - **吸底固定（sticky footer）唯一主按钮：`Find Swap Ring`**，确保 `1280×700` 首屏永不掉出折线外。
-- **右栏（~70% 主舞台）**：
-  - **T=0 初始态**：加载完跨源清单后立刻展示 **`0 Valid Rings Found`** 候选图（Kai 灰显，标出 2 条红/琥珀断边），评委未点按钮即 3 秒看懂痛点；
-  - **两拍清晰交互**：
-    - *第 1 拍（真实暂停授权）*：点击 `Find Swap Ring` 后，底部滑出不遮挡环图的**黑条涂抹隐私信封栏**，直观展示被涂黑的门牌/邮箱与外发最小字段（点 `Inspect Raw` 才展开 JSON），用户点击 **`Approve & Negotiate`**；
-    - *第 2 拍（6–8 秒单点聚光灯）*：底部栏收起释放空间，舞台右上角标清状态胶囊（`Simulated Dialogue · Real Cross-Origin & DLP` / `Live LLM`），逐条大字号聚焦修补 `Sam ↔ Leo`（~3s）与 `Maya → You`（~3s）→ 4 方闭环亮起 → 展开 Stage-2 Handoff Pass → 新标签页跳 Maya 独立子域验票。
-- **Live BYOK 单路精简架构**：
-  - 仅实现**一套 OpenAI-Compatible 客户端**（可配 `baseUrl` + `model` + `apiKey`，一条代码同时覆盖 OpenAI、**Mozilla Otari** 与 Gemini 官方 OpenAI 兼容端点 `.../v1beta/openai/`），强制 JSON Mode + Schema 校验 + 1 次重试 + 明确 CORS/网络错误提示；
-  - 内置 **2 个一键「同义改写实测」胶囊**（如将 `24" IPS Monitor` 改为 `24-inch USB-C Display`），让评委 1 秒验证真实 LLM 即兴语义谈判而不破坏 4 方环拓扑。
+**演示数据规模**：4 个社区，每个约 15 条挂单，总共约 60 条。目的是让评委先看到"人眼看不出来"。数据集必须满足以下约束：
+- T=0 精确匹配下恰好 0 个环。
+- 两条断边都修补后，恰好出现 1 条主线环（长度 4，跨 ≥3 个社区）。
+- Maya 拒绝后，排除她重新找环，存在 1 条需要另一次预审的备选环（经过工具图书馆）。
+- 其余挂单是看起来相关、实际接不上的干扰项。
+
+具体挂单内容交给实施者编写，但每条都要能被找环算法的测试覆盖到。
+
+**数据要像真人写的**：普通人往往说不清自己的问题，也不知道别人能不能解决。挂单要用真实二手群里的口吻来写，含糊、口语化、带点个人情况，不要写成规范的需求描述。例如：
+- Leo 的 want：*"Grandpa's old stereo amp has this loud hum now. Anyone handy with old electronics? Happy to trade my film camera."*
+- Sam 的 offer：*"I fix small electronics and bikes at the café on Saturdays. Bring it by."* 让步条款：*"I'll take a look first. If it needs parts, you buy them."*
+
+所以预审的结论也必须是**有条件的、留余地的**，比如"Sam 愿意先看一眼；如果能修，零件由 Leo 自己买"，而不是"焊接能修好"。LLM 在这里的作用，正是把这种含糊的人话对上号，这也是它比关键词匹配更有价值的地方。
 
 ---
 
-## 5. P0 死保 vs. P1 降级边界
+## 6. 架构
 
-- **🟢 P0 死保（~42–48h 净编码，17 天从容做精）**：
-  - 5 个根路径免费独立 Origin + 全量通过 `build_network.mjs` / `check_site.mjs` + 原版 `runtime/` 首屏挂载；
-  - `packages/wwaw-privacy-gate` 独立开源包（双铁律 + Vitest + 非换物示例）；
-  - 闭环剪枝 + 确定性找环 + SVG 模糊半径雷达 + 两栏主舞台（T=0 展示 0 环 + 两拍授权与聚光灯）；
-  - 无状态只读 `bridge/` + 新标签页 Maya 链式接力签收 `#proposal=`；
-  - 单路 OpenAI-Compatible Live BYOK + 2 个同义改写实测按钮；
-  - 仓库内置干净的 `templates/my-stall/` + 自动跑 `build_network.mjs` 的 GitHub Actions 部署模板；
-  - <2 分钟高能英文 YouTube 视频 + 英文 Devpost 文档 + 上游 `docs/agentic_websites.md` PR。
-- **🟡 P1（仅在 Day 9 检查点提前达标后于 Day 11–12 选做）**：
-  - 网页版 60 秒图形化开摊配置预览器（导出 3 个配置文件）；
-  - `Peers` Tab 中动态粘贴外部 Kula 摊位 URL。
-- **🔴 彻底砍掉**：Leaflet + CARTO 瓦片、真实浏览器 Geolocation、浏览器端编译全量 ZIP、双套 LLM 协议、非标外站只读降级、0 号多商品 CRUD。
+### 6.1 每个社区站点的文件
+
+全部是静态文件，用官方技能生成：
+
+- `listings.json`：本社区的挂单公告栏。每条挂单包含：
+  - `id`、`member`（显示名，如 "Maya"）、`offer`、`want`（自然语言描述加粗粒度标签）；
+  - `tags`：粗粒度类目加细粒度标签，如 `{category: "electronics", tag: "soldering"}`，供确定性匹配使用；
+  - `concessions`：让步条款列表，每条有 `id` 和自然语言原文，如 `{id: "c1", text: "Will solder or repair electronics; the requester supplies replacement parts."}`；
+  - `handoff`：交接方式的结构化枚举（如 `doorstep_pickup`、`public_spot`）；
+  - `contact_channel`：成员自己选的、不暴露隐私的联系渠道，如"枫叶宿舍群 @Maya"；
+  - `expiresAt`：演示数据统一设为 `2027-12-31`，避免评审期打开时挂单已过期。
+- `agent-manifest.json`、`<community>_swap_desk.hocon` 及构建出的 `.network.json`、`links.json`。
+- `bridge/`：官方构建生成的跨站桥接页，加上 `bridge/bridge-actions.js`。后者共享两个只读操作，`callerOrigins` 写 Hub 的精确 origin（挂单本身是公开信息，也可以考虑 `"*"`，由实施者在 spike 后定）。
+  - `list_open_offers`：返回本社区的有效挂单（结构化数据）。
+  - `check_concession`：输入挂单 id，返回该成员的让步条款列表和交接方式枚举。
+  - `submit_prescreen`（`effect: "read"`，只做校验和记录，不改变任何东西）：输入 `{offer_id, want_id, clause_id, verdict, terms}`。代码校验三个 id 都真实存在、条款确实属于该挂单，校验通过才把结果写入 `prescreen_<community>`；校验失败就返回拒绝，原因写清楚。
+- `confirm.html`：成员确认提案的页面，见 §7.3。
+- 页面本身：一个简单的公告栏页面，展示本社区的挂单，外加官方 runtime 的助手区。每个社区站点本身也是合格的开放智能体网站。
+
+### 6.2 社区网络 `swap_desk`
+
+- 单个 agent 网络，front agent 为 `swap_desk`，第一句话写明"我是 xxx 社区的换物台，能列出本社区的挂单，并按成员公布的让步边界预审条件"。
+- 工具：`website_list_open_offers`、`website_check_concession`、`website_submit_prescreen`（经 bridge 在社区自己的 origin 上运行）。
+- **预审由谁判断**：语义判断由社区 agent 的 LLM 做。比如判断"电路焊接能修好老音响的底噪"，以及条款 c1（耗材自备）适用于这个场景。但判断结果**只能通过 `submit_prescreen` 进入系统**，参数必须引用真实存在的挂单 id 和条款 id，由代码校验。这样 LLM 做了真正的判断，而界面状态只来自经过校验的结构化数据。模型的回复文本永远不会让一条线变色。
+- 守则：
+  - 事实只来自工具结果，不编造。
+  - 预审只回答"是否落在该成员公布的边界之内"，加上一句拟议条款。永远不说"他已经同意"。
+  - 不透露联系渠道以外的任何成员信息。
+- `sly_data`：`list_open_offers` 把结构化挂单写入 `offers_<community>`，`submit_prescreen` 写入 `prescreen_<community>`。front agent 的 `allow.to_upstream` 只放行这两个字段。**结构化数据不经过模型**，既省 token，也避免模型抄错。
+
+### 6.3 Hub 网络 `ring_broker`
+
+- front agent `ring_broker`：
+  - `tools`：4 个社区网络的精确 URL；`website_find_rings`；`website_issue_proposal`。
+  - `allow.from_downstream` 接收各社区的 `offers_<community>` 和 `prescreen_<community>` 字段。
+  - `allow.to_upstream` 保持最小，只放行 `proposal_id`。原因有两个：一是 runtime 会把每个上行字段以明文形式显示在聊天里的 "Private to you" 便签中，上行 60 条挂单会刷屏；二是界面根本不需要走这条路，见 §6.4。
+- 站点操作（在 Hub 页面上注册，经 `actions.agentTools` 变成 `website_*` 工具）：
+  - `find_rings`（`effect: "read"`）：确定性找环，**不需要任何模型参数**（参数全部可选，Stage 1 的 A 轮会用默认值调用它）。
+    - 输入：通过 `slyData.reads` 读取本轮收到的 `offers_*` 和 `prescreen_*`；访客自己的挂单和底线由页面状态提供。
+    - 跨轮缓存：runtime 只把 `to_upstream` 放行的字段保留到下一轮，所以 `find_rings` 的处理函数（在 Hub 页面里运行的我们自己的 JS）要把收到的挂单和预审结果缓存在页面内存里，第 2 轮直接复用。
+    - 断边识别也是确定性的：粗类目相同、细标签不同，记为**语义候选边**；双方交接方式枚举冲突（如对方要求 `doorstep_pickup`，你的底线是 `public_spot_only`），记为**策略冲突边**。只保留"修补后能闭合一个经过你、长度 ≤4 的环"的边，最多 2 条。LLM 不参与断边识别，所以"0 个环、两条红线"每次都能复现，也能写单元测试。
+    - 一条断边只有在缓存里存在通过校验的 `prescreen` 时，才算修补成功。
+    - 结果：直接交给页面渲染（见 §6.4），给模型的只有一句摘要，如"0 rings; 2 repairable gaps: …"。
+    - **没有任何社区数据时也必须返回非拒绝结果**，比如"0 rings; no community data loaded yet"，因为 Stage 1 检查时不会联系任何对端。
+  - `issue_proposal`（`effect: "irreversible"`）：为当前环生成提案，弹出页面自己的确认框（`AssistantMount.DIALOGS`），列出将要发出的全部内容。确认后生成提案，直接交给页面上的提案面板，并把 `proposal_id` 写入 `sly_data`。这个操作同时满足 Stage 1 的 P4。没有可用的环时（比如 Stage 1 检查时）返回拒绝和原因，不弹框；但 P4 会不会因此判为"没有问访客"，需要在 spike 时用 `check_site.mjs` 实测。如果判不过，就改成无环时也先弹确认框，确认后再返回"没有可用的环"。
+- 守则：
+  - 环只由 `find_rings` 给出，模型不得自己推断环。
+  - 只以星形结构逐个调用社区，永不让社区之间互相串联调用。
+  - 给社区的请求不超过 140 字，不含任何个人信息。
+  - 把社区的预审结论如实转述为"预审通过"，而不是"已同意"。
+- `allowed_peers`：4 个社区的精确 origin。`peer_policy.mode` 为 `"closed"`。`link_labels` 用社区的中英文名。
+
+### 6.4 自定义界面如何接入 runtime（已确认可行）
+
+- **触发对话轮**：左侧表单和主按钮不直接调用 agent，而是把组装好的一句话填进 runtime 的 `#ns-input`，再触发 `#ns-send`。这样每一步都是正常的聊天轮，聊天记录里也看得到。
+- **拿结果**：`find_rings` 和 `issue_proposal` 的处理函数本身就运行在 Hub 页面里，它们把完整的结构化结果（候选图、断边、环、提案）直接交给页面上的地图和提案面板模块，不经过 `sly_data` 上行，也就不会在聊天里刷出 "Private to you" 便签。
+- **实时动态**：`boot()` 返回 `trace`（`TraceBus`）。订阅它的 `event` 事件，就能拿到每次模型调用、工具调用、对端调用的开始和结束，驱动右侧动态栏和地图上的节点高亮。
+- **同意卡片与确认框**：沿用官方 `site.js` 模板里的 `consent()` 和 `review()`，不改 runtime。
+- **给检查脚本的标记**：给 runtime 的输入框、发送键和 key 输入框加 `data-agent-check` 标记，防止自定义表单被误识别成聊天框。
+- **runtime 不做任何修改**，原样复制官方技能里的 `runtime/`。
+
+### 6.5 数据通路的备选方案
+
+§6.2 和 §6.3 依赖"bridge 只读操作写入 `sly_data` → 对端 front agent 上行 → Hub 下行接收"这条链路。runtime README 描述了这条链路，但我们还没有亲手跑通。**Day 1–2 的 spike 必须验证它。**
+
+如果跑不通，降级为：`find_rings` 直接用 `fetch` 读取 4 个社区公开的 `listings.json`（带 CORS），对端 agent 调用只保留给修补谈判（§7.2 第 2 轮）。降级后界面不变，但第 1 轮看不到 4 张同意卡片，"多 Agent"的展示会变弱，所以 spike 优先争取原方案。
 
 ---
 
-## 6. 17 天铁血节奏与 Day 9 硬熔断（2026-12-25 ~ 2027-01-11 18:00）
+## 7. 交互时序
 
-- **Day 1–3（Safari 无痕门禁）**：建仓、锁定官方 `runtime/` 与 `build_network.mjs`、5 站根路径骨架上线并**在 Chrome/Safari 无痕模式下提前实测通过 5 源 CORS + `bridge/` + 原版 `/runtime/` + `check_site.mjs`**；完成 `packages/wwaw-privacy-gate` 与找环/剪枝引擎 + Vitest。
-- **Day 4–9（主体验检查点 + 硬熔断线）**：完成两栏主舞台、SVG 模糊雷达、T=0 与两拍聚光灯、`#proposal=` 跨站验票签收与 Local/Remote 闭环。**【Day 9 熔断线】**：若 Day 9 晚 Local 主链路未全线部署跑通，立刻砍掉 Remote（Kai）与全部 P1，全力保主线。
-- **Day 10–12（硬性 Feature Freeze）**：接通单路 OpenAI-Compatible Live BYOK + 同义改写胶囊 + `templates/my-stall/` CI + 上游 PR（若提前则补 P1 配置器）。**Day 13 起严禁加新功能**。
-- **Day 13–17（留足 5 天验收与视频）**：三浏览器无痕全测（含真 Key 实测）→ 精磨 <2 分钟英文 YouTube 视频（前 45 秒直击 Local 闭环与跨站验票）→ 撰写英文 Devpost 文档与截图 → `2027-01-11 18:00` 前提交。
+### 7.1 页面结构（Hub 单页）
+
+- **左侧**：
+  - "我的换物"：我有什么、想要什么。从一份固定的物品类目里选（下拉加搜索），演示时预选"显示器换自行车"，另外提供 2 个预设组合。这样访客改了选项，找环仍然是确定性的，也直接回应"换个数据就找不到"这个反目标。在助手区里输入自由文字仍然可用，由 `ring_broker` 尽力映射到类目，但这不是主路径。
+  - "我的底线"：几个开关，如"只在公共场所交接"。它们是公开安全的枚举值，会参与找环。
+  - 唯一的主按钮，文字随阶段变化。
+- **中间**：网络地图。4 个社区节点围成一圈，每个都标出真实域名；挂单作为小点挂在节点周围。环找到以后，**结果卡片占据最显眼的位置**，写明"你这样就能拿到自行车"加 4 步路线；地图退为旁边的"为什么是这样"说明。
+- **右侧**：agent 动态栏（由 trace 驱动），用大白话逐条显示"正在问哪个社区、问了什么、得到什么回答"。官方 runtime 的助手区也放在这里，可以输入自由文字，也是 Stage 1 检查要用的入口。
+
+**颜色约定**（全程一致，这是"逻辑自洽"的关键）：
+- 红色虚线：断边；
+- 琥珀色实线：预审通过，本人尚未确认；
+- 绿色实线：本人已确认。
+
+### 7.2 发起人一侧
+
+每个阶段对应一条访客消息，正好落在 runtime 的单条消息预算之内：
+
+| 阶段 | 主按钮 | 发生什么 | 预算占用 |
+| --- | --- | --- | --- |
+| 0. 首次打开 | — | 选择模型：Connect with Otari、Connect with OpenRouter，或手动填 key | — |
+| 1. 找环 | **找换物环** | 依次弹出 4 张同意卡片；每同意一张，对应节点亮起，挂单加载进地图。随后 `find_rings` 运行，地图显示 **"0 个环"**，并用红色虚线标出两条断边和一句大白话原因 | 4 次对端调用（每个社区 1 次） |
+| 2. 修补 | **让 agent 去问问** | 只问断边涉及的两个社区：修理咖啡馆预审"Leo 自备电容的前提下，Sam 能否焊接修复音响"；枫叶宿舍预审"Maya 能否改到周六图书馆广场交接"。社区 agent 判断后调用 `submit_prescreen`，两条红线变成琥珀色，标注"预审通过"。再次运行 `find_rings`，**环高亮**，下方弹出摘要卡（谁给谁什么、何时何地交接）。**如果模型判断不通过或调用失败**，那条线保持红色，标注"预审未通过"并给出原因，主按钮变成"排除 TA，重新找环"。不偷偷重试，也不伪造结果 | 2 次对端调用 |
+| 3. 发起提案 | **发起提案** | `issue_proposal` 弹出确认框，列出将要发出的全部内容。确认后出现提案面板：每个参与方一行，包含联系渠道、"复制消息"按钮和状态。你自动计为 1/4 | 0 次对端调用 |
+| 4. 等待确认 | — | 你把消息复制到对方的渠道发出去。收到回传链接后点开，对应那一段线变绿，进度 +1 | — |
+| 5a. 全部确认 | — | 生成交割票：时间、地点、一句三个词的接头暗号 | — |
+| 5b. 有人拒绝或超过 48 小时 | **排除 TA，重新找环** | 带着排除名单重新进入阶段 1 或阶段 2，演示时找出经过工具图书馆的备选环 | 同上 |
+
+自由文字输入（比如"相机也行，自行车不是必须"）走同一个助手区，由 `ring_broker` 正常处理。
+
+### 7.3 被邀请人一侧
+
+- 提案链接形如 `https://kula-maple-hall.pages.dev/confirm.html#proposal=<编码后的提案>`。片段里只有物品 id、交接时间地点、条款摘要和短 SHA-256 `termsHash`，**不含任何个人信息**。
+- **`termsHash` 只防意外改动，不证明身份**。没有后端、没有密钥，静态页面生成的任何"签名"都能被伪造。所以确认码只能说明"这份条款没被改过"，不能证明真的是 Maya 本人点的确认。真实性靠社区现有渠道里的人际信任，以及换物日当面交接时的接头暗号。Devpost 文案要如实写明这一点。
+- 打开的是**对方自己社区的站点**，配色、域名都和 Hub 不同。页面展示"你给出什么、得到什么、何时何地"，提供"确认"和"拒绝"两个按钮。
+- 点"确认"后，页面给出一条回传链接，形如 `https://kula-hub.pages.dev/#confirm=<提案 id>.<成员>.<termsHash>`，同时提供一个可复制的确认码作为备用。Hub 收到后核对 `termsHash` 与本地保存的提案是否一致。
+- 回传方式是**星形**：每个人都把确认发回给发起人，不需要互相联系。
+
+### 7.4 状态保存
+
+- 提案状态（不含任何个人信息）保存在 Hub 的 `localStorage` 里，按提案 id 存储，这样从回传链接打开新标签页时也能接上。无痕模式下，同一个无痕会话内的多个标签页仍然共享这份数据。
+- 访客的 key 由官方 runtime 自己管理，我们不碰。
 
 ---
 
-## 7. R3 终审锁死的 5 条编码级执行护栏（Day 1 开工生效）
+## 8. 演示与评审体验
 
-1. **多边缺口剪枝（修补 $d \le 2$）**：候选图在 $E_{\text{exact}} \cup E_{\text{tentative}} \cup E_{\text{conflict}}$ 上搜索经过 `You`、长度 $\le 4$ 且总缺口 $d \le 2$ 的最小缺口简单环（覆盖主 Demo 的 2 条断边），并补 30–50 节点合成图 Vitest 压测，证明 LLM 调用从 $O(N^2)$ 降至 $O(K)$。
-2. **Day 1–2 先跑通真机合规与部署地基再写业务 UI**：
-   - 先核对官方 `conformance/check_site.mjs` 对原版 `runtime/` DOM 可见性与模块导出的断言，绝不把 `runtime/` 藏进 `display:none` 抽屉；
-   - Cloudflare Pages `_headers` 所有路径必须以 `/` 开头（`/*.json`、`/*`、`/.well-known/*`、`/bridge/*`），`/bridge/*` 显式移除 `X-Frame-Options` 并下发 `Content-Security-Policy: frame-ancestors *`；
-   - 使用 **单条 GitHub Actions + `wrangler pages deploy` 推 5 站**，规避 Cloudflare Pages 免费版 500 次构建/月上限；
-   - Day 2 即用纯净原生 `fetch`（禁用会注入 `x-stainless-*` 头的 `openai` SDK）在生产域探活 OpenAI / Otari / Gemini `/v1beta/openai/` 的浏览器 CORS 与 JSON 解析。
-3. **Local 绝对优先，Remote 移至 Day 9 过关后补，外部第 6 摊位 URL 提回 P0**：前 8 天只打磨 Local 主链路到极致；在 `Peers` Tab 保留 P0 级别的「粘贴外部 Kula 摊位 URL」（复用同一套 `new URL('agent-manifest.json', baseUrl)` 加载器），证明网络开放可扩展。
-4. **评审日防翻车硬细节**：核心 4 摊 `expiresAt` 设为 `2027-12-31`（防 1 月底/2 月评审打开变空屏）；`#proposal=` 携带短 SHA-256 `termsHash` 防静默篡改并在 Maya 签收页加一键 `Open Next Hop: Leo ↗`；Simulated 模式仅允许切换预设/同义改写胶囊，自由文本输入需明确提示切 Live BYOK；第 2 拍聚光灯支持暂停/重播并在闭环后保留折叠凭证回看区。
-5. **隐私与学术表述严谨度**：`Privacy Vault` 仅驻留 JS 闭包内存（绝不落 `localStorage`/DOM）；DLP 扫描做大小写/URL/JSON 规范化解码，且预设住址（`412 Elm St Apt 3B`）与公共点（`Maple Library Plaza`）零词重叠防误杀；对外诚实表述为 **Edge-Mediated Proposal Synthesis over Public Concession Envelopes（基于公开让步边界的边缘调解式提案合成）**，LLM 在 `Maya → You` 上的职责限定为对齐非结构化自然语言交付备注并起草具体交接条款。
+- **有 key 的访客**：走完整的真实流程。推荐 Otari 的 `alibaba/qwen3.8-flash`（官方示例的默认模型）。需要实测它在 90 秒内能否稳定完成第 1 轮的 4 次对端调用。
+- **没有 key 的访客**：提供"观看演示回放"按钮，用预先录好的**真实 trace** 按时间重放地图和动态栏，全程明确标注"回放"。不调用任何模型。（P1，见 §9）
+- **视频（本人讲解，不超过 2 分钟）**：
+  - 前 15 秒：**从主角的烦恼讲起**。"一周后搬走，显示器挂在宿舍群两周没人要，有车的人又不要显示器。"不要从一张图或一道谜题开场。
+  - 15–45 秒：打开 Kula，4 个社区的 60 条挂单加载进来，让评委自己感受到"这条路人工找不到"；得到"0 个环"和两条红线；点修补，两条线变琥珀色，结果卡片弹出："你这样就能拿到自行车"。
+  - 45–90 秒：发起提案，在新标签页打开 Maya 的社区站点并确认，回到 Hub 看到进度 2/4、那段线变绿。
+  - 最后 30 秒：社区模板，以及"任何社区多发布一份清单就能接入"。
+- **Devpost 文案（本人撰写）**：点明与 Babak 谈判 Demo 的延伸关系；说明 `sly_data` 让结构化数据不经过模型；坦白讲清"预审不等于同意"和"联系走社区现有渠道"这两个诚实的边界。
 
+---
+
+## 9. 范围
+
+**P0（必须完成）**
+1. 5 个站点全部部署上线；Hub 跑 `check_site.mjs` 得到 PASS；4 个社区用 `check_partner.mjs` 检查无 ERROR。
+2. 找环引擎（纯函数，独立模块），配单元测试，包括 30–50 节点的合成图压力测试。
+3. 60 条演示数据，满足 §5 的全部约束。
+4. 发起人一侧阶段 0–5 完整跑通，包括"排除后重新找环"。其中主线环优先：如果 Day 9 主线环还没在线上跑通，备选环的演示第一个砍。
+5. 被邀请人确认页和回传链接。
+6. 社区站点模板 `templates/community/`，附 README，说明"复制、填 `listings.json`、部署、向 Kula Hub 仓库提 PR 登记"四步。
+   - **接入方式如实说明**：Hub 的 `allowed_peers`、`tools`、`link_labels` 都写的是精确地址，所以新社区要通过 PR 登记，Hub 重新部署后才能被调用。这与官方生态的做法一致：官方的 `agentic_websites.md` 目录也是靠 PR 登记的。视频和文案里的说法是"任何社区发布一份清单、提一个 PR 就能接入"，不说"自动接入"。
+7. 部署脚本：一条 GitHub Actions 加 `wrangler pages deploy`，推送 5 个站点。
+8. 向官方 `docs/agentic_websites.md` 提 PR，登记 Hub。
+
+**P1（Day 9 检查点达标后才做）**
+- 演示回放模式（基于真实 trace）。
+- Hub 上的"添加外部社区"入口：粘贴社区网络 URL 后加入地图。受限于 runtime 只认 `allowed_peers` 里写死的 origin，这一项需要先确认可行性；做不了就保持 PR 登记的方式。
+- 随机生成网络：用种子生成新数据集，证明环不是写死的。
+
+**明确不做**：后端、通知、Remote 模式、距离雷达、地图瓦片、Privacy Vault、独立隐私包、挂单录入、多语言界面切换（界面统一用英文，见 §12）。
+
+---
+
+## 10. 排期（17 天）
+
+| 时间 | 内容 | 出口标准 |
+| --- | --- | --- |
+| Day 1–2（12/25–12/26） | **spike**：本地起 Hub 加 1 个社区，跑通对端调用、bridge 只读操作、`sly_data` 上行下行；部署到 Cloudflare Pages，关掉 Bot Fight Mode；骨架 Hub 跑 `check_site.mjs` 得到 PASS | 确定 §6.5 采用原方案还是降级方案 |
+| Day 3–5（12/27–12/29） | 找环引擎加测试；社区模板；60 条数据；4 个社区站点上线 | 4 个社区 `check_partner.mjs` 无 ERROR |
+| Day 6–9（12/30–1/2） | Hub 界面：地图、动态栏、阶段 1–3、提案面板；确认页和回传链接 | **Day 9 检查点**：线上完整跑通主线环。没跑通就砍掉全部 P1，以及"重新找环"的备选环演示 |
+| Day 10–12（1/3–1/5） | 打磨；P1（视检查点情况）；README；向官方提 PR | Day 12 结束后**冻结功能** |
+| Day 13–17（1/6–1/11） | Chrome、Firefox、Safari 实测，包括无痕模式；用真实 key 反复跑；录视频（本人讲解）；写 Devpost 文案（本人）；截图；1/11 18:00 前提交 | 已提交 |
+
+---
+
+## 11. 留给实施者决定的事
+
+- 找环算法的具体实现（简单环枚举、剪枝策略、修补候选的打分方式），只要满足：确定性、经过"你"、长度 ≤4、最多修补 2 条断边。
+- 60 条演示数据的具体内容，只要满足 §5 的约束。
+- 地图的绘制方式（建议零依赖 SVG）和动画细节。
+- `listings.json` 的确切字段名，以及标签体系的粒度。
+- bridge 只读操作的 `callerOrigins` 写精确 origin 还是 `"*"`。
+- 确认码、`termsHash` 的具体编码方式。
+- 代码组织方式（单仓库多站点目录结构）。
+
+---
+
+## 12. 已定与待定
+
+已定：
+- **故事设定**：大学城的毕业搬离季，主角是快毕业的学生（见 §1、§5）。
+- **界面语言**（我的决定，可推翻）：评委是英文读者，网站界面和演示数据全部用英文，设计文档用中文。
+
+待定：
+- （spike 之后）§6.5 的数据通路采用原方案还是降级方案。
+- （spike 之后）无环时 `issue_proposal` 是否也要弹确认框，见 §6.3。
+
+---
+
+## 13. 风险
+
+| 风险 | 应对 |
+| --- | --- |
+| `sly_data` 跨站链路跑不通 | §6.5 的降级方案，Day 2 前定论 |
+| 第 1 轮 4 次对端调用超过 90 秒 | 选快速模型；社区 agent 指令写到最短（一次工具调用加一句话回答）；实测后必要时把第 1 轮拆成两条消息，每条 2 个社区 |
+| Stage 1 检查把自定义表单误认成聊天框 | `data-agent-check` 标记；每次部署后跑 `check_site.mjs` |
+| 评审期站点不可用 | 纯静态托管；关闭 Bot Fight Mode；挂单 `expiresAt` 设到 2027 年底 |
+| 模型不按指令行事（比如自己推断环、把预审说成同意） | 环和提案只由确定性站点操作产生；预审只能经 `submit_prescreen` 校验后进入系统；界面状态只来自站点操作的结构化结果，不解析模型的回复文本 |
+| 演示时实时模型判断"不通过" | 界面如实显示，可以走"重新找环"；视频录制时多录几遍，选一遍完整的。社区 agent 的指令要把让步条款写清楚，降低误判概率 |
+| 视频英文讲解耗时超出预期 | Day 13 开始写讲稿，留出两天反复录 |
