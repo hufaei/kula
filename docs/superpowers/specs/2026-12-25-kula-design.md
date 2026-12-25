@@ -1,5 +1,6 @@
-# 最终锁版产品与架构蓝图（v3 · Final）：BarterRing（暂定名）
+# 最终锁版产品与架构蓝图（v3 · Final）：Kula
 
+> **命名出处**：典出人类学史上最著名的零货币多方循环交换网络 **Kula Ring（库拉圈）**——在 Open Agentic Web 上重建去中心化、无抽成的多方换物闭环。  
 > **目标赛事**：Open Agentic Web Challenge（`cognizant-agenticweb.devpost.com`）  
 > **截止时间**：2027-01-12 00:00（GMT+8）；内部目标交稿：`2027-01-11 18:00`  
 > **评审状态**：已通过两轮共 10 位独立盲审 Agent 压力测试并完成全部收口（v3 锁版；获批后进入实施计划，获批前不建仓、不写代码）
@@ -25,11 +26,11 @@
 
 | 站点 | 独立 Origin（免费根路径） | 角色、位置与默认 Offer / Want |
 | --- | --- | --- |
-| **Hub (Stall #0 · You)** | `barterring-hub.pages.dev` | 主撮合舞台 + 隐私金库 + `runtime/` 抽屉；Local：`24" IPS Monitor` → 换 `City Commuter Bike`；Remote：`1h Frontend/Resume Review` → 换 `Indie Poster or $50 Book e-Gift Card` |
-| **Stall 1 · Maya** | `barterring-maya.pages.dev` | 毕业搬家学生（`Local only` · 1.2km）：有 `7-Speed Commuter Bike`（默认要求上门自提 → **触发本地隐私底线拦截 & Turn-2 脱敏还价**）；想要 `35mm Film Camera` |
-| **Stall 2 · Leo** | `barterring-leo.pages.dev` | 街坊咖啡胶片迷（`Local + Remote` · 1.8km）：有 `Olympus OM-1 35mm Film Camera`（Remote 可邮寄 `2x 35mm Film Pack`）；想要 `Vintage Audio Fix`（策略允许自备电容耗材；Remote 要 `1h Remote Circuit Debug`） |
-| **Stall 3 · Sam** | `barterring-sam.pages.dev` | 宿舍硬件理工男（`Local + Remote` · 0.9km）：有 `Bike Repair & Electronics Soldering (2h)`（**与 Leo 构成语义断边 → 谈判达成“免费焊 2 小时但 Leo 自备替换电容”条件让步**；Remote 可做 `1h Remote Circuit Debug`）；想要 `24" External Monitor`（Remote 要 `1h Frontend/Resume Review`） |
-| **Stall 4 · Kai** | `barterring-kai.pages.dev` | 远程独立设计师（`Remote only` · 18km）：Local 模式下本地预筛零请求灰显；Remote 模式下入环——有 `Custom Indie Poster / $50 Book e-Gift Card`，想要 `Analog Film Mail-in Pack (2 rolls)` |
+| **Hub (Stall #0 · You)** | `kula-hub.pages.dev` | 主撮合舞台 + 隐私金库 + `runtime/` 抽屉；Local：`24" IPS Monitor` → 换 `City Commuter Bike`；Remote：`1h Frontend/Resume Review` → 换 `Indie Poster or $50 Book e-Gift Card` |
+| **Stall 1 · Maya** | `kula-maya.pages.dev` | 毕业搬家学生（`Local only` · 1.2km）：有 `7-Speed Commuter Bike`（默认要求上门自提 → **触发本地隐私底线拦截 & Turn-2 脱敏还价**）；想要 `35mm Film Camera` |
+| **Stall 2 · Leo** | `kula-leo.pages.dev` | 街坊咖啡胶片迷（`Local + Remote` · 1.8km）：有 `Olympus OM-1 35mm Film Camera`（Remote 可邮寄 `2x 35mm Film Pack`）；想要 `Vintage Audio Fix`（策略允许自备电容耗材；Remote 要 `1h Remote Circuit Debug`） |
+| **Stall 3 · Sam** | `kula-sam.pages.dev` | 宿舍硬件理工男（`Local + Remote` · 0.9km）：有 `Bike Repair & Electronics Soldering (2h)`（**与 Leo 构成语义断边 → 谈判达成“免费焊 2 小时但 Leo 自备替换电容”条件让步**；Remote 可做 `1h Remote Circuit Debug`）；想要 `24" External Monitor`（Remote 要 `1h Frontend/Resume Review`） |
+| **Stall 4 · Kai** | `kula-kai.pages.dev` | 远程独立设计师（`Remote only` · 18km）：Local 模式下本地预筛零请求灰显；Remote 模式下入环——有 `Custom Indie Poster / $50 Book e-Gift Card`，想要 `Analog Film Mail-in Pack (2 rolls)` |
 
 > **防僵尸库存元数据**：所有 `stall.json` 强制包含 `expiresAt` 与 `meetupWindow` 字段，客户端自动过滤过期摊位。
 
@@ -57,7 +58,7 @@
 ### 3.3 诚实的静态 Web 交割协议（拒绝假锁单、免疫无痕存储隔离）
 - **`bridge/` 100% 无状态只读**：跨源 `bridge/` 仅负责核验目标摊位公开物品状态与返回确定性提案摘要，**严禁读写任何 `localStorage`/Cookie**，附 4 秒超时降级，确保 Chrome/Firefox/Safari 无痕模式 100% 稳定；
 - **乐观软提案 + 链式接力签收（Pass-the-Link）**：
-  - **Local 模式**：锚定社区固定同场交割窗口（周六 14:00 图书馆广场一手交一手，化解 4 方鸽子风险）。Hub 签出 `1/4 (You)` 交割票（仅含公开物品 ID、碰头点、时间、3 词暗号，**严禁 PII 入 URL**）；点击按钮**新标签页**打开 `barterring-maya.pages.dev/#proposal=...`（显眼域名角标与独立主色），在 Maya 站点击确认后状态推进为 `2/4 (You + Maya)` 并生成**可复制的下一跳 `#proposal=` 接力链接**，绝不伪造自动同步的 `4/4`；
+  - **Local 模式**：锚定社区固定同场交割窗口（周六 14:00 图书馆广场一手交一手，化解 4 方鸽子风险）。Hub 签出 `1/4 (You)` 交割票（仅含公开物品 ID、碰头点、时间、3 词暗号，**严禁 PII 入 URL**）；点击按钮**新标签页**打开 `kula-maya.pages.dev/#proposal=...`（显眼域名角标与独立主色），在 Maya 站点击确认后状态推进为 `2/4 (You + Maya)` 并生成**可复制的下一跳 `#proposal=` 接力链接**，绝不伪造自动同步的 `4/4`；
   - **Remote 模式**：Stage-2 勾选联系方式后，仅在 Hub 本地内存生成**面向单一直接对接方的可复制私信 / `mailto:` 交接草案**，绝不假装静态站有后台收件箱。
 
 ---
@@ -93,7 +94,7 @@
   - <2 分钟高能英文 YouTube 视频 + 英文 Devpost 文档 + 上游 `docs/agentic_websites.md` PR。
 - **🟡 P1（仅在 Day 9 检查点提前达标后于 Day 11–12 选做）**：
   - 网页版 60 秒图形化开摊配置预览器（导出 3 个配置文件）；
-  - `Peers` Tab 中动态粘贴外部 BarterRing 摊位 URL。
+  - `Peers` Tab 中动态粘贴外部 Kula 摊位 URL。
 - **🔴 彻底砍掉**：Leaflet + CARTO 瓦片、真实浏览器 Geolocation、浏览器端编译全量 ZIP、双套 LLM 协议、非标外站只读降级、0 号多商品 CRUD。
 
 ---
@@ -115,7 +116,7 @@
    - Cloudflare Pages `_headers` 所有路径必须以 `/` 开头（`/*.json`、`/*`、`/.well-known/*`、`/bridge/*`），`/bridge/*` 显式移除 `X-Frame-Options` 并下发 `Content-Security-Policy: frame-ancestors *`；
    - 使用 **单条 GitHub Actions + `wrangler pages deploy` 推 5 站**，规避 Cloudflare Pages 免费版 500 次构建/月上限；
    - Day 2 即用纯净原生 `fetch`（禁用会注入 `x-stainless-*` 头的 `openai` SDK）在生产域探活 OpenAI / Otari / Gemini `/v1beta/openai/` 的浏览器 CORS 与 JSON 解析。
-3. **Local 绝对优先，Remote 移至 Day 9 过关后补，外部第 6 摊位 URL 提回 P0**：前 8 天只打磨 Local 主链路到极致；在 `Peers` Tab 保留 P0 级别的「粘贴外部 BarterRing 摊位 URL」（复用同一套 `new URL('agent-manifest.json', baseUrl)` 加载器），证明网络开放可扩展。
+3. **Local 绝对优先，Remote 移至 Day 9 过关后补，外部第 6 摊位 URL 提回 P0**：前 8 天只打磨 Local 主链路到极致；在 `Peers` Tab 保留 P0 级别的「粘贴外部 Kula 摊位 URL」（复用同一套 `new URL('agent-manifest.json', baseUrl)` 加载器），证明网络开放可扩展。
 4. **评审日防翻车硬细节**：核心 4 摊 `expiresAt` 设为 `2027-12-31`（防 1 月底/2 月评审打开变空屏）；`#proposal=` 携带短 SHA-256 `termsHash` 防静默篡改并在 Maya 签收页加一键 `Open Next Hop: Leo ↗`；Simulated 模式仅允许切换预设/同义改写胶囊，自由文本输入需明确提示切 Live BYOK；第 2 拍聚光灯支持暂停/重播并在闭环后保留折叠凭证回看区。
 5. **隐私与学术表述严谨度**：`Privacy Vault` 仅驻留 JS 闭包内存（绝不落 `localStorage`/DOM）；DLP 扫描做大小写/URL/JSON 规范化解码，且预设住址（`412 Elm St Apt 3B`）与公共点（`Maple Library Plaza`）零词重叠防误杀；对外诚实表述为 **Edge-Mediated Proposal Synthesis over Public Concession Envelopes（基于公开让步边界的边缘调解式提案合成）**，LLM 在 `Maya → You` 上的职责限定为对齐非结构化自然语言交付备注并起草具体交接条款。
 
