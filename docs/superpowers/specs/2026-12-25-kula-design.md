@@ -246,6 +246,7 @@ Kula 是这条路线的延伸：**从双边到多方，从可信仲裁方到浏�
 - **模型与路由**：
   - 开发期主要用模拟路由（零成本），需要真实模型时用 Google AI Studio 的免费 key，或 OpenRouter 的免费模型。
   - 访客可以在官方 ⚙ AI model settings 的 "Advanced settings" 里自定义服务地址和模型名，不另做一套。
+  - **发布的 manifest 默认路由保持 Otari**（`base_url` 和 `byok_router` 都是 `https://api.otari.ai/api/v1`），网络的 `llm_config.model_name` 用 `alibaba/qwen3.8-flash`。原因：官方检查会用"页面实际发往的那家服务商"的 key 做一次真实请求。Otari 是赞助方，也是官方示例的默认路由，评委最可能备有它的 key；服务商拒绝我们填的模型名会直接 FAIL，而这个模型是官方示例验证过的。开发期用什么服务商不影响这一点。
   - 官方 runtime 只支持 OpenAI Chat Completions 格式；主流服务商（Gemini、经 OpenRouter 的 Claude、DeepSeek、通义、Ollama）都有兼容地址。
   - **不做 Chrome 本地模型（Gemini Nano）**：官方检查无法区分浏览器内模型和脚本，只靠本地模型无法通过 Stage 1；而且 runtime 不支持、工具调用能力弱、评委的机器也未必能跑。
 - **没有 key 的访客**：提供"观看演示回放"按钮，用预先录好的**真实 trace** 按时间重放地图和动态栏，全程明确标注"回放"。不调用任何模型。（P1，见 §9）
