@@ -165,7 +165,7 @@ Kula 是这条路线的延伸：**从双边到多方，从可信仲裁方到浏�
     - 一条断边只有在缓存里存在通过校验的 `prescreen` 时，才算修补成功。
     - 结果：直接交给页面渲染（见 §6.4），给模型的只有一句摘要，如"0 rings; 2 repairable gaps: …"。
     - **没有任何社区数据时也必须返回非拒绝结果**，比如"0 rings; no community data loaded yet"，因为 Stage 1 检查时不会联系任何对端。
-  - `issue_proposal`（`effect: "irreversible"`）：为当前环生成提案，弹出页面自己的确认框（`AssistantMount.DIALOGS`），列出将要发出的全部内容。确认后生成提案，直接交给页面上的提案面板，并把 `proposal_id` 写入 `sly_data`。这个操作同时满足 Stage 1 的 P4。没有可用的环时（比如 Stage 1 检查时）返回拒绝和原因，不弹框；但 P4 会不会因此判为"没有问访客"，需要在 spike 时用 `check_site.mjs` 实测。如果判不过，就改成无环时也先弹确认框，确认后再返回"没有可用的环"。
+  - `issue_proposal`（`effect: "irreversible"`）：为当前环生成提案，弹出页面自己的确认框（`AssistantMount.DIALOGS`），列出将要发出的全部内容。确认后生成提案，直接交给页面上的提案面板，并把 `proposal_id` 写入 `sly_data`。这个操作同时满足 Stage 1 的 P4。**没有可用的环时（比如 Stage 1 检查时）也先弹确认框**，确认后再返回"没有可用的环"。这是 spike 实测的结论：先弹框得到 P4 PASS；不弹框直接拒绝只得到 P4 INFO（"检查什么也没看到"）。后者虽然不影响整体 PASS，但前者更稳。
 - 守则：
   - 环只由 `find_rings` 给出，模型不得自己推断环。
   - 只以星形结构逐个调用社区，永不让社区之间互相串联调用。
@@ -182,11 +182,14 @@ Kula 是这条路线的延伸：**从双边到多方，从可信仲裁方到浏�
 - **给检查脚本的标记**：给 runtime 的输入框、发送键和 key 输入框加 `data-agent-check` 标记，防止自定义表单被误识别成聊天框。
 - **runtime 不做任何修改**，原样复制官方技能里的 `runtime/`。
 
-### 6.5 数据通路的备选方案
+### 6.5 数据通路（spike 已验证）
 
-§6.2 和 §6.3 依赖"bridge 只读操作写入 `sly_data` → 对端 front agent 上行 → Hub 下行接收"这条链路。runtime README 描述了这条链路，但我们还没有亲手跑通。**Day 1–2 的 spike 必须验证它。**
+§6.2 和 §6.3 依赖"bridge 只读操作写入 `sly_data` → 对端 front agent 上行 → Hub 下行接收"这条链路。2026-12-25 的 spike 已在真实 Chrome 里跑通，见 [spike-findings.md](../../notes/spike-findings.md)：
+- 社区 bridge 的只读操作在社区自己的 origin 上运行，挂单完整到达 Hub 的 `find_rings`；
+- 所有发给模型的请求里都不含挂单内容；
+- Hub 不上行任何字段，聊天里不出现 "Private to you" 便签。
 
-如果跑不通，降级为：`find_rings` 直接用 `fetch` 读取 4 个社区公开的 `listings.json`（带 CORS），对端 agent 调用只保留给修补谈判（§7.2 第 2 轮）。降级后界面不变，但第 1 轮看不到 4 张同意卡片，"多 Agent"的展示会变弱，所以 spike 优先争取原方案。
+**保留的降级方案**（只在部署到 Cloudflare 后发现问题时启用）：`find_rings` 直接用 `fetch` 读取各社区公开的 `listings.json`，对端 agent 调用只保留给修补谈判。
 
 ---
 
@@ -276,7 +279,7 @@ Kula 是这条路线的延伸：**从双边到多方，从可信仲裁方到浏�
 
 | 时间 | 内容 | 出口标准 |
 | --- | --- | --- |
-| Day 1–2（12/25–12/26） | **spike**：本地起 Hub 加 1 个社区，跑通对端调用、bridge 只读操作、`sly_data` 上行下行；部署到 Cloudflare Pages，关掉 Bot Fight Mode；骨架 Hub 跑 `check_site.mjs` 得到 PASS | 确定 §6.5 采用原方案还是降级方案 |
+| Day 1–2（12/25–12/26） | **spike**：本地已完成（见 [spike-findings.md](../../notes/spike-findings.md)）。剩余：部署到 Cloudflare Pages，关掉 Bot Fight Mode；在线上复测跨站数据通路；用真实 key 测第 1 轮 4 次对端调用的耗时 | 线上骨架 Hub 跑 `check_site.mjs` 得到 PASS |
 | Day 3–5（12/27–12/29） | 找环引擎加测试；社区模板；60 条数据；4 个社区站点上线 | 4 个社区 `check_partner.mjs` 无 ERROR |
 | Day 6–9（12/30–1/2） | Hub 界面：地图、动态栏、阶段 1–3、提案面板；确认页和回传链接 | **Day 9 检查点**：线上完整跑通主线环。没跑通就砍掉全部 P1，以及"重新找环"的备选环演示 |
 | Day 10–12（1/3–1/5） | 打磨；P1（视检查点情况）；README；向官方提 PR | Day 12 结束后**冻结功能** |
@@ -303,8 +306,7 @@ Kula 是这条路线的延伸：**从双边到多方，从可信仲裁方到浏�
 - **界面语言**（我的决定，可推翻）：评委是英文读者，网站界面和演示数据全部用英文，设计文档用中文。
 
 待定：
-- （spike 之后）§6.5 的数据通路采用原方案还是降级方案。
-- （spike 之后）无环时 `issue_proposal` 是否也要弹确认框，见 §6.3。
+- 无（spike 已结清 §6.3 和 §6.5 的两个问题）。
 
 ---
 
@@ -312,7 +314,7 @@ Kula 是这条路线的延伸：**从双边到多方，从可信仲裁方到浏�
 
 | 风险 | 应对 |
 | --- | --- |
-| `sly_data` 跨站链路跑不通 | §6.5 的降级方案，Day 2 前定论 |
+| `sly_data` 跨站链路在线上环境里出问题 | 本地已验证；部署到 Cloudflare 后立刻复测，不行就启用 §6.5 的降级方案 |
 | 第 1 轮 4 次对端调用超过 90 秒 | 选快速模型；社区 agent 指令写到最短（一次工具调用加一句话回答）；实测后必要时把第 1 轮拆成两条消息，每条 2 个社区 |
 | Stage 1 检查把自定义表单误认成聊天框 | `data-agent-check` 标记；每次部署后跑 `check_site.mjs` |
 | 评审期站点不可用 | 纯静态托管；关闭 Bot Fight Mode；挂单 `expiresAt` 设到 2027 年底 |
