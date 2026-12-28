@@ -60,7 +60,7 @@ export function createHubActionHandlers(state = hubState) {
           loadedListings: result.stats.nodeCount,
           loadedCommunities: result.stats.communityCount,
           gaps: gapList,
-          summary: `0 rings across ${result.stats.nodeCount} listings (${result.stats.communityCount} boards); ${gapList.length} repairable gap(s) found.`,
+          summary: `0 rings across ${result.stats.nodeCount} listings (${result.stats.communityCount} boards); ${gapList.length} repairable gap(s) found. Boards are already cached — to pre-screen, call ONLY the listed gap network(s) with offer_id=fromId and want_id=toId; do NOT re-query all 4 boards.`,
         };
       }
       return {

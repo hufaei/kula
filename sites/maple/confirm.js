@@ -1,6 +1,14 @@
 // Invited member confirmation flow on the community's own origin.
 import { buildConfirmReturnLink, decodeProposalFragment } from "./lib/proposal.js";
 
+const BOARD_NAMES = {
+  hub: "Kula Hub",
+  maple: "Maple Hall",
+  riverside: "Riverside",
+  fixit: "Fixit Cafe",
+  tool_library: "Tool Library",
+};
+
 function resolveHubOrigin() {
   if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
     return "http://127.0.0.1:8080";
@@ -15,10 +23,21 @@ function el(tag, className, text) {
   return node;
 }
 
-function kvRow(label, value, valueClass = "kula-field-text") {
-  const row = el("div", "kula-kv-row");
-  row.append(el("span", "kula-field-label", label), el("p", valueClass, value));
-  return row;
+function partnerLabel(other) {
+  if (!other) return "";
+  if (other.listingId === "you") return "Organizer (Kula Hub)";
+  const board = BOARD_NAMES[other.community] || other.community || "";
+  return board ? `${other.member} · ${board}` : other.member;
+}
+
+function cleanTermsNote(raw) {
+  const s = String(raw || "").trim();
+  if (!s || /^standard public swap/i.test(s)) return "";
+  return s
+    .replace(/\bHandoff\/terms:\s*/gi, "")
+    .replace(/\bIncoming terms:\s*/gi, "")
+    .replace(/\s*\|\s*/g, " · ")
+    .trim();
 }
 
 async function init() {
@@ -35,31 +54,77 @@ async function init() {
   }
 
   const { payload, leg } = decoded;
-  const card = el("div", "kula-card");
-  card.append(
-    el("h2", "kula-confirm-title", `Hi ${leg.member}, please review your swap`),
-    el("p", "kula-confirm-meta", `Proposal ${payload.id} · ${payload.legs.length}-party swap ring`)
+  const n = payload.legs.length;
+  const idx = payload.legs.findIndex(l => l.listingId === leg.listingId);
+  const givesTo = idx >= 0 ? payload.legs[(idx + 1) % n] : null;
+  const receivesFrom = idx >= 0 ? payload.legs[(idx - 1 + n) % n] : null;
+
+  const card = el("div", "kula-card kula-confirm-card");
+
+  const head = el("div", "kula-confirm-head");
+  head.append(
+    el("h2", "kula-confirm-title", `Hi ${leg.member}, confirm your spot?`),
+    el("span", "kula-pill kula-pill--brand", `${n}-person ring`)
+  );
+  card.append(head);
+
+  // Clear two-sided exchange cards with explicit partner attribution
+  const exchange = el("div", "kula-exchange");
+
+  const giveBox = el("div", "kula-exchange-box");
+  giveBox.append(
+    el("span", "kula-field-label", `You bring → ${partnerLabel(givesTo)}`),
+    el("p", "kula-field-text", leg.givesText)
   );
 
-  const pairGrid = el("div", "kula-confirm-grid");
-  const giveCol = el("div", "kula-confirm-cell");
-  giveCol.append(el("span", "kula-field-label", "You give"), el("p", "kula-field-text", leg.givesText));
-  const getCol = el("div", "kula-confirm-cell");
-  getCol.append(el("span", "kula-field-label", "You receive"), el("p", "kula-field-text", leg.receivesText));
-  pairGrid.append(giveCol, getCol);
-  card.append(pairGrid);
+  const arrow = el("div", "kula-exchange-arrow", "⇄");
+  arrow.setAttribute("aria-hidden", "true");
 
-  const kv = el("div", "kula-kv");
-  kv.append(
-    kvRow("When & where", `${payload.meetingPlace} — ${payload.meetingTime}`),
-    kvRow("Proposed terms", leg.termsSummary),
-    kvRow("Terms verification code", payload.termsHash, "kula-field-text kula-mono-value")
+  const getBox = el("div", "kula-exchange-box kula-exchange-box--receive");
+  getBox.append(
+    el("span", "kula-field-label", `You get ← ${partnerLabel(receivesFrom)}`),
+    el("p", "kula-field-text", leg.receivesText)
   );
-  card.append(kv);
 
-  card.append(
-    el("p", "kula-note", "Nothing is binding until every person in the ring confirms. This code only checks that the terms were not accidentally edited; confirm who you are talking to in your community channel.")
+  exchange.append(giveBox, arrow, getBox);
+  card.append(exchange);
+
+  // Compact ring chain so the member sees how the loop closes
+  const chain = el("div", "kula-ring-strip");
+  chain.setAttribute("aria-label", "Swap ring order");
+  for (let i = 0; i < n; i++) {
+    const member = payload.legs[(idx + i) % n];
+    const isMe = member.listingId === leg.listingId;
+    const label = isMe
+      ? `${member.member} (you)`
+      : member.listingId === "you"
+        ? "Organizer"
+        : member.member;
+    chain.append(el("span", isMe ? "kula-ring-chip kula-ring-chip--me" : "kula-ring-chip", label));
+    chain.append(el("span", "kula-ring-sep", "→"));
+  }
+  chain.append(el("span", "kula-ring-chip kula-ring-chip--me", `${leg.member} (you)`));
+  card.append(chain);
+
+  // Meetup + optional pre-screened note
+  const metaRows = el("div", "kula-confirm-rows");
+  const meetupRow = el("div", "kula-confirm-row");
+  meetupRow.append(
+    el("span", "kula-field-label", "Meetup"),
+    el("p", "kula-field-text", `${payload.meetingPlace} · ${payload.meetingTime}`)
   );
+  metaRows.append(meetupRow);
+
+  const noteText = cleanTermsNote(leg.termsSummary);
+  if (noteText) {
+    const noteRow = el("div", "kula-confirm-row");
+    noteRow.append(
+      el("span", "kula-field-label", "Agreed note"),
+      el("p", "kula-field-text", noteText)
+    );
+    metaRows.append(noteRow);
+  }
+  card.append(metaRows);
 
   const resultBox = el("div");
   const actions = el("div", "kula-actions");
@@ -79,8 +144,8 @@ async function init() {
 
     const box = el("div", "kula-alert kula-alert--ok");
     box.append(
-      el("strong", "", "Confirmed on your end. Send this back to the organizer:"),
-      el("p", "kula-note", "Click the button below to return directly to Kula Hub, or copy the backup code into your community chat.")
+      el("strong", "", "You're confirmed — send this back to finish:"),
+      el("p", "kula-note", "Open Kula Hub to record your confirmation automatically, or copy the code into your community chat.")
     );
     const btnRow = el("div", "kula-actions");
     const a = el("a", "kula-btn kula-btn--primary", "Send confirmation back to Kula Hub");
@@ -114,13 +179,22 @@ async function init() {
     const box = el("div", "kula-alert");
     box.append(
       el("strong", "", "Declined — nothing was confirmed."),
-      el("p", "kula-note", "Let the organizer know in your community chat so Kula can exclude this listing and look for another ring.")
+      el("p", "kula-note", "Let the organizer know in your community chat so Kula can reroute around this listing.")
     );
     resultBox.replaceChildren(box);
   });
 
   actions.append(confirmBtn, declineBtn);
   card.append(actions, resultBox);
+
+  // Quiet verification footer (honest integrity hash without visual clutter)
+  const foot = el("footer", "kula-confirm-foot");
+  foot.append(
+    el("span", "", `Only finalized once all ${n} confirm · Verify the sender in your board chat.`),
+    el("span", "kula-confirm-ref", `${payload.id} · ref ${payload.termsHash}`)
+  );
+  card.append(foot);
+
   root.replaceChildren(card);
 }
 
