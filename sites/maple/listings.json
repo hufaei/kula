@@ -1,0 +1,163 @@
+{
+  "community": "maple",
+  "name": "Maple Hall Move-Out Board",
+  "origin": "https://kula-maple-hall.pages.dev",
+  "listings": [
+    {
+      "id": "maple-01",
+      "member": "Maya",
+      "offer": { "category": "bike", "tag": "commuter_bike", "text": "7-speed commuter bike, rides smooth, new tires last fall." },
+      "want": { "category": "camera", "tag": "film_camera", "text": "Looking for an old 35mm film camera for a summer trip." },
+      "concessions": [
+        { "id": "c1", "text": "Usually doorstep pickup by Maple Hall, but I can roll it to Campus Library Plaza on Saturday swap day." }
+      ],
+      "handoff": "doorstep_pickup",
+      "contact_channel": "Maple Hall board @Maya",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-02",
+      "member": "Chloe",
+      "offer": { "category": "furniture", "tag": "standing_desk", "text": "Adjustable standing desk converter, fits laptop and monitor." },
+      "want": { "category": "outdoors", "tag": "two_person_tent", "text": "Need a light 2-person tent for a graduation road trip." },
+      "concessions": [
+        { "id": "c1", "text": "Happy to meet outside the library with it folded flat." }
+      ],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Chloe",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-03",
+      "member": "Elena",
+      "offer": { "category": "audio", "tag": "turntable", "text": "Belt-drive turntable with dust cover, fresh needle." },
+      "want": { "category": "tools", "tag": "socket_set", "text": "Trying to get a basic metric socket set for my first apartment." },
+      "concessions": [
+        { "id": "c1", "text": "Can carry it over to Campus Library Plaza on Saturday afternoon." }
+      ],
+      "handoff": "doorstep_pickup",
+      "contact_channel": "Maple Hall board @Elena",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-04",
+      "member": "Noah",
+      "offer": { "category": "furniture", "tag": "desk_lamp", "text": "Clamp-on architect desk lamp with warm LED bulb." },
+      "want": { "category": "kitchen", "tag": "rice_cooker", "text": "Small 3-cup rice cooker for my studio next month." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Noah",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-05",
+      "member": "Hana",
+      "offer": { "category": "books", "tag": "design_books", "text": "Stack of 6 industrial design and typography books." },
+      "want": { "category": "furniture", "tag": "desk_lamp", "text": "Any sturdy reading lamp for late nights." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Hana",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-06",
+      "member": "Toby",
+      "offer": { "category": "kitchen", "tag": "rice_cooker", "text": "Compact 3-cup rice cooker, nonstick pot still clean." },
+      "want": { "category": "books", "tag": "board_games", "text": "Good two-player strategy board games for rainy weekends." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Toby",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-07",
+      "member": "Zoe",
+      "offer": { "category": "camera", "tag": "instant_camera", "text": "Mini instant camera plus one unopened pack of film." },
+      "want": { "category": "outdoors", "tag": "sleeping_pad", "text": "Foam or inflatable sleeping pad for car camping." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Zoe",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-08",
+      "member": "Liam",
+      "offer": { "category": "furniture", "tag": "bookshelf", "text": "Narrow 4-tier pine bookshelf, breaks down flat." },
+      "want": { "category": "kitchen", "tag": "cast_iron", "text": "Seasoned cast iron pan I can take to my new place." },
+      "concessions": [],
+      "handoff": "doorstep_pickup",
+      "contact_channel": "Maple Hall board @Liam",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-09",
+      "member": "Priya",
+      "offer": { "category": "books", "tag": "cookbooks", "text": "Four easy vegetarian weeknight cookbooks." },
+      "want": { "category": "camera", "tag": "tripod", "text": "Light tabletop or travel tripod for phone and mirrorless." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Priya",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-10",
+      "member": "Marcus",
+      "offer": { "category": "outdoors", "tag": "camp_stove", "text": "Two-burner propane camp stove, igniter works." },
+      "want": { "category": "furniture", "tag": "bookshelf", "text": "Slim wooden shelf that fits in a hatchback." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Marcus",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-11",
+      "member": "Sora",
+      "offer": { "category": "camera", "tag": "tripod", "text": "Aluminum travel tripod with carry pouch." },
+      "want": { "category": "books", "tag": "design_books", "text": "Graphic or product design books before I pack." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Sora",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-12",
+      "member": "Owen",
+      "offer": { "category": "bike", "tag": "bike_rack", "text": "Rear aluminum bike rack with clip-on canvas pannier." },
+      "want": { "category": "outdoors", "tag": "camp_stove", "text": "Camp stove for a weekend trip after finals." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Owen",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-13",
+      "member": "Mina",
+      "offer": { "category": "audio", "tag": "bookshelf_speakers", "text": "Pair of compact powered desk speakers, warm sound." },
+      "want": { "category": "kitchen", "tag": "stand_mixer", "text": "Small mixer for baking bread with roommates." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Mina",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-14",
+      "member": "Jules",
+      "offer": { "category": "outdoors", "tag": "sleeping_pad", "text": "Insulated backpacking pad, holds air all night." },
+      "want": { "category": "books", "tag": "cookbooks", "text": "Budget-friendly cooking books for post-grad life." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Jules",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "maple-15",
+      "member": "Caleb",
+      "offer": { "category": "books", "tag": "board_games", "text": "Wingspan and Azul, all pieces counted." },
+      "want": { "category": "audio", "tag": "bookshelf_speakers", "text": "Decent desk speakers for my room." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Maple Hall board @Caleb",
+      "expiresAt": "2027-12-31"
+    }
+  ]
+}

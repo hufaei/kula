@@ -98,6 +98,11 @@ function classifyEdge(from, to, prescreenMap) {
     }
   }
 
+  // Only community offers with published concessions can be pre-screened.
+  if (kind !== "exact" && (from.community === "hub" || !from.concessions?.length)) {
+    return null;
+  }
+
   const key = `${from.id}->${to.id}`;
   const ps = prescreenMap.get(key) || null;
   let status = kind === "exact" ? "exact" : "open_gap";

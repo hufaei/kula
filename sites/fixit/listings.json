@@ -1,0 +1,163 @@
+{
+  "community": "fixit",
+  "name": "Fixit Cafe Repair Volunteers",
+  "origin": "https://kula-fixit-cafe.pages.dev",
+  "listings": [
+    {
+      "id": "fixit-01",
+      "member": "Sam",
+      "offer": { "category": "repair", "tag": "soldering", "text": "I fix small electronics and do circuit soldering at the cafe on Saturdays." },
+      "want": { "category": "monitor", "tag": "monitor_24", "text": "Need an extra 24-inch monitor for reading schematics at my bench." },
+      "concessions": [
+        { "id": "c1", "text": "I'll take a look first on Saturday and solder or replace bad components; if it needs parts, you buy them." }
+      ],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Sam",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-02",
+      "member": "Dina",
+      "offer": { "category": "repair", "tag": "bike_tuneup", "text": "Full bike brake, cable, and derailleur tune-up on Saturday mornings." },
+      "want": { "category": "kitchen", "tag": "cast_iron", "text": "Heavy cast iron skillet for camp cooking." },
+      "concessions": [
+        { "id": "c1", "text": "Labor only; owner brings replacement brake pads or cables if worn." }
+      ],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Dina",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-03",
+      "member": "Omar",
+      "offer": { "category": "tools", "tag": "stud_finder", "text": "Digital stud finder plus 24-inch magnetic level." },
+      "want": { "category": "books", "tag": "cookbooks", "text": "Good everyday dinner cookbooks." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Omar",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-04",
+      "member": "Grace",
+      "offer": { "category": "repair", "tag": "bike_tuneup", "text": "Wheel truing and flat-tire overhaul at the Saturday bike table." },
+      "want": { "category": "furniture", "tag": "desk_lamp", "text": "Bright clamp lamp for my workbench." },
+      "concessions": [
+        { "id": "c1", "text": "Can work on any commuter or hybrid bike; bring spare tube if needed." }
+      ],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Grace",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-05",
+      "member": "Arjun",
+      "offer": { "category": "furniture", "tag": "desk_lamp", "text": "Heavy metal shop lamp with fresh daylight bulb." },
+      "want": { "category": "books", "tag": "design_books", "text": "Electronics or mechanical design reference books." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Arjun",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-06",
+      "member": "June",
+      "offer": { "category": "kitchen", "tag": "cast_iron", "text": "Restored 12-inch cast iron pan, freshly re-seasoned." },
+      "want": { "category": "outdoors", "tag": "sleeping_pad", "text": "Compact sleeping pad for volunteer trail weekends." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @June",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-07",
+      "member": "Felix",
+      "offer": { "category": "audio", "tag": "bookshelf_speakers", "text": "Refurbished pair of compact studio monitors, clean wiring." },
+      "want": { "category": "tools", "tag": "pressure_washer", "text": "Pressure washer to clean grease off shop mats." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Felix",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-08",
+      "member": "Lydia",
+      "offer": { "category": "books", "tag": "design_books", "text": "Industrial design and repair-culture book bundle." },
+      "want": { "category": "kitchen", "tag": "rice_cooker", "text": "Small rice cooker for cafe lunch shifts." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Lydia",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-09",
+      "member": "Mateo",
+      "offer": { "category": "bike", "tag": "bike_rack", "text": "Sturdy steel rear rack salvaged and repainted matte black." },
+      "want": { "category": "camera", "tag": "tripod", "text": "Tripod for filming repair tutorials." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Mateo",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-10",
+      "member": "Iris",
+      "offer": { "category": "camera", "tag": "tripod", "text": "Vintage metal tripod, rock solid for bench macro shots." },
+      "want": { "category": "kitchen", "tag": "stand_mixer", "text": "Countertop mixer for Saturday cafe scones." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Iris",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-11",
+      "member": "Walt",
+      "offer": { "category": "tools", "tag": "pressure_washer", "text": "Repaired electric pressure washer with 25-degree nozzle." },
+      "want": { "category": "furniture", "tag": "bookshelf", "text": "Narrow wooden shelf for parts bins." },
+      "concessions": [],
+      "handoff": "doorstep_pickup",
+      "contact_channel": "Fixit Cafe @Walt",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-12",
+      "member": "Nikhil",
+      "offer": { "category": "outdoors", "tag": "camp_stove", "text": "Refurbished twin-burner camp stove with new regulator." },
+      "want": { "category": "books", "tag": "board_games", "text": "Strategy games for Friday volunteer hangouts." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Nikhil",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-13",
+      "member": "Bea",
+      "offer": { "category": "books", "tag": "board_games", "text": "Carcassonne plus expansion, box slightly scuffed." },
+      "want": { "category": "outdoors", "tag": "camp_stove", "text": "Reliable camp stove for fall camping." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Bea",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-14",
+      "member": "Rory",
+      "offer": { "category": "kitchen", "tag": "stand_mixer", "text": "Rewired classic stand mixer, quiet gears." },
+      "want": { "category": "camera", "tag": "instant_camera", "text": "Instant camera to snap fixed-item wall photos." },
+      "concessions": [],
+      "handoff": "public_spot",
+      "contact_channel": "Fixit Cafe @Rory",
+      "expiresAt": "2027-12-31"
+    },
+    {
+      "id": "fixit-15",
+      "member": "Sonia",
+      "offer": { "category": "furniture", "tag": "bookshelf", "text": "Refinished pine bookcase, four deep shelves." },
+      "want": { "category": "monitor", "tag": "monitor_ultrawide", "text": "Ultrawide screen for CAD drawings." },
+      "concessions": [],
+      "handoff": "doorstep_pickup",
+      "contact_channel": "Fixit Cafe @Sonia",
+      "expiresAt": "2027-12-31"
+    }
+  ]
+}
