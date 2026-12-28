@@ -155,8 +155,8 @@ async function seedKey(page, hubUrl) {
     page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 20000 }),
     page.click("#ns-apply"),
   ]);
-  await page.waitForSelector('[data-testid="assistant-toggle"]', { timeout: 20000 });
-  await sleep(400);
+  await page.waitForSelector('#assistant-dot[data-state="ready"]', { timeout: 20000 });
+  await sleep(200);
 }
 
 async function waitForStage(page, expectedStage, { autoConfirmDialog = false, timeoutMs = 45000 } = {}) {

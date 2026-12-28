@@ -205,10 +205,11 @@
   background-color: #f1efe9;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141413' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%23141413'/%3E%3C/svg%3E");
 }
-/* 1: Kula Hub — Obsidian 4-node ring mark */
+/* 1: Kula Hub — Kula Twin-Link mark */
 #agent-app #ns-anodes .ns-anode:nth-child(1) .ns-aicon {
   background-color: #141413;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.2'/%3E%3Ccircle cx='12' cy='3.8' r='1.5' fill='%23ffffff'/%3E%3Ccircle cx='20.2' cy='12' r='1.5' fill='%23ffffff'/%3E%3Ccircle cx='12' cy='20.2' r='1.5' fill='%23ffffff'/%3E%3Ccircle cx='3.8' cy='12' r='1.5' fill='%23ffffff'/%3E%3C/svg%3E");
+  background-size: 20px 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cg transform='rotate(-24 32 32)'%3E%3Ccircle cx='39.5' cy='32' r='15.5' stroke='%23E87A35' stroke-width='6.2'/%3E%3Cpath d='M26 17A15.5 15.5 0 0 1 37.5 23.5' stroke='%23141413' stroke-width='11.4'/%3E%3Ccircle cx='24.5' cy='32' r='15.5' stroke='%23ffffff' stroke-width='6.2'/%3E%3Cpath d='M27 41A15.5 15.5 0 0 0 38 47.5' stroke='%23141413' stroke-width='11.4'/%3E%3Cpath d='M24.4 35.5A15.5 15.5 0 0 0 39.5 47.5' stroke='%23E87A35' stroke-width='6.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
 }
 /* 2: Maple Hall — Minimalist botanical leaf */
 #agent-app #ns-anodes .ns-anode:nth-child(2) .ns-aicon {
