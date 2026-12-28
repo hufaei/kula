@@ -1,8 +1,9 @@
 // Hub page-local website_* actions: find_rings (read) and issue_proposal (irreversible).
+import { COMMUNITY_KEYS, COMMUNITY_META } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
 
-const OFFER_KEYS = ["offers_maple", "offers_riverside", "offers_fixit", "offers_tool_library"];
-const PRESCREEN_KEYS = ["prescreen_maple", "prescreen_riverside", "prescreen_fixit", "prescreen_tool_library"];
+const OFFER_KEYS = COMMUNITY_KEYS.map(k => `offers_${k}`);
+const PRESCREEN_KEYS = COMMUNITY_KEYS.map(k => `prescreen_${k}`);
 
 export function createHubActionHandlers(state = hubState) {
   return {
@@ -31,10 +32,10 @@ export function createHubActionHandlers(state = hubState) {
             : `1 exact swap ring found (${route}). Members still need to confirm.`,
         };
       }
-      if (result.failedGaps.length > 0 || state.failedGapAttempts.size > 0) {
+      if (state.failedGapAttempts.size > 0 || (result.status === "none" && result.failedGaps.length > 0)) {
         const reasons = [
-          ...result.failedGaps.map(g => `${g.fromId}->${g.toId}: ${g.reason}`),
           ...[...state.failedGapAttempts.values()].map(f => `${f.gap.fromId}->${f.gap.toId}: ${f.reason}`),
+          ...(result.status === "none" ? result.failedGaps.map(g => `${g.fromId}->${g.toId}: ${g.reason}`) : []),
         ];
         return {
           ok: true,
@@ -48,6 +49,7 @@ export function createHubActionHandlers(state = hubState) {
           fromId: g.fromId,
           toId: g.toId,
           community: g.fromCommunity,
+          network: COMMUNITY_META[g.fromCommunity]?.networkName || g.fromCommunity,
           kind: g.kind,
           reason: g.reason,
         }));
@@ -80,7 +82,7 @@ export function createHubActionHandlers(state = hubState) {
         memberCount: p.members.length,
         meetingPlace: p.meetingPlace,
         meetingTime: p.meetingTime,
-        summary: `Proposal ${p.id} created for ${p.members.length} members (${p.meetingPlace}, ${p.meetingTime}). Share each member's link via their community board.`,
+        summary: `Proposal ${p.id} ready for ${p.members.length} members (${p.meetingPlace}, ${p.meetingTime}). Share each member's link via their community board.`,
         sly_data: { proposal_id: p.id },
       };
     },
@@ -92,7 +94,7 @@ export function registerActions(actions) {
 
   actions.register({
     name: "find_rings",
-    description: "Find deterministic multi-party swap rings and repairable gaps from community offers and pre-screens. Changes nothing. Call after community boards reply, never in the same step as partner calls.",
+    description: "Find multi-party swap rings and repairable gaps from community offers and pre-screens. Changes nothing. Call with {} after community boards reply, never in the same step as partner calls.",
     effect: "read",
     slyData: { reads: [...OFFER_KEYS, ...PRESCREEN_KEYS], writes: [] },
     inputSchema: {

@@ -99,26 +99,28 @@ describe("community actions contract", () => {
       assert.equal(res.sly_data, undefined);
     }
 
-    // Valid pass
+    // Valid pass (including mixed-case LLM input normalized to lowercase)
     const passRes = await submit.execute({
-      offer_id: "fixit-01",
-      want_id: "riverside-01",
-      clause_id: "c1",
-      verdict: "pass",
+      offer_id: "Fixit-01",
+      want_id: "Riverside-01",
+      clause_id: "C1",
+      verdict: "Pass",
       terms: "Sam will take a look first; Leo buys replacement parts.",
-    });
+    }, { slyData: {} });
     assert.equal(passRes.ok, true);
     assert.equal(passRes.sly_data.prescreen_fixit.length, 1);
-    assert.equal(passRes.sly_data.prescreen_fixit[0].verdict, "pass");
+    assert.equal(passRes.sly_data.prescreen_fixit[0].offer_id, "fixit-01");
+    assert.equal(passRes.sly_data.prescreen_fixit[0].want_id, "riverside-01");
 
-    // Valid fail with no clause_id accumulates alongside first record
-    const failRes = await submit.execute({
+    // Ephemeral bridge iframe: second fresh handler merges with context.slyData from first call
+    const freshBridge = setup("bridge").get("submit_prescreen");
+    const failRes = await freshBridge.execute({
       offer_id: "fixit-02",
-      want_id: "you",
+      want_id: "You",
       clause_id: "",
       verdict: "fail",
       terms: "Only does bicycle work, not electronics.",
-    });
+    }, { slyData: passRes.sly_data });
     assert.equal(failRes.ok, true);
     assert.equal(failRes.sly_data.prescreen_fixit.length, 2);
     assert.equal(failRes.sly_data.prescreen_fixit[1].clause_id, null);

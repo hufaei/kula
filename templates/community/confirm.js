@@ -15,9 +15,9 @@ function el(tag, className, text) {
   return node;
 }
 
-function kvRow(label, value) {
+function kvRow(label, value, valueClass = "kula-field-text") {
   const row = el("div", "kula-kv-row");
-  row.append(el("span", "kula-field-label", label), el("p", "kula-field-text", value));
+  row.append(el("span", "kula-field-label", label), el("p", valueClass, value));
   return row;
 }
 
@@ -37,22 +37,28 @@ async function init() {
   const { payload, leg } = decoded;
   const card = el("div", "kula-card");
   card.append(
-    el("span", "kula-pill kula-pill--brand", `Proposal ${payload.id} · ${payload.legs.length}-party swap ring`),
-    el("h2", "", `Hi ${leg.member}, please review your swap`)
+    el("h2", "kula-confirm-title", `Hi ${leg.member}, please review your swap`),
+    el("p", "kula-confirm-meta", `Proposal ${payload.id} · ${payload.legs.length}-party swap ring`)
   );
+
+  const pairGrid = el("div", "kula-confirm-grid");
+  const giveCol = el("div", "kula-confirm-cell");
+  giveCol.append(el("span", "kula-field-label", "You give"), el("p", "kula-field-text", leg.givesText));
+  const getCol = el("div", "kula-confirm-cell");
+  getCol.append(el("span", "kula-field-label", "You receive"), el("p", "kula-field-text", leg.receivesText));
+  pairGrid.append(giveCol, getCol);
+  card.append(pairGrid);
 
   const kv = el("div", "kula-kv");
   kv.append(
-    kvRow("You give", leg.givesText),
-    kvRow("You receive", leg.receivesText),
     kvRow("When & where", `${payload.meetingPlace} — ${payload.meetingTime}`),
     kvRow("Proposed terms", leg.termsSummary),
-    kvRow("Terms integrity code (termsHash)", payload.termsHash)
+    kvRow("Terms verification code", payload.termsHash, "kula-field-text kula-mono-value")
   );
   card.append(kv);
 
   card.append(
-    el("p", "kula-note", "Nothing is binding until every person in the ring confirms. This integrity code only checks that the terms were not accidentally edited; confirm who you are talking to in your community channel.")
+    el("p", "kula-note", "Nothing is binding until every person in the ring confirms. This code only checks that the terms were not accidentally edited; confirm who you are talking to in your community channel.")
   );
 
   const resultBox = el("div");
@@ -74,31 +80,31 @@ async function init() {
     const box = el("div", "kula-alert kula-alert--ok");
     box.append(
       el("strong", "", "Confirmed on your end. Send this back to the organizer:"),
-      el("p", "kula-note", "Click the link below if you are testing on the same browser, or copy the backup confirmation code into your community chat.")
+      el("p", "kula-note", "Click the button below to return directly to Kula Hub, or copy the backup code into your community chat.")
     );
-    const linkP = el("p");
-    const a = el("a", "kula-link", url);
+    const btnRow = el("div", "kula-actions");
+    const a = el("a", "kula-btn kula-btn--primary", "Send confirmation back to Kula Hub");
     a.href = url;
     a.dataset.testid = "confirm-return-link";
-    linkP.append(a);
-    box.append(linkP);
 
-    const codeEl = el("code", "kula-code", code);
-    codeEl.dataset.testid = "confirm-return-code";
-    box.append(codeEl);
-
-    const copyBtn = el("button", "kula-btn kula-btn--outline", "Copy confirmation code");
+    const copyBtn = el("button", "kula-btn kula-btn--outline", "Copy backup code");
     copyBtn.type = "button";
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(code);
         copyBtn.textContent = "Copied";
-        setTimeout(() => { copyBtn.textContent = "Copy confirmation code"; }, 1800);
+        setTimeout(() => { copyBtn.textContent = "Copy backup code"; }, 1800);
       } catch {
-        copyBtn.textContent = "Select code above";
+        copyBtn.textContent = "Select code below";
       }
     });
-    box.append(copyBtn);
+    btnRow.append(a, copyBtn);
+    box.append(btnRow);
+
+    const codeEl = el("code", "kula-code", code);
+    codeEl.dataset.testid = "confirm-return-code";
+    box.append(codeEl);
+
     resultBox.replaceChildren(box);
   });
 
@@ -118,4 +124,5 @@ async function init() {
   root.replaceChildren(card);
 }
 
+window.addEventListener("hashchange", init);
 init();

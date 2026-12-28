@@ -2,7 +2,11 @@
 
 > **Kula Ring**: a browser-native multi-party swap network built on the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) runtime.
 
-Instead of locking swap listings inside one central marketplace, each community publishes its own static board (`listings.json` + Open Agentic Web network). A visitor's browser connects four independent boards, keeps structured listing data out of LLM prompts via `sly_data`, finds multi-party swap rings deterministically in code, and uses each community's own agent only to pre-screen semantic and handoff gaps against published member flexibility.
+## Why Kula
+
+Swap liquidity breaks down because listings are scattered across separate dorm boards, neighborhood Buy Nothing groups, and local repair clinics — and two-way trades rarely match. Like paired kidney exchange, multi-party rings unlock trades that no single person can spot by hand.
+
+Kula extends the design philosophy of `babakatwork/agent-commerce-demo` (bilateral Nash bargaining with deterministic math and a trusted broker) to **decentralized, browser-edge multi-party barter with zero currency**: deterministic code finds cycles across independent static boards, while each community's own LLM handles only semantic judgment and conditional terms. The listing schema and ring engine are domain-agnostic — the same protocol applies to time banks, dorm room swaps, and shift trades. Visitors can pick any custom item pair in the left panel (not just the 3 presets) to verify rings are computed live on the 60-listing graph.
 
 ## Live Network (Cloudflare Pages)
 

@@ -6,10 +6,21 @@
     {
       "id": "tool-01",
       "member": "Nadia",
-      "offer": { "category": "tools", "tag": "woodworking_router", "text": "Compact trim router with 3 collet bits, retired duplicate from our shelf." },
-      "want": { "category": "repair", "tag": "cordless_drill_repair", "text": "Our library's cordless drill trigger cuts out randomly — anyone good with switches or wiring?" },
+      "offer": {
+        "category": "tools",
+        "tag": "woodworking_router",
+        "text": "Compact trim router with 3 collet bits, retired duplicate from our shelf."
+      },
+      "want": {
+        "category": "repair",
+        "tag": "cordless_drill_repair",
+        "text": "Library cordless drill trigger cuts out randomly — anyone good with switches or wiring?"
+      },
       "concessions": [
-        { "id": "c1", "text": "Tool library can cover a replacement switch if someone inspects and solders it." }
+        {
+          "id": "c1",
+          "text": "Tool library can cover a replacement switch if someone inspects and solders it."
+        }
       ],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Nadia",
@@ -18,10 +29,21 @@
     {
       "id": "tool-02",
       "member": "Gabe",
-      "offer": { "category": "tools", "tag": "socket_set", "text": "38-piece metric socket wrench set in hard case, all pieces intact." },
-      "want": { "category": "audio", "tag": "studio_headphones", "text": "Looking for wired studio headphones for editing our shop podcast." },
+      "offer": {
+        "category": "tools",
+        "tag": "socket_set",
+        "text": "38-piece metric socket wrench set in hard case, all pieces intact."
+      },
+      "want": {
+        "category": "audio",
+        "tag": "studio_headphones",
+        "text": "Looking for wired studio headphones for editing our shop podcast."
+      },
       "concessions": [
-        { "id": "c1", "text": "Available for pickup at the library counter or Campus Library Plaza." }
+        {
+          "id": "c1",
+          "text": "Available for pickup at the library counter or Campus Library Plaza."
+        }
       ],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Gabe",
@@ -30,9 +52,22 @@
     {
       "id": "tool-03",
       "member": "Hank",
-      "offer": { "category": "tools", "tag": "pressure_washer", "text": "1800 PSI electric pressure washer, spare hose." },
-      "want": { "category": "kitchen", "tag": "cast_iron", "text": "12-inch cast iron pan for weekend cabin trips." },
-      "concessions": [],
+      "offer": {
+        "category": "tools",
+        "tag": "pressure_washer",
+        "text": "1800 PSI electric pressure washer, spare hose."
+      },
+      "want": {
+        "category": "kitchen",
+        "tag": "cast_iron",
+        "text": "12-inch cast iron pan for weekend cabin trips."
+      },
+      "concessions": [
+        {
+          "id": "c1",
+          "text": "Retired library spare; comes with a quick demo at our Oak Street checkout counter."
+        }
+      ],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Hank",
       "expiresAt": "2027-12-31"
@@ -40,8 +75,16 @@
     {
       "id": "tool-04",
       "member": "Yuki",
-      "offer": { "category": "tools", "tag": "stud_finder", "text": "Deep-scan stud finder and torpedo level." },
-      "want": { "category": "books", "tag": "design_books", "text": "Furniture making or shop design books." },
+      "offer": {
+        "category": "tools",
+        "tag": "stud_finder",
+        "text": "Deep-scan stud finder and torpedo level."
+      },
+      "want": {
+        "category": "books",
+        "tag": "design_books",
+        "text": "Furniture making or shop design books."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Yuki",
@@ -50,8 +93,16 @@
     {
       "id": "tool-05",
       "member": "Derek",
-      "offer": { "category": "furniture", "tag": "bookshelf", "text": "Sturdy pine wall shelf built during our beginner class." },
-      "want": { "category": "bike", "tag": "bike_rack", "text": "Rear rack for commuting to the shop." },
+      "offer": {
+        "category": "furniture",
+        "tag": "bookshelf",
+        "text": "Sturdy pine wall shelf built during our beginner class."
+      },
+      "want": {
+        "category": "bike",
+        "tag": "bike_rack",
+        "text": "Rear rack for commuting to the shop."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Derek",
@@ -60,9 +111,22 @@
     {
       "id": "tool-06",
       "member": "Farah",
-      "offer": { "category": "camera", "tag": "instant_camera", "text": "Instant camera we used for member badges, works great." },
-      "want": { "category": "kitchen", "tag": "rice_cooker", "text": "Small rice cooker for the volunteer break room." },
-      "concessions": [],
+      "offer": {
+        "category": "camera",
+        "tag": "instant_camera",
+        "text": "Instant camera we used for member badges, works great."
+      },
+      "want": {
+        "category": "kitchen",
+        "tag": "rice_cooker",
+        "text": "Small rice cooker for the volunteer break room."
+      },
+      "concessions": [
+        {
+          "id": "c1",
+          "text": "Donated volunteer camera; happy to hand off at Oak Street counter or library plaza."
+        }
+      ],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Farah",
       "expiresAt": "2027-12-31"
@@ -70,8 +134,16 @@
     {
       "id": "tool-07",
       "member": "Miles",
-      "offer": { "category": "outdoors", "tag": "sleeping_pad", "text": "Self-inflating sleeping pad, patched once, airtight." },
-      "want": { "category": "furniture", "tag": "desk_lamp", "text": "Gooseneck lamp for the sharpening station." },
+      "offer": {
+        "category": "outdoors",
+        "tag": "sleeping_pad",
+        "text": "Self-inflating sleeping pad, patched once, airtight."
+      },
+      "want": {
+        "category": "furniture",
+        "tag": "desk_lamp",
+        "text": "Gooseneck lamp for the sharpening station."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Miles",
@@ -80,8 +152,16 @@
     {
       "id": "tool-08",
       "member": "Simone",
-      "offer": { "category": "books", "tag": "cookbooks", "text": "Three baking and preserving books from a swap box." },
-      "want": { "category": "outdoors", "tag": "camp_stove", "text": "Two-burner stove for a summer group trip." },
+      "offer": {
+        "category": "books",
+        "tag": "cookbooks",
+        "text": "Three baking and preserving books from a swap box."
+      },
+      "want": {
+        "category": "outdoors",
+        "tag": "camp_stove",
+        "text": "Two-burner stove for a summer group trip."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Simone",
@@ -90,8 +170,16 @@
     {
       "id": "tool-09",
       "member": "Art",
-      "offer": { "category": "bike", "tag": "bike_rack", "text": "Heavy-duty touring bike rack, mounting bolts included." },
-      "want": { "category": "books", "tag": "board_games", "text": "Family strategy games for winter nights." },
+      "offer": {
+        "category": "bike",
+        "tag": "bike_rack",
+        "text": "Heavy-duty touring bike rack, mounting bolts included."
+      },
+      "want": {
+        "category": "books",
+        "tag": "board_games",
+        "text": "Family strategy games for winter nights."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Art",
@@ -100,8 +188,16 @@
     {
       "id": "tool-10",
       "member": "Kira",
-      "offer": { "category": "kitchen", "tag": "cast_iron", "text": "Heavy skillet left from a community chili cook-off." },
-      "want": { "category": "audio", "tag": "bookshelf_speakers", "text": "Small speakers for shop background music." },
+      "offer": {
+        "category": "kitchen",
+        "tag": "cast_iron",
+        "text": "Heavy skillet left from a community chili cook-off."
+      },
+      "want": {
+        "category": "audio",
+        "tag": "bookshelf_speakers",
+        "text": "Small speakers for shop background music."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Kira",
@@ -110,8 +206,16 @@
     {
       "id": "tool-11",
       "member": "Bram",
-      "offer": { "category": "books", "tag": "board_games", "text": "Catan and Pandemic, complete sets." },
-      "want": { "category": "camera", "tag": "tripod", "text": "Tripod for cataloging donated tools." },
+      "offer": {
+        "category": "books",
+        "tag": "board_games",
+        "text": "Catan and Pandemic, complete sets."
+      },
+      "want": {
+        "category": "camera",
+        "tag": "tripod",
+        "text": "Tripod for cataloging donated tools."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Bram",
@@ -120,8 +224,16 @@
     {
       "id": "tool-12",
       "member": "Lina",
-      "offer": { "category": "furniture", "tag": "desk_lamp", "text": "Metal articulating lamp with long cord." },
-      "want": { "category": "kitchen", "tag": "stand_mixer", "text": "Stand mixer for baking with my kids." },
+      "offer": {
+        "category": "furniture",
+        "tag": "desk_lamp",
+        "text": "Metal articulating lamp with long cord."
+      },
+      "want": {
+        "category": "kitchen",
+        "tag": "stand_mixer",
+        "text": "Stand mixer for baking with my kids."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Lina",
@@ -130,9 +242,22 @@
     {
       "id": "tool-13",
       "member": "Theo",
-      "offer": { "category": "audio", "tag": "bookshelf_speakers", "text": "Clean pair of bookshelf speakers, crisp midrange." },
-      "want": { "category": "tools", "tag": "stud_finder", "text": "Need a digital stud finder for hanging pegboard." },
-      "concessions": [],
+      "offer": {
+        "category": "audio",
+        "tag": "bookshelf_speakers",
+        "text": "Clean pair of bookshelf speakers, crisp midrange."
+      },
+      "want": {
+        "category": "tools",
+        "tag": "stud_finder",
+        "text": "Need a digital stud finder for hanging pegboard."
+      },
+      "concessions": [
+        {
+          "id": "c1",
+          "text": "Used in our woodshop lounge; can include speaker wire if you need it."
+        }
+      ],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Theo",
       "expiresAt": "2027-12-31"
@@ -140,8 +265,16 @@
     {
       "id": "tool-14",
       "member": "Margo",
-      "offer": { "category": "kitchen", "tag": "rice_cooker", "text": "Tidy 3-cup rice cooker with measuring cup." },
-      "want": { "category": "books", "tag": "cookbooks", "text": "Vegetarian cookbooks for meal prep." },
+      "offer": {
+        "category": "kitchen",
+        "tag": "rice_cooker",
+        "text": "Tidy 3-cup rice cooker with measuring cup."
+      },
+      "want": {
+        "category": "books",
+        "tag": "cookbooks",
+        "text": "Vegetarian cookbooks for meal prep."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Margo",
@@ -150,8 +283,16 @@
     {
       "id": "tool-15",
       "member": "Evan",
-      "offer": { "category": "camera", "tag": "tripod", "text": "Lightweight folding tripod with phone clip." },
-      "want": { "category": "monitor", "tag": "monitor_ultrawide", "text": "Wide monitor for checkout desk inventory." },
+      "offer": {
+        "category": "camera",
+        "tag": "tripod",
+        "text": "Lightweight folding tripod with phone clip."
+      },
+      "want": {
+        "category": "monitor",
+        "tag": "monitor_ultrawide",
+        "text": "Wide monitor for checkout desk inventory."
+      },
       "concessions": [],
       "handoff": "public_spot",
       "contact_channel": "Oak Street Tool Library @Evan",

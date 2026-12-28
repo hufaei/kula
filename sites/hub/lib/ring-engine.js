@@ -63,39 +63,44 @@ function isExpired(listing, today) {
   return String(listing.expiresAt) < String(today);
 }
 
-function clampText(text, max) {
+function clampWords(text, max) {
   const clean = String(text || "").replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
-  return clean.slice(0, Math.max(0, max - 3)).trimEnd() + "...";
+  const slice = clean.slice(0, Math.max(0, max - 3));
+  const lastSpace = slice.lastIndexOf(" ");
+  const cut = lastSpace > max * 0.6 ? slice.slice(0, lastSpace) : slice;
+  return cut.replace(/[,;:\s-]+$/, "") + "...";
 }
 
-function buildPrescreenPrompt(from, to, kind) {
+function buildPrescreenPrompt(from, to, kind, policyConflict) {
   if (kind === "policy_gap") {
-    const base = `Can ${from.id} meet at a public spot for want ${to.id}? Check concessions and call submit_prescreen.`;
-    return clampText(base, 140);
+    return clampWords(
+      `Pre-screen offer_id=${from.id} want_id=${to.id}: can member meet at a public place instead of doorstep pickup?`,
+      140
+    );
   }
-  const wantHint = clampText(to.want?.text || to.want?.tag || "", 34);
-  const base = `Can ${from.id} cover ${to.id} (${wantHint})? Check concessions and call submit_prescreen.`;
-  return clampText(base, 140);
+  const suffix = policyConflict ? " (public meetup required)" : "";
+  const prefix = `Pre-screen offer_id=${from.id} want_id=${to.id}: `;
+  const wantHint = clampWords(to.want?.text || to.want?.tag || "", 140 - prefix.length - suffix.length);
+  return `${prefix}${wantHint}${suffix}`;
 }
 
 function classifyEdge(from, to, prescreenMap) {
   if (!from.offer?.category || !to.want?.category) return null;
   if (from.offer.category !== to.want.category) return null;
 
+  const tagDiff = from.offer.tag !== to.want.tag;
+  const policyConflict = Boolean(to.rules?.publicSpotOnly) && from.handoff === HANDOFF_MODES.DOORSTEP;
+
   let kind = "exact";
   let reason = "Exact match";
-  if (from.offer.tag !== to.want.tag) {
+  if (tagDiff) {
     kind = "semantic_gap";
     reason = `${from.member} offers ${from.offer.tag.replace(/_/g, " ")}; ${to.member} wants ${to.want.tag.replace(/_/g, " ")}`;
-  } else {
-    const policyConflict =
-      (Boolean(to.rules?.publicSpotOnly) && from.handoff === HANDOFF_MODES.DOORSTEP) ||
-      (Boolean(from.rules?.publicSpotOnly) && to.handoff === HANDOFF_MODES.DOORSTEP);
-    if (policyConflict) {
-      kind = "policy_gap";
-      reason = `${from.member} defaults to doorstep pickup; your rule is public places only`;
-    }
+    if (policyConflict) reason += " (and needs public meetup)";
+  } else if (policyConflict) {
+    kind = "policy_gap";
+    reason = `${from.member} defaults to doorstep pickup; your rule is public places only`;
   }
 
   // Only community offers with published concessions can be pre-screened.
@@ -108,11 +113,9 @@ function classifyEdge(from, to, prescreenMap) {
   let status = kind === "exact" ? "exact" : "open_gap";
   if (kind !== "exact" && ps) {
     status = ps.verdict === "pass" ? "prescreened_pass" : "prescreened_fail";
-    if (ps.verdict === "fail") {
-      reason = `Pre-screen did not pass: ${ps.terms}`;
-    } else {
-      reason = `Pre-screen passed: ${ps.terms}`;
-    }
+    reason = ps.verdict === "fail"
+      ? `Pre-screen did not pass: ${ps.terms}`
+      : `Pre-screen passed: ${ps.terms}`;
   }
 
   const edge = {
@@ -126,7 +129,7 @@ function classifyEdge(from, to, prescreenMap) {
     prescreen: ps,
   };
   if (kind !== "exact") {
-    edge.prescreenPrompt = buildPrescreenPrompt(from, to, kind);
+    edge.prescreenPrompt = buildPrescreenPrompt(from, to, kind, policyConflict);
   }
   return edge;
 }
@@ -191,7 +194,6 @@ export function findRings({
   const adj = new Map(allNodes.map(n => [n.id, []]));
   let exactEdgeCount = 0;
   let candidateEdgeCount = 0;
-  const failedGapMap = new Map();
 
   for (const from of allNodes) {
     for (const to of allNodes) {
@@ -201,23 +203,22 @@ export function findRings({
       adj.get(from.id).push(edge);
       if (edge.kind === "exact") exactEdgeCount++;
       else candidateEdgeCount++;
-      if (edge.status === "prescreened_fail") {
-        failedGapMap.set(`${edge.fromId}->${edge.toId}`, edge);
-      }
     }
   }
 
   const activeRings = [];
   const candidateCycles = [];
+  const blockedFailedMap = new Map();
   const pathNodes = [you];
   const pathEdges = [];
   const visited = new Set([HUB_USER_ID]);
 
-  function dfs(currentId, openCount, hasFailed) {
+  function dfs(currentId, openCount, failedEdgesInPath) {
     for (const edge of adj.get(currentId)) {
+      const isFailed = edge.status === "prescreened_fail";
       const nextOpen = openCount + (edge.status === "open_gap" ? 1 : 0);
-      const nextFailed = hasFailed || edge.status === "prescreened_fail";
-      if (nextOpen > maxGaps || nextFailed) continue;
+      const nextFailed = isFailed ? [...failedEdgesInPath, edge] : failedEdgesInPath;
+      if (nextOpen + nextFailed.length > maxGaps) continue;
 
       if (edge.toId === HUB_USER_ID) {
         if (pathNodes.length >= 2) {
@@ -226,7 +227,9 @@ export function findRings({
           const communityKeys = [...new Set(nodes.map(n => n.community).filter(c => c && c !== "hub"))].sort();
           const isRepaired = edges.some(e => e.status === "prescreened_pass");
           const cycle = { nodes, edges, communityKeys, isRepaired };
-          if (nextOpen === 0) {
+          if (nextFailed.length > 0) {
+            for (const fe of nextFailed) blockedFailedMap.set(`${fe.fromId}->${fe.toId}`, fe);
+          } else if (nextOpen === 0) {
             activeRings.push(cycle);
           } else {
             const openGaps = edges.filter(e => e.status === "open_gap");
@@ -249,14 +252,15 @@ export function findRings({
     }
   }
 
-  dfs(HUB_USER_ID, 0, false);
+  dfs(HUB_USER_ID, 0, []);
 
   activeRings.sort(compareActiveCycles);
   candidateCycles.sort(compareCandidateCycles);
 
   const activeRing = activeRings[0] || null;
   const gaps = activeRing ? [] : (candidateCycles[0]?.openGaps.slice(0, maxGaps) || []);
-  const failedGaps = [...failedGapMap.values()];
+  // Only expose failedGaps that actually blocked a cycle through "you" in this search.
+  const failedGaps = [...blockedFailedMap.values()];
 
   let status = "none";
   if (activeRing) status = "ring";

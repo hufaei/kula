@@ -58,6 +58,16 @@ export class HubState {
     return out;
   }
 
+  memberNameForId(id) {
+    if (id === HUB_USER_ID) return "You";
+    for (const list of this.offersByCommunity.values()) {
+      const found = list.find(l => l.id === id);
+      if (found) return found.member;
+    }
+    const fromProp = this.activeProposal?.members?.find(m => m.listingId === id);
+    return fromProp?.member || id;
+  }
+
   setNotice(kind, text) {
     this.lastNotice = text ? { kind, text } : null;
     this._emit();
@@ -90,7 +100,7 @@ export class HubState {
     };
     this.youConfig = next;
 
-    // Prevent stale prescreens targeting/leaving "you" from turning a new gap amber.
+    // Prevent stale prescreens touching "you" from turning a new gap amber.
     for (const key of [...this.prescreens.keys()]) {
       if (key.startsWith(`${HUB_USER_ID}->`) || key.endsWith(`->${HUB_USER_ID}`)) {
         this.prescreens.delete(key);
@@ -113,13 +123,21 @@ export class HubState {
     if (!args || typeof args !== "object") return false;
     let changed = false;
     const patch = {};
-    if (args.offer_category && args.offer_tag && isValidCategoryTag(args.offer_category, args.offer_tag)) {
-      patch.offer = { category: args.offer_category, tag: args.offer_tag, text: `${args.offer_tag.replace(/_/g, " ")}` };
+    if (
+      args.offer_category && args.offer_tag
+      && isValidCategoryTag(args.offer_category, args.offer_tag)
+      && (args.offer_category !== this.youConfig.offer.category || args.offer_tag !== this.youConfig.offer.tag)
+    ) {
+      patch.offer = { category: args.offer_category, tag: args.offer_tag, text: args.offer_tag.replace(/_/g, " ") };
       patch.presetId = "custom";
       changed = true;
     }
-    if (args.want_category && args.want_tag && isValidCategoryTag(args.want_category, args.want_tag)) {
-      patch.want = { category: args.want_category, tag: args.want_tag, text: `${args.want_tag.replace(/_/g, " ")}` };
+    if (
+      args.want_category && args.want_tag
+      && isValidCategoryTag(args.want_category, args.want_tag)
+      && (args.want_category !== this.youConfig.want.category || args.want_tag !== this.youConfig.want.tag)
+    ) {
+      patch.want = { category: args.want_category, tag: args.want_tag, text: args.want_tag.replace(/_/g, " ") };
       patch.presetId = "custom";
       changed = true;
     }
@@ -135,15 +153,26 @@ export class HubState {
     if (!slyData || typeof slyData !== "object") return { offersLoaded: 0, prescreensAccepted: 0 };
     let offersLoaded = 0;
 
+    // Track IDs owned by other communities so a rogue board cannot spoof another board's listing ID.
+    const claimedByOther = (id, key) => {
+      for (const [k, list] of this.offersByCommunity.entries()) {
+        if (k !== key && list.some(item => item.id === id)) return true;
+      }
+      return false;
+    };
+
     for (const key of COMMUNITY_KEYS) {
       const rawOffers = slyData[`offers_${key}`];
       if (Array.isArray(rawOffers) && rawOffers.length) {
         const meta = COMMUNITY_META[key];
-        const stamped = rawOffers.map(l => ({
-          ...l,
-          community: l.community || key,
-          communityOrigin: l.communityOrigin || meta.origin,
-        }));
+        // Authoritatively stamp community & origin from COMMUNITY_META (never trust partner-supplied origin).
+        const stamped = rawOffers
+          .filter(l => l && typeof l.id === "string" && l.id && l.id !== HUB_USER_ID && !claimedByOther(l.id, key))
+          .map(l => ({
+            ...l,
+            community: key,
+            communityOrigin: meta.origin,
+          }));
         this.offersByCommunity.set(key, stamped);
         offersLoaded += stamped.length;
       }
@@ -157,6 +186,9 @@ export class HubState {
       if (!rawPs) continue;
       const items = Array.isArray(rawPs) ? rawPs : [rawPs];
       for (const rec of items) {
+        if (!rec || typeof rec !== "object") continue;
+        // Enforce community ownership: prescreen_<key> can only attest to listings owned by <key>.
+        if (listingsById.get(rec.offer_id)?.community !== key) continue;
         const check = validatePrescreenRecord(rec, listingsById, HUB_USER_ID);
         if (!check.ok) continue;
         const edgeKey = `${rec.offer_id}->${rec.want_id}`;
@@ -237,9 +269,22 @@ export class HubState {
     if (this.offersByCommunity.size > 0) {
       this.computeRings();
     } else {
-      // Cold tab (no 60 offers in RAM): preserve excludedIds and let visitor re-search.
       this.lastRingResult = null;
       this.stage = "idle";
+      this._emit();
+    }
+  }
+
+  unexcludeMember(listingId) {
+    if (!this.excludedIds.has(listingId)) return;
+    this.excludedIds.delete(listingId);
+    this.failedGapAttempts.clear();
+    this.pendingGapChecks.clear();
+    this._clearActiveProposalOnly();
+    if (this.offersByCommunity.size > 0) {
+      this.computeRings();
+    } else {
+      this._recomputeStage();
       this._emit();
     }
   }
@@ -257,19 +302,17 @@ export class HubState {
   }
 
   resetSession() {
+    this.offersByCommunity.clear();
     this.prescreens.clear();
     this.excludedIds.clear();
     this.failedGapAttempts.clear();
     this.pendingGapChecks.clear();
+    this.activeCommunities.clear();
     this._clearActiveProposalOnly();
+    this.lastRingResult = null;
     this.lastNotice = null;
-    if (this.offersByCommunity.size > 0) {
-      this.computeRings();
-    } else {
-      this.lastRingResult = null;
-      this.stage = "idle";
-      this._emit();
-    }
+    this.stage = "idle";
+    this._emit();
   }
 
   _clearActiveProposalOnly() {
@@ -285,7 +328,12 @@ export class HubState {
     try {
       this.storage.setItem(`${PROPOSAL_PREFIX}${proposal.id}`, JSON.stringify({ proposal, ringSnapshot }));
       this.storage.setItem(ACTIVE_PROPOSAL_KEY, proposal.id);
-    } catch {}
+    } catch {
+      this.lastNotice = {
+        kind: "info",
+        text: "Browser storage is unavailable; confirmation links will only update inside this tab.",
+      };
+    }
   }
 
   _readStoredProposal(proposalId) {
@@ -350,8 +398,8 @@ export class HubState {
       this.setNotice("error", parsed.reason);
       return { ok: false, reason: parsed.reason };
     }
-    let stored = this._readStoredProposal(parsed.proposalId);
-    let proposal = stored?.proposal || (this.activeProposal?.id === parsed.proposalId ? this.activeProposal : null);
+    const stored = this._readStoredProposal(parsed.proposalId);
+    const proposal = stored?.proposal || (this.activeProposal?.id === parsed.proposalId ? this.activeProposal : null);
     if (!proposal) {
       const reason = `No saved proposal found for ${parsed.proposalId} in this browser.`;
       this.setNotice("error", reason);
@@ -367,10 +415,12 @@ export class HubState {
     this._persistProposal(this.activeProposal, this.ringSnapshot);
     const member = this.activeProposal.members.find(m => m.listingId === parsed.listingId);
     const doneCount = this.activeProposal.members.filter(m => m.status === "confirmed").length;
+    const isNowComplete = doneCount === this.activeProposal.members.length;
     const msg = applied.changed
       ? `${member?.member || parsed.listingId} confirmed (${doneCount}/${this.activeProposal.members.length}).`
       : `${member?.member || parsed.listingId} was already confirmed (${doneCount}/${this.activeProposal.members.length}).`;
-    this.lastNotice = { kind: "ok", text: msg };
+    // Suppress redundant top banner once the completed Pickup Ticket panel takes over.
+    this.lastNotice = isNowComplete ? null : { kind: "ok", text: msg };
     this._recomputeStage();
     this._emit();
     return { ok: true, changed: applied.changed, message: msg, proposal: this.activeProposal };
@@ -401,12 +451,18 @@ export class HubState {
       this.stage = "ring";
       return;
     }
-    if (this.failedGapAttempts.size > 0 || this.lastRingResult.failedGaps.length > 0) {
+    // Current-turn failure surfaces first so the visitor sees why a pre-screen failed;
+    // once they exclude or switch presets, failedGapAttempts is cleared and valid open gaps win.
+    if (this.failedGapAttempts.size > 0) {
       this.stage = "failed_prescreen";
       return;
     }
     if (this.lastRingResult.status === "gaps") {
       this.stage = "gaps";
+      return;
+    }
+    if (this.lastRingResult.failedGaps.length > 0) {
+      this.stage = "failed_prescreen";
       return;
     }
     this.stage = "none";

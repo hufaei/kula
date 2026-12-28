@@ -161,7 +161,8 @@ export const CATEGORIES = [
 export const HUB_PRESETS = [
   {
     id: "monitor-for-bike",
-    label: "24-inch monitor -> Commuter bike",
+    label: "24-inch monitor → Commuter bike",
+    story: "Moving out next week: nobody in your dorm wants a 24-inch monitor, and the student with a bike wants a film camera.",
     offer: {
       category: "monitor",
       tag: "monitor_24",
@@ -176,7 +177,8 @@ export const HUB_PRESETS = [
   },
   {
     id: "tent-for-espresso",
-    label: "2-person tent -> Espresso maker",
+    label: "2-person tent → Espresso maker",
+    story: "Instant 3-party exact match across Maple Hall and Riverside with no extra pre-screen needed.",
     offer: {
       category: "outdoors",
       tag: "two_person_tent",
@@ -191,7 +193,8 @@ export const HUB_PRESETS = [
   },
   {
     id: "headphones-for-turntable",
-    label: "Studio headphones -> Turntable",
+    label: "Studio headphones → Turntable",
+    story: "3-party ring across Oak Street Tool Library and Maple Hall with one meetup-location check.",
     offer: {
       category: "audio",
       tag: "studio_headphones",

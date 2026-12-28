@@ -45,20 +45,44 @@ describe("Hub actions & HubState behavior", () => {
     assert.equal(t1.gaps.length, 2);
     assert.equal(state.stage, "gaps");
 
-    // Turn 2 with spoofed prescreen -> ignored, stage remains gaps
+    // Cross-community prescreen spoofing (maple trying to attest to fixit-01) & rogue communityOrigin are ignored
+    const rogueOffers = loadOffersSlyData();
+    rogueOffers.offers_maple = rogueOffers.offers_maple.map(l => ({ ...l, communityOrigin: "javascript:alert(1)" }));
+    h.findRings({}, { slyData: rogueOffers });
+    assert.equal(state.offersByCommunity.get("maple")[0].communityOrigin, "https://kula-maple-hall.pages.dev");
+
     h.findRings({}, {
       slyData: {
+        prescreen_maple: [{ offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass", terms: "spoofed by maple" }],
         prescreen_fixit: [{ offer_id: "fixit-01", want_id: "fake-99", clause_id: "c1", verdict: "pass", terms: "nope" }],
       },
     });
     assert.equal(state.stage, "gaps");
+
+    // Passing identical optional find_rings args must not clobber preset or pendingGapChecks
+    assert.equal(state.applyOptionalFindArgs({ offer_category: "monitor", offer_tag: "monitor_24" }), false);
+    assert.equal(state.youConfig.presetId, "monitor-for-bike");
 
     // Turn 2 silent omission / decline -> onTurnEnd flips stage to failed_prescreen
     state.beginGapChecks(state.lastRingResult.gaps);
     state.onTurnEnd({ declinedOrigins: ["https://kula-maple-hall.pages.dev"] });
     assert.equal(state.stage, "failed_prescreen");
 
-    // Valid prescreens arrive on Turn 2 (without re-sending offers!) -> closes main ring
+    // Switching to Preset 2 after a failed prescreen clears failedGapAttempts cleanly (no soft lock)
+    state.setYouConfig({
+      presetId: "headphones-for-turntable",
+      offer: { category: "audio", tag: "studio_headphones", text: "Headphones" },
+      want: { category: "audio", tag: "turntable", text: "Turntable" },
+      rules: { publicSpotOnly: true },
+    });
+    assert.equal(state.stage, "gaps");
+    // Switch back to Preset 0 and verify valid prescreens close main ring
+    state.setYouConfig({
+      presetId: "monitor-for-bike",
+      offer: { category: "monitor", tag: "monitor_24", text: "24-inch monitor" },
+      want: { category: "bike", tag: "commuter_bike", text: "Commuter bike" },
+      rules: { publicSpotOnly: true },
+    });
     const t2 = h.findRings({}, {
       slyData: {
         prescreen_fixit: [{ offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass", terms: "Sam checks Saturday; Leo buys parts." }],

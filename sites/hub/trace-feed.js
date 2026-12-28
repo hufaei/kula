@@ -11,6 +11,12 @@ function communityLabel(originOrName) {
   return s || "community board";
 }
 
+function snippet(text, max = 72) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  return clean.length <= max ? clean : `${clean.slice(0, max - 3).trimEnd()}...`;
+}
+
 function timeStamp() {
   return new Date().toTimeString().slice(0, 8);
 }
@@ -42,13 +48,13 @@ export class TraceFeed {
   }
 
   handleEvent(ev) {
-    const { phase, kind, status, peerOrigin, name, tool, keys, decision } = ev;
+    const { phase, kind, status, peerOrigin, name, tool, keys, decision, requestPayload, responsePreview } = ev;
 
     if (kind === "run" && phase === "start") {
       this.declinedOrigins = [];
       this.erroredOrigins = [];
       this.state.setTurnRunning(true);
-      this.push("Started agent turn.");
+      this.push("Starting check...");
       return;
     }
 
@@ -57,7 +63,7 @@ export class TraceFeed {
         declinedOrigins: this.declinedOrigins,
         erroredOrigins: this.erroredOrigins,
       });
-      this.push(status === "error" ? "Turn ended with an error." : "Turn complete.");
+      this.push(status === "error" ? "Check ended with an error." : "Done.");
       return;
     }
 
@@ -75,7 +81,10 @@ export class TraceFeed {
     if ((kind === "remote_fetch" || kind === "remote_call") && phase === "start") {
       const label = communityLabel(peerOrigin || name);
       this.state.setCommunityActive(peerOrigin || name, true);
-      if (kind === "remote_call") this.push(`Asking ${label}...`);
+      if (kind === "remote_call") {
+        const reqText = snippet(requestPayload?.user_message?.text || "");
+        this.push(reqText ? `Asking ${label}: "${reqText}"` : `Asking ${label}...`);
+      }
       return;
     }
 
@@ -86,7 +95,8 @@ export class TraceFeed {
         this.erroredOrigins.push(String(peerOrigin || ""));
         this.push(`Could not reach ${label}.`);
       } else if (kind === "remote_call") {
-        this.push(`${label} replied.`);
+        const reply = snippet(responsePreview || "");
+        this.push(reply ? `${label} replied: "${reply}"` : `${label} replied.`);
       }
       return;
     }
@@ -95,7 +105,7 @@ export class TraceFeed {
       const label = communityLabel(peerOrigin);
       const list = Array.isArray(keys) ? keys : [];
       if (list.some(k => k.startsWith("offers_"))) {
-        this.push(`Received ${label} offers privately (not sent to AI model).`);
+        this.push(`Loaded ${label} offers privately (not sent to AI model).`);
       }
       if (list.some(k => k.startsWith("prescreen_"))) {
         this.push(`Received validated pre-screen from ${label}.`);
@@ -106,9 +116,10 @@ export class TraceFeed {
     if (kind === "tool" && phase === "end") {
       const toolName = name || tool || "";
       if (toolName === "website_find_rings") {
-        this.push("Ran deterministic ring finder.");
+        this.push("Ran swap ring matcher in code.");
       } else if (toolName === "website_issue_proposal") {
-        this.push(status === "ok" ? "Created swap proposal." : "Proposal not created.");
+        const created = status === "ok" && Boolean(this.state.activeProposal);
+        this.push(created ? "Swap proposal ready." : "Proposal not created.");
       }
     }
   }
@@ -119,7 +130,7 @@ export class TraceFeed {
     if (!this.entries.length) {
       const li = document.createElement("li");
       li.className = "kula-feed-item";
-      li.textContent = "No agent calls yet. Click Find swap rings to ask the four community boards.";
+      li.textContent = "No board requests yet. Click Find swap rings to ask the four community boards.";
       this.listEl.append(li);
       return;
     }

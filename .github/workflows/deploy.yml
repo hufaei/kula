@@ -8,6 +8,11 @@ on:
       - "sites/**"
       - "shared/**"
       - "scripts/deploy.mjs"
+      - "scripts/build.mjs"
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -17,8 +22,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Verify shared libs and tests
+        run: |
+          npm test
+          git diff --exit-code sites/ templates/
       - name: Deploy 5 static sites
         env:
+          CI: "true"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/deploy.mjs

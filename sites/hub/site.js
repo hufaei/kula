@@ -4,7 +4,7 @@ import { deriveMeetingDefaults } from "./lib/proposal.js";
 import { initHubApp } from "./hub-app.js";
 
 export class AssistantMount {
-  static GREETING = "I can query the four community swap boards privately, run the deterministic ring finder, and create a swap proposal once you confirm.";
+  static GREETING = "I can query the four community swap boards privately, find multi-party swap rings in code, and create a swap proposal once you confirm.";
 
   static DIALOGS = {
     issue_proposal: {

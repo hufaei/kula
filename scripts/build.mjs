@@ -75,7 +75,6 @@ export const SITES = [
 export function resolveAgenticWebDir() {
   const candidates = [
     process.env.AGENTIC_WEB_DIR,
-    "C:\\Users\\17346\\.gemini\\antigravity\\brain\\cce1c8a4-9cce-4a16-80d2-49ec868de5e0\\scratch\\agentic-web",
     path.resolve(ROOT, "..", "agentic-web"),
   ].filter(Boolean);
   for (const dir of candidates) {
@@ -83,7 +82,7 @@ export function resolveAgenticWebDir() {
       return dir;
     }
   }
-  throw new Error("Could not find agentic-web repo. Set AGENTIC_WEB_DIR.");
+  throw new Error("Could not find agentic-web repo. Set AGENTIC_WEB_DIR to your local cognizant-ai-labs/agentic-web clone.");
 }
 
 function listFiles(dir, base = dir) {
@@ -136,6 +135,14 @@ function syncTemplate(checkOnly) {
   const tplDir = path.join(ROOT, "templates", "community");
   if (!fs.existsSync(tplDir)) return;
   syncSharedLibsFor(tplDir, ["community-actions.js", "proposal.js"], checkOnly);
+  const expectedHeaders = renderHeaders("community_swap_desk");
+  const headersPath = path.join(tplDir, "_headers");
+  if (checkOnly) {
+    const actual = fs.existsSync(headersPath) ? fs.readFileSync(headersPath, "utf8").replace(/\r\n/g, "\n") : "";
+    if (actual !== expectedHeaders) throw new Error("_headers drift in templates/community");
+  } else {
+    fs.writeFileSync(headersPath, expectedHeaders);
+  }
 }
 
 function runBuildNetwork(agenticWebDir, siteDir, network, checkOnly) {

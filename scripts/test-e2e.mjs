@@ -10,19 +10,25 @@ import { createRequire } from "node:module";
 import { attachMockLlm } from "./mock-llm-script.mjs";
 import { startServers } from "./dev-serve.mjs";
 
-const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const PW_SEARCH = [
-  process.env.PLAYWRIGHT_CORE_DIR,
-  "C:/Users/17346/.gemini/antigravity/brain/cce1c8a4-9cce-4a16-80d2-49ec868de5e0/scratch/pw/node_modules/playwright-core",
-].filter(Boolean);
+function detectChrome() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const candidates = process.platform === "win32"
+    ? ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"]
+    : process.platform === "darwin"
+      ? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+      : ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
+  return candidates.find(p => fs.existsSync(p)) || undefined;
+}
 
 function loadPlaywright() {
   const req = createRequire(import.meta.url);
-  for (const p of PW_SEARCH) {
-    if (fs.existsSync(p)) return req(p);
+  if (process.env.PLAYWRIGHT_CORE_DIR && fs.existsSync(process.env.PLAYWRIGHT_CORE_DIR)) {
+    return req(process.env.PLAYWRIGHT_CORE_DIR);
   }
   return req("playwright-core");
 }
+
+const CHROME = detectChrome();
 
 const isLive = process.argv.includes("--live");
 const shotsIdx = process.argv.indexOf("--shots");
@@ -101,15 +107,15 @@ function makeDecider({ failMaple = false } = {}) {
       return { text: "Proposal created." };
     }
 
-    if (/pre-screen these swap gaps/i.test(userText)) {
+    if (/pre-screen|fixit-01|maple-01|forwarding each quoted request/i.test(userText)) {
       const fixitTool = offered.find(n => /fixit_swap_desk$/.test(n));
       const mapleTool = offered.find(n => /maple_swap_desk$/.test(n));
       const pending = [];
       if (fixitTool && !called.has(fixitTool)) {
-        pending.push({ name: fixitTool, args: { request: "Can fixit-01 cover riverside-01 (old stereo amp hum)? Check concessions and call submit_prescreen." } });
+        pending.push({ name: fixitTool, args: { request: "Pre-screen offer_id=fixit-01 want_id=riverside-01: Grandpa's old stereo amp has this loud hum now. Anyone handy with old electronics?" } });
       }
       if (mapleTool && !called.has(mapleTool)) {
-        pending.push({ name: mapleTool, args: { request: "Can maple-01 meet public spot for want you? Check concessions and call submit_prescreen." } });
+        pending.push({ name: mapleTool, args: { request: "Pre-screen offer_id=maple-01 want_id=you: can member meet at a public place instead of doorstep pickup?" } });
       }
       if (pending.length) return { toolCalls: pending };
       if (!called.has("website_find_rings")) {
@@ -137,7 +143,8 @@ async function seedKey(page, hubUrl) {
   await page.waitForSelector("#ns-input", { timeout: 20000 });
   // Open settings panel, paste stand-in Otari key, click Save and start (triggers reload)
   await page.evaluate(() => {
-    const det = document.querySelector("#agent-app details");
+    const det = document.querySelector('#agent-app [data-ns-slot="settings"] details')
+      || document.querySelector("#ns-key")?.closest("details");
     if (det) det.open = true;
   });
   await page.waitForSelector("#ns-key", { timeout: 10000 });

@@ -1,14 +1,18 @@
 // Canonical swap proposal payload, short SHA-256 termsHash, UTF-8 fragment codec, and confirm parser.
 const HUB_USER_ID = "you";
+const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
 
 const PHRASE_WORDS_A = ["amber", "cedar", "copper", "harbor", "linden", "maple", "meadow", "pebble", "river", "saffron", "silver", "willow", "clover", "cobalt", "acorn", "breeze"];
 const PHRASE_WORDS_B = ["kettle", "lantern", "compass", "bench", "bridge", "basket", "journal", "ribbon", "ticket", "anchor", "feather", "satchel", "beacon", "mirror", "button", "sprout"];
 const PHRASE_WORDS_C = ["plaza", "corner", "market", "garden", "courtyard", "library", "station", "terrace", "landing", "porch", "walkway", "commons", "arbor", "hollow", "overlook", "square"];
 
-function clamp(str, max) {
+function clampWords(str, max) {
   const clean = String(str || "").replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
-  return clean.slice(0, Math.max(0, max - 3)).trimEnd() + "...";
+  const slice = clean.slice(0, Math.max(0, max - 3));
+  const lastSpace = slice.lastIndexOf(" ");
+  const cut = lastSpace > max * 0.6 ? slice.slice(0, lastSpace) : slice;
+  return cut.replace(/[,;:\s-]+$/, "") + "...";
 }
 
 function canonicalStringify(value) {
@@ -37,7 +41,7 @@ function base64UrlToUtf8(b64url) {
   const bin = atob(norm + pad);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
 function phraseFromHash(hex) {
@@ -48,9 +52,9 @@ function phraseFromHash(hex) {
 }
 
 export function deriveMeetingDefaults(cycle) {
-  const policyEdge = (cycle?.edges || []).find(e => e.kind === "policy_gap" && e.prescreen?.terms);
-  const terms = String(policyEdge?.prescreen?.terms || "");
-  if (/sunday/i.test(terms)) {
+  const policyEdge = (cycle?.edges || []).find(e => e.kind === "policy_gap" && e.prescreen);
+  const combined = `${policyEdge?.prescreen?.terms || ""} ${policyEdge?.prescreen?.clause_text || ""}`;
+  if (/sunday|front steps/i.test(combined)) {
     return { meetingPlace: "Library Front Steps", meetingTime: "Sunday Swap Meetup, 2:00 PM" };
   }
   return { meetingPlace: "Campus Library Plaza", meetingTime: "Saturday Swap Day, 2:00 PM" };
@@ -72,8 +76,8 @@ export async function buildProposal({
     throw new Error("Cannot build proposal without an active cycle.");
   }
   const defaults = deriveMeetingDefaults(cycle);
-  const place = clamp(meetingPlace || defaults.meetingPlace, 80);
-  const time = clamp(meetingTime || defaults.meetingTime, 80);
+  const place = clampWords(meetingPlace || defaults.meetingPlace, 80);
+  const time = clampWords(meetingTime || defaults.meetingTime, 80);
   const proposalId = id || `kula-${createdAt.toString(36).slice(-6)}`;
 
   const n = cycle.nodes.length;
@@ -88,13 +92,13 @@ export async function buildProposal({
 
     const givesItemId = node.offer?.tag || node.id;
     const receivesItemId = giverNode.offer?.tag || giverNode.id;
-    const givesText = clamp(node.offer?.text || givesItemId, 60);
-    const receivesText = clamp(giverNode.offer?.text || receivesItemId, 60);
+    const givesText = clampWords(node.offer?.text || givesItemId, 110);
+    const receivesText = clampWords(giverNode.offer?.text || receivesItemId, 110);
 
     const notes = [];
-    if (outEdge?.prescreen?.terms) notes.push(`Your handoff/terms: ${outEdge.prescreen.terms}`);
+    if (outEdge?.prescreen?.terms) notes.push(`Handoff/terms: ${outEdge.prescreen.terms}`);
     if (inEdge?.prescreen?.terms) notes.push(`Incoming terms: ${inEdge.prescreen.terms}`);
-    const termsSummary = clamp(notes.join(" | ") || "Standard public swap, as-is.", 100);
+    const termsSummary = clampWords(notes.join(" | ") || "Standard public swap, as-is.", 120);
 
     canonicalLegs.push({
       listingId: node.id,
@@ -158,11 +162,17 @@ export async function decodeProposalFragment(hashOrFragment) {
     if (idx >= 0) raw = raw.slice(idx + "proposal=".length).split("&")[0];
     if (!raw) return { ok: false, reason: "Missing proposal data in link." };
     const parsed = JSON.parse(base64UrlToUtf8(raw));
-    if (!parsed || typeof parsed !== "object" || !parsed.id || !parsed.forListingId || !Array.isArray(parsed.legs) || !parsed.termsHash) {
-      return { ok: false, reason: "Proposal link is incomplete." };
+    if (
+      !parsed || typeof parsed !== "object"
+      || typeof parsed.id !== "string" || !SAFE_ID_RE.test(parsed.id)
+      || typeof parsed.forListingId !== "string" || !SAFE_ID_RE.test(parsed.forListingId)
+      || typeof parsed.meetingPlace !== "string" || typeof parsed.meetingTime !== "string"
+      || !Array.isArray(parsed.legs) || typeof parsed.termsHash !== "string"
+    ) {
+      return { ok: false, reason: "Proposal link is incomplete or malformed." };
     }
-    const leg = parsed.legs.find(l => l.listingId === parsed.forListingId);
-    if (!leg) {
+    const leg = parsed.legs.find(l => l && l.listingId === parsed.forListingId);
+    if (!leg || typeof leg.givesText !== "string" || typeof leg.receivesText !== "string") {
       return { ok: false, reason: "Invited member was not found in this proposal." };
     }
     const expected = await computeTermsHash({
@@ -196,8 +206,11 @@ export function parseConfirmReturnCode(input) {
     return { ok: false, reason: "Confirmation code must have format <proposalId>.<listingId>.<termsHash>." };
   }
   const [proposalId, listingId, termsHash] = parts;
+  if (!SAFE_ID_RE.test(proposalId) || !SAFE_ID_RE.test(listingId)) {
+    return { ok: false, reason: "Invalid proposal or member id in confirmation code." };
+  }
   if (!/^[a-f0-9]{12}$/.test(termsHash)) {
-    return { ok: false, reason: "Invalid termsHash format." };
+    return { ok: false, reason: "Invalid terms verification code format." };
   }
   return { ok: true, proposalId, listingId, termsHash };
 }
@@ -207,7 +220,7 @@ export function applyConfirmation(proposal, { proposalId, listingId, termsHash, 
     return { ok: false, reason: "Confirmation does not match this proposal." };
   }
   if (proposal.termsHash !== termsHash) {
-    return { ok: false, reason: "Terms hash mismatch — link may be stale or modified." };
+    return { ok: false, reason: "Terms code mismatch — link may be stale or modified." };
   }
   if (listingId === HUB_USER_ID) {
     return { ok: false, reason: "Organizer is already counted as confirmed." };
