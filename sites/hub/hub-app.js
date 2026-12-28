@@ -88,6 +88,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   const wantInput = document.querySelector("#want-input");
   const datalist = document.querySelector("#kula-catalog-list");
   const publicToggle = document.querySelector("#public-spot-toggle");
+  const examplesMenu = document.querySelector("#examples-menu");
   const presetBox = document.querySelector("#preset-buttons");
   const exclusionBox = document.querySelector("#exclusion-chips");
   const primaryCtaWrap = document.querySelector("#primary-cta-wrap");
@@ -270,17 +271,19 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     hubState.setYouConfig({ rules: { publicSpotOnly: publicToggle.checked } });
   });
 
-  const SHORT_PRESET_LABELS = {
-    "monitor-for-bike": "Monitor → Bike",
-    "tent-for-espresso": "Tent → Espresso",
-    "headphones-for-turntable": "Headphones → Turntable",
+  const SHORT_PRESET_META = {
+    "monitor-for-bike": { title: "Monitor → Bike", note: "AI gap check · 4-party" },
+    "tent-for-espresso": { title: "Tent → Espresso", note: "Exact match · 4-party" },
+    "headphones-for-turntable": { title: "Headphones → Turntable", note: "Quick ring · 3-party" },
   };
 
   for (const preset of HUB_PRESETS) {
-    const btn = el("button", "kula-preset-btn", SHORT_PRESET_LABELS[preset.id] || preset.label);
+    const meta = SHORT_PRESET_META[preset.id] || { title: preset.label, note: "" };
+    const btn = el("button", "kula-example-item");
     btn.type = "button";
     btn.dataset.presetId = preset.id;
     btn.title = preset.label;
+    btn.append(el("strong", "", meta.title), el("span", "", meta.note));
     btn.addEventListener("click", () => {
       selectedNode = null;
       hubState.setYouConfig({
@@ -289,9 +292,21 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
         want: { ...preset.want },
         rules: { ...preset.rules },
       }, { clearExclusions: true });
+      if (examplesMenu) examplesMenu.open = false;
     });
     presetBox.append(btn);
   }
+
+  document.addEventListener("click", evt => {
+    if (examplesMenu?.open && !examplesMenu.contains(evt.target)) {
+      examplesMenu.open = false;
+    }
+  });
+  window.addEventListener("keydown", evt => {
+    if (evt.key === "Escape" && examplesMenu?.open) {
+      examplesMenu.open = false;
+    }
+  });
 
   function fullReset({ clickNewChat = true } = {}) {
     selectedNode = null;
