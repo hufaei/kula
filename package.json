@@ -1,0 +1,19 @@
+{
+  "name": "kula",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kula — browser-native multi-party swap network built on the Open Agentic Web runtime.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "test": "node scripts/build.mjs --sync-shared && node --test \"tests/*.test.mjs\"",
+    "serve": "node scripts/dev-serve.mjs",
+    "verify": "node scripts/verify-all.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  }
+}
