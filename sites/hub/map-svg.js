@@ -81,12 +81,17 @@ function appendCommunityBadge(parent, key, cx, cy, size = 24, { halo = false } =
 const BODY_LIST = Object.values(bodies);
 let prevMode = "idle";
 let activeRafId = null;
+let activeCleanup = null;
 const lastRenderedPos = new Map(BODY_LIST.map(b => [b.key, { x: b.x, y: b.y }]));
 
 function stopPhysicsLoop() {
   if (activeRafId !== null) {
     cancelAnimationFrame(activeRafId);
     activeRafId = null;
+  }
+  if (activeCleanup) {
+    activeCleanup();
+    activeCleanup = null;
   }
 }
 
@@ -235,22 +240,33 @@ function svgPointFromEvent(svg, evt) {
 }
 
 function applySquash(body, nx, ny, intensity) {
-  const mag = Math.min(0.24, Math.max(0.05, intensity));
-  // Compress along impact axis, bulge perpendicular for tactile soft-body feel
+  const mag = Math.min(0.085, Math.max(0.014, intensity));
+  // Subtle, critically-damped tactile compression along impact axis (crisp, not jelly)
   if (Math.abs(nx) >= Math.abs(ny)) {
-    body.vsx -= mag * 0.55;
-    body.vsy += mag * 0.48;
+    body.vsx -= mag * 0.45;
+    body.vsy += mag * 0.36;
   } else {
-    body.vsy -= mag * 0.55;
-    body.vsx += mag * 0.48;
+    body.vsy -= mag * 0.45;
+    body.vsx += mag * 0.36;
   }
+}
+
+function clampBodyToBounds(b) {
+  const minX = b.hw + 12;
+  const maxX = 640 - b.hw - 12;
+  const minY = b.hh + 14;
+  const maxY = 454 - b.hh;
+  if (b.x < minX) { b.x = minX; if (b.vx < 0) b.vx = -b.vx * 0.25; }
+  else if (b.x > maxX) { b.x = maxX; if (b.vx > 0) b.vx = -b.vx * 0.25; }
+  if (b.y < minY) { b.y = minY; if (b.vy < 0) b.vy = -b.vy * 0.25; }
+  else if (b.y > maxY) { b.y = maxY; if (b.vy > 0) b.vy = -b.vy * 0.25; }
 }
 
 function elasticSpokePath(a, b) {
   const mx = (a.x + b.x) / 2;
   const my = (a.y + b.y) / 2;
-  const lagX = mx - (a.vx - b.vx) * 2.2;
-  const lagY = my - (a.vy - b.vy) * 2.2;
+  const lagX = mx - (a.vx - b.vx) * 1.15;
+  const lagY = my - (a.vy - b.vy) * 1.15;
   return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${lagX.toFixed(1)} ${lagY.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
 }
 
@@ -289,7 +305,7 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
   const cycle = resolveDisplayCycle(state);
   const justConverged = Boolean(cycle) && prevMode === "idle" && !prefersReducedMotion();
 
-  // 1. Browser-Local Privacy Membrane
+  // 1. Browser-Local Privacy Membrane (shown when ring/candidate cycle is active)
   const privR = R + 42;
   if (cycle) {
     const privCircle = svgEl("circle", {
@@ -305,19 +321,15 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
     if (justConverged) {
       privCircle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
     }
+    svg.append(svgEl("text", {
+      x: CX,
+      y: CY - privR - 12,
+      "text-anchor": "middle",
+      "font-size": "10.5",
+      "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+      fill: PALETTE.subtle,
+    }, `LOCAL ONLY · ${totalOffers} OFFERS · 0 TO LLM`));
   }
-  svg.append(svgEl("text", {
-    x: CX,
-    y: cycle ? CY - privR - 12 : 34,
-    "text-anchor": "middle",
-    "font-size": "10.5",
-    "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-    fill: PALETTE.subtle,
-  }, totalOffers
-    ? `LOCAL ONLY · ${totalOffers} OFFERS · 0 TO LLM`
-    : state.isTurnRunning
-      ? "STREAMING INTO LOCAL BROWSER · 0 TO LLM"
-      : "LOCAL SANDBOX · 0 TO LLM"));
 
   // 2. 60 Radial Compass Listing Ticks
   const ticksLayer = svgEl("g");
@@ -632,65 +644,63 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
     svg.append(failLayer);
   }
 
-  svg.append(svgEl("text", {
-    x: CX,
-    y: 438,
-    "text-anchor": "middle",
-    "font-size": "11.5",
-    fill: state.stage === "failed_prescreen" ? PALETTE.red : PALETTE.muted,
-  }, state.isTurnRunning
-    ? "Pulling open offers from 4 boards into your browser…"
-    : state.stage === "failed_prescreen"
-      ? "Pre-screen failed — exclude member to reroute"
-      : totalOffers
-        ? "No swap ring for this pair"
-        : "Drag & flick any board · ring forms dynamically after search"));
-
   const nodeEls = new Map();
   let draggedKey = null;
   let dragOffset = { x: 0, y: 0 };
   let dragTarget = { x: CX, y: CY };
 
+  const releaseDrag = () => {
+    if (!draggedKey) return;
+    const prevEl = nodeEls.get(draggedKey)?.outer;
+    prevEl?.classList.remove("is-dragging");
+    const body = bodies[draggedKey];
+    body.vx = Math.max(-9, Math.min(9, body.vx));
+    body.vy = Math.max(-9, Math.min(9, body.vy));
+    draggedKey = null;
+  };
+
   function wireDrag(key, el) {
     el.addEventListener("pointerdown", evt => {
+      if (evt.button !== 0 && evt.pointerType === "mouse") return;
       evt.preventDefault();
+      if (draggedKey) releaseDrag();
+      // Move visually on top first so we never disrupt active pointer tracking
+      el.parentNode?.append(el);
       draggedKey = key;
       el.classList.add("is-dragging");
-      el.setPointerCapture?.(evt.pointerId);
       const pt = svgPointFromEvent(svg, evt);
       const body = bodies[key];
       dragOffset = { x: body.x - pt.x, y: body.y - pt.y };
       dragTarget = { x: body.x, y: body.y };
-      // Tactile pickup pop
-      body.vsx += 0.045;
-      body.vsy += 0.045;
-      // Bring dragged node visually on top
-      el.parentNode?.append(el);
+      body.vsx += 0.018;
+      body.vsy += 0.018;
     });
   }
 
   const onPointerMove = evt => {
     if (!draggedKey) return;
+    // If pointer button was released outside viewport/window, release cleanly right away
+    if (evt.pointerType === "mouse" && evt.buttons === 0) {
+      releaseDrag();
+      return;
+    }
     const pt = svgPointFromEvent(svg, evt);
     const body = bodies[draggedKey];
     dragTarget.x = Math.max(body.hw + 12, Math.min(640 - body.hw - 12, pt.x + dragOffset.x));
-    dragTarget.y = Math.max(body.hh + 44, Math.min(416 - body.hh, pt.y + dragOffset.y));
+    dragTarget.y = Math.max(body.hh + 14, Math.min(454 - body.hh, pt.y + dragOffset.y));
   };
 
-  const onPointerUp = () => {
-    if (!draggedKey) return;
-    const el = nodeEls.get(draggedKey);
-    el?.classList.remove("is-dragging");
-    const body = bodies[draggedKey];
-    // Tactile settle squash on release
-    body.vsx -= 0.03;
-    body.vsy -= 0.03;
-    draggedKey = null;
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", releaseDrag);
+  window.addEventListener("pointercancel", releaseDrag);
+  window.addEventListener("blur", releaseDrag);
+  activeCleanup = () => {
+    releaseDrag();
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", releaseDrag);
+    window.removeEventListener("pointercancel", releaseDrag);
+    window.removeEventListener("blur", releaseDrag);
   };
-
-  svg.addEventListener("pointermove", onPointerMove);
-  svg.addEventListener("pointerup", onPointerUp);
-  svg.addEventListener("pointercancel", onPointerUp);
 
   // Hub node ("You")
   const hubOuter = svgEl("g", { class: "kula-board-draggable", "data-community-node": "hub" });
@@ -774,75 +784,67 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
     t = now;
     const step = dt * 60;
 
-    // 1. Update forces & velocities
+    // 1. Update forces & velocities (weighted, critically damped feel)
     for (const b of BODY_LIST) {
       if (draggedKey === b.key) {
         const prevX = b.x;
         const prevY = b.y;
-        b.x += (dragTarget.x - b.x) * 0.42;
-        b.y += (dragTarget.y - b.y) * 0.42;
-        b.vx = (b.x - prevX) * 0.82;
-        b.vy = (b.y - prevY) * 0.82;
-        // Subtle directional stretch + tilt while dragging fast
-        const speed = Math.hypot(b.vx, b.vy);
-        const targetRot = Math.max(-6, Math.min(6, b.vx * 0.32));
-        b.rot += (targetRot - b.rot) * 0.25;
-        if (speed > 2.5) {
-          const stretch = Math.min(0.08, speed * 0.005);
-          b.vsx += (Math.abs(b.vx) >= Math.abs(b.vy) ? stretch : -stretch) * 0.22;
-          b.vsy += (Math.abs(b.vy) > Math.abs(b.vx) ? stretch : -stretch) * 0.22;
-        }
+        b.x += (dragTarget.x - b.x) * 0.52;
+        b.y += (dragTarget.y - b.y) * 0.52;
+        b.vx = (b.x - prevX) * 0.62;
+        b.vy = (b.y - prevY) * 0.62;
+        const targetRot = Math.max(-2.2, Math.min(2.2, b.vx * 0.14));
+        b.rot += (targetRot - b.rot) * 0.28;
       } else {
-        // Gentle organic breathing drift (zero rigid snap-back; boards stay where you flick them unless pushed)
-        const driftX = Math.cos(now * 1.05 + b.phase) * 0.045;
-        const driftY = Math.sin(now * 1.35 + b.phase) * 0.055;
+        // Subtle ambient drift (keeps boards alive without feeling floaty or jittery)
+        const driftX = Math.cos(now * 0.85 + b.phase) * 0.018;
+        const driftY = Math.sin(now * 1.05 + b.phase) * 0.022;
         if (state.isTurnRunning && b.key !== "hub") {
-          // Subtle inward pull while querying
-          b.vx += (bodies.hub.x - b.x) * 0.0006 * step;
-          b.vy += (bodies.hub.y - b.y) * 0.0006 * step;
+          b.vx += (bodies.hub.x - b.x) * 0.0005 * step;
+          b.vy += (bodies.hub.y - b.y) * 0.0005 * step;
         } else {
           b.vx += driftX * step;
           b.vy += driftY * step;
         }
-        b.vx *= Math.pow(0.91, step);
-        b.vy *= Math.pow(0.91, step);
+        b.vx *= Math.pow(0.84, step);
+        b.vy *= Math.pow(0.84, step);
         b.x += b.vx * step;
         b.y += b.vy * step;
-        b.rot += (Math.max(-5, Math.min(5, b.vx * 0.35)) - b.rot) * 0.16;
+        b.rot += (Math.max(-2.0, Math.min(2.0, b.vx * 0.14)) - b.rot) * 0.22;
       }
 
-      // Wall boundaries with elastic rebound + squash
+      // Soft wall cushion
       const minX = b.hw + 12;
       const maxX = 640 - b.hw - 12;
-      const minY = b.hh + 44;
-      const maxY = 416 - b.hh;
+      const minY = b.hh + 14;
+      const maxY = 454 - b.hh;
       if (b.x < minX) {
         const impact = Math.abs(b.vx);
         b.x = minX;
-        b.vx = Math.abs(b.vx) * 0.62;
-        if (impact > 1.2) applySquash(b, 1, 0, impact * 0.025);
+        b.vx = Math.abs(b.vx) * 0.28;
+        if (impact > 1.8) applySquash(b, 1, 0, impact * 0.01);
       } else if (b.x > maxX) {
         const impact = Math.abs(b.vx);
         b.x = maxX;
-        b.vx = -Math.abs(b.vx) * 0.62;
-        if (impact > 1.2) applySquash(b, -1, 0, impact * 0.025);
+        b.vx = -Math.abs(b.vx) * 0.28;
+        if (impact > 1.8) applySquash(b, -1, 0, impact * 0.01);
       }
       if (b.y < minY) {
         const impact = Math.abs(b.vy);
         b.y = minY;
-        b.vy = Math.abs(b.vy) * 0.62;
-        if (impact > 1.2) applySquash(b, 0, 1, impact * 0.025);
+        b.vy = Math.abs(b.vy) * 0.28;
+        if (impact > 1.8) applySquash(b, 0, 1, impact * 0.01);
       } else if (b.y > maxY) {
         const impact = Math.abs(b.vy);
         b.y = maxY;
-        b.vy = -Math.abs(b.vy) * 0.62;
-        if (impact > 1.2) applySquash(b, 0, -1, impact * 0.025);
+        b.vy = -Math.abs(b.vy) * 0.28;
+        if (impact > 1.8) applySquash(b, 0, -1, impact * 0.01);
       }
     }
 
-    // 2. Multi-pass zero-overlap elastic collision solver + squash/stretch impulse
+    // 2. Multi-pass zero-overlap collision solver + strict boundary re-clamp
     const PAD = 10;
-    for (let iter = 0; iter < 3; iter++) {
+    for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < BODY_LIST.length; i++) {
         for (let j = i + 1; j < BODY_LIST.length; j++) {
           const a = BODY_LIST[i];
@@ -865,7 +867,7 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
 
             const aDrag = draggedKey === a.key;
             const bDrag = draggedKey === b.key;
-            const wA = aDrag ? 0.08 : bDrag ? 0.92 : 0.5;
+            const wA = aDrag ? 0.12 : bDrag ? 0.88 : 0.5;
             const wB = 1 - wA;
 
             a.x -= nx * pen * wA;
@@ -873,34 +875,38 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
             b.x += nx * pen * wB;
             b.y += ny * pen * wB;
 
-            // Elastic rebound impulse + soft-body squash on first solver pass
+            // Weighted push + crisp subtle compression on first pass only
             if (iter === 0) {
               const rvx = b.vx - a.vx;
               const rvy = b.vy - a.vy;
               const velAlongNormal = rvx * nx + rvy * ny;
-              if (velAlongNormal < 0 || aDrag || bDrag) {
-                const push = Math.max(2.2, -velAlongNormal * 0.85 + pen * 0.22);
+              if (velAlongNormal < -0.25 || ((aDrag || bDrag) && pen > 1.5)) {
+                const push = Math.min(5.2, Math.max(0.35, -velAlongNormal * 0.42 + pen * 0.08));
                 if (!aDrag) { a.vx -= nx * push * wA; a.vy -= ny * push * wA; }
                 if (!bDrag) { b.vx += nx * push * wB; b.vy += ny * push * wB; }
-                const sq = Math.min(0.22, push * 0.022 + pen * 0.008);
-                applySquash(a, nx, ny, aDrag ? sq * 0.45 : sq);
-                applySquash(b, nx, ny, bDrag ? sq * 0.45 : sq);
+                const sq = Math.min(0.065, push * 0.009 + pen * 0.002);
+                if (sq > 0.012) {
+                  applySquash(a, nx, ny, aDrag ? sq * 0.35 : sq);
+                  applySquash(b, nx, ny, bDrag ? sq * 0.35 : sq);
+                }
               }
             }
           }
         }
       }
+      // Keep every pushed body strictly above the footer caption & inside frame
+      for (const b of BODY_LIST) clampBodyToBounds(b);
     }
 
-    // 3. Spring-damper recovery for squash & stretch deformation
+    // 3. Critically-damped scale recovery (settles cleanly in one beat, no jelly wobble)
     for (const b of BODY_LIST) {
-      const targetScale = draggedKey === b.key ? 1.03 : 1.0;
-      b.vsx += (targetScale - b.sx) * 0.24 * step;
-      b.vsy += (targetScale - b.sy) * 0.24 * step;
-      b.vsx *= Math.pow(0.76, step);
-      b.vsy *= Math.pow(0.76, step);
-      b.sx = Math.max(0.84, Math.min(1.18, b.sx + b.vsx * step));
-      b.sy = Math.max(0.84, Math.min(1.18, b.sy + b.vsy * step));
+      const targetScale = draggedKey === b.key ? 1.015 : 1.0;
+      b.vsx += (targetScale - b.sx) * 0.28 * step;
+      b.vsy += (targetScale - b.sy) * 0.28 * step;
+      b.vsx *= Math.pow(0.60, step);
+      b.vsy *= Math.pow(0.60, step);
+      b.sx = Math.max(0.93, Math.min(1.07, b.sx + b.vsx * step));
+      b.sy = Math.max(0.93, Math.min(1.07, b.sy + b.vsy * step));
     }
 
     applyTransforms();
