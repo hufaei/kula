@@ -1,19 +1,28 @@
-// Minimalist Swiss-editorial SVG Kula Ring diagram:
-// Concentric hairline orbit, monochrome resting state, high-contrast red/amber/green semantic arcs,
-// true quadratic Bezier midpoints, directional arrowheads, and 60 radial listing ticks.
-import { COMMUNITY_KEYS, COMMUNITY_META } from "./lib/catalog.js";
+// Modernist Folio True Cyclic Kula Ring SVG:
+// - You stands on the ring at 12:00 with neighbors arranged clockwise (zero bowtie crossings)
+// - Turn 1 shows BOTH exact-match black arcs AND red dashed gap arcs
+// - Tufte inline arc pills label each item & status directly on the diagram
+// - Bret Victor outer browser-local privacy membrane + 60 compass listing ticks + clickable nodes
+import { COMMUNITY_KEYS, COMMUNITY_META, HUB_USER_ID, labelForTag } from "./lib/catalog.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+const CX = 320;
+const CY = 228;
+const R = 132;
 
-const NODE_POS = {
-  hub: { x: 370, y: 215 },
-  maple: { x: 165, y: 95 },
-  riverside: { x: 575, y: 95 },
-  fixit: { x: 165, y: 335 },
-  tool_library: { x: 575, y: 335 },
+const PALETTE = {
+  surface: "#ffffff",
+  line: "#e4e1d6",
+  ink: "#141413",
+  muted: "#626059",
+  subtle: "#858279",
+  red: "#c92a2a",
+  redSoft: "#fef2f2",
+  amber: "#b85000",
+  amberSoft: "#fff7ed",
+  green: "#157a3e",
+  greenSoft: "#effbf3",
 };
-
-const NODE_RADIUS = { hub: 38, community: 35 };
 
 function svgEl(tag, attrs = {}, text) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -24,347 +33,592 @@ function svgEl(tag, attrs = {}, text) {
   return node;
 }
 
-function displayHost(origin) {
-  return String(origin || "").replace(/^https?:\/\//, "");
+function clampText(str, max = 21) {
+  const s = String(str || "").trim();
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
-function controlPoint(a, b, bend) {
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy) || 1;
-  return { x: mx - (dy / len) * bend, y: my + (dx / len) * bend };
+function shortOfferLabel(node) {
+  if (!node?.offer) return "Swap item";
+  const tagged = node.offer.category && node.offer.tag
+    ? labelForTag(node.offer.category, node.offer.tag)
+    : "";
+  const raw = tagged || node.offer.text || "Swap item";
+  return clampText(
+    raw
+      .replace(/24-inch desktop monitor/i, '24" monitor')
+      .replace(/35mm film camera/i, "Film camera")
+      .replace(/Electronics soldering/i, "Circuit soldering"),
+    20
+  );
 }
 
-function trimPoint(origin, toward, radius) {
-  const dx = toward.x - origin.x;
-  const dy = toward.y - origin.y;
-  const len = Math.hypot(dx, dy) || 1;
-  return { x: origin.x + (dx / len) * radius, y: origin.y + (dy / len) * radius };
-}
-
-function activeMembersByCommunity(state) {
-  const map = new Map();
-  const nodes = state.activeProposal?.members
-    ? state.activeProposal.members.map(m => ({ community: m.community, member: m.member }))
-    : (state.lastRingResult?.activeRing?.nodes || []);
-  for (const n of nodes) {
-    if (n.community && n.community !== "hub") map.set(n.community, n.member);
+function shortEdgeAnnotations(edge, fromNode, visualStatus) {
+  const item = shortOfferLabel(fromNode);
+  if (visualStatus === "confirmed") return { title: item, sub: "✓ Confirmed" };
+  if (visualStatus === "prescreened") {
+    const terms = edge.prescreen?.terms || "Pre-screened";
+    return { title: item, sub: clampText(terms.includes("Plaza") ? "Public meetup ok" : "Pre-screened", 20) };
   }
-  if (!map.size && state.lastRingResult?.gaps?.length) {
-    for (const g of state.lastRingResult.gaps) {
-      if (g.fromCommunity && g.fromCommunity !== "hub") map.set(g.fromCommunity, state.memberNameForId(g.fromId));
-      if (g.toCommunity && g.toCommunity !== "hub") map.set(g.toCommunity, state.memberNameForId(g.toId));
-    }
+  if (visualStatus === "gap") {
+    if (edge.kind === "policy_gap") return { title: item, sub: "Public spot?" };
+    return { title: clampText(`${item} ?`, 20), sub: "Needs check" };
   }
-  return map;
+  return { title: item, sub: "Exact match" };
 }
 
-function buildDisplayEdges(state) {
-  if (state.activeProposal && state.ringSnapshot?.edges?.length) {
-    const memberStatus = new Map(state.activeProposal.members.map(m => [m.listingId, m.status]));
-    const nodeComm = new Map(state.ringSnapshot.nodes.map(n => [n.id, n.community]));
-    return state.ringSnapshot.edges.map(e => {
-      const fromStatus = memberStatus.get(e.fromId);
-      const toStatus = memberStatus.get(e.toId);
-      const confirmed = (e.fromId === "you" || fromStatus === "confirmed") && (e.toId === "you" || toStatus === "confirmed");
+function edgeVisualStyle(status) {
+  if (status === "gap") return { stroke: PALETTE.red, width: 2.2, dash: "6 4", bg: PALETTE.redSoft, fg: PALETTE.red, border: PALETTE.red };
+  if (status === "prescreened") return { stroke: PALETTE.amber, width: 2.4, dash: "", bg: PALETTE.amberSoft, fg: PALETTE.amber, border: PALETTE.amber };
+  if (status === "confirmed") return { stroke: PALETTE.green, width: 2.6, dash: "", bg: PALETTE.greenSoft, fg: PALETTE.green, border: PALETTE.green };
+  return { stroke: PALETTE.ink, width: 2.0, dash: "", bg: "#ffffff", fg: PALETTE.ink, border: PALETTE.line };
+}
+
+function resolveDisplayCycle(state) {
+  // 1. Active proposal snapshot (shows per-edge confirmed / awaiting confirmation + real item labels)
+  if (state.activeProposal && state.ringSnapshot?.nodes?.length && state.ringSnapshot?.edges?.length) {
+    const memberById = new Map(state.activeProposal.members.map(m => [m.listingId, m]));
+    const statusMap = new Map(state.activeProposal.members.map(m => [m.listingId, m.status]));
+    const nodes = state.ringSnapshot.nodes.map(n => ({
+      ...n,
+      offer: n.offer || memberById.get(n.id)?.gives || null,
+    }));
+    const edges = state.ringSnapshot.edges.map((e, i) => {
+      const fromStatus = statusMap.get(e.fromId);
+      const toStatus = statusMap.get(e.toId);
+      const confirmed = (e.fromId === HUB_USER_ID || fromStatus === "confirmed") && (e.toId === HUB_USER_ID || toStatus === "confirmed");
       const declined = fromStatus === "declined" || toStatus === "declined";
       return {
-        fromCommunity: nodeComm.get(e.fromId) || "hub",
-        toCommunity: nodeComm.get(e.toId) || "hub",
+        ...e,
+        fromNode: nodes[i],
         visualStatus: declined ? "gap" : confirmed ? "confirmed" : "prescreened",
         animateDraw: false,
-        label: declined ? "Declined" : confirmed ? "Confirmed" : "Awaiting confirmation",
       };
     });
+    return { nodes, edges, mode: "proposal" };
   }
 
+  // 2. Active repaired or exact ring
   const ring = state.lastRingResult?.activeRing;
-  if (ring) {
-    return ring.edges.map(e => ({
-      fromCommunity: e.fromCommunity,
-      toCommunity: e.toCommunity,
-      visualStatus: e.status === "prescreened_pass" ? "prescreened" : "exact",
-      animateDraw: true,
-      label: e.status === "prescreened_pass" ? "Pre-screen passed" : "Exact match",
-    }));
+  if (ring?.nodes?.length) {
+    return {
+      nodes: ring.nodes,
+      edges: ring.edges.map((e, i) => ({
+        ...e,
+        fromNode: ring.nodes[i],
+        visualStatus: e.status === "prescreened_pass" ? "prescreened" : "exact",
+        animateDraw: true,
+      })),
+      mode: "ring",
+    };
   }
 
-  const out = [];
-  const seen = new Set();
-  for (const item of state.failedGapAttempts.values()) {
-    const key = `${item.gap.fromId}->${item.gap.toId}`;
-    seen.add(key);
-    out.push({
-      fromCommunity: item.gap.fromCommunity,
-      toCommunity: item.gap.toCommunity || "hub",
-      visualStatus: "gap",
-      animateDraw: false,
-      label: item.reason,
-    });
-  }
-  if (!out.length) {
-    for (const g of state.lastRingResult?.gaps || []) {
-      const key = `${g.fromId}->${g.toId}`;
-      if (seen.has(key)) continue;
-      out.push({
-        fromCommunity: g.fromCommunity,
-        toCommunity: g.toCommunity,
-        visualStatus: "gap",
+  // 3. Candidate ring with open gaps (Turn 1: shows BOTH matched black edges + red dashed gap edges!)
+  const cand = state.lastRingResult?.candidateRing;
+  if (cand?.nodes?.length) {
+    return {
+      nodes: cand.nodes,
+      edges: cand.edges.map((e, i) => ({
+        ...e,
+        fromNode: cand.nodes[i],
+        visualStatus: e.status === "open_gap"
+          ? "gap"
+          : e.status === "prescreened_pass"
+            ? "prescreened"
+            : "exact",
         animateDraw: false,
-        label: g.reason,
-      });
-    }
+      })),
+      mode: "gaps",
+    };
   }
-  return out;
+
+  return null;
 }
 
-export function renderNetworkMap(container, state) {
+function pillCenterForArc(n, idx, midRad) {
+  if (n === 4) {
+    const corners = [
+      { x: CX + 178, y: CY - 102 }, // NE (You -> 1)
+      { x: CX + 178, y: CY + 102 }, // SE (1 -> 2)
+      { x: CX - 178, y: CY + 102 }, // SW (2 -> 3)
+      { x: CX - 178, y: CY - 102 }, // NW (3 -> You)
+    ];
+    return corners[idx];
+  }
+  if (n === 2) {
+    return idx === 0
+      ? { x: CX + R + 72, y: CY }
+      : { x: CX - R - 72, y: CY };
+  }
+  const dist = R + 66;
+  return {
+    x: Math.max(76, Math.min(564, CX + Math.cos(midRad) * dist)),
+    y: Math.max(74, Math.min(392, CY + Math.sin(midRad) * dist)),
+  };
+}
+
+export function renderNetworkMap(container, state, { selectedNodeId = null, onSelectNode = null } = {}) {
   const svg = svgEl("svg", {
     class: "kula-map-svg",
-    viewBox: "0 0 740 448",
+    viewBox: "0 0 640 468",
     role: "img",
-    "aria-label": "Kula multi-community swap network diagram",
+    "aria-label": "Kula multi-community cyclic swap ring diagram",
   });
 
+  // Arrowhead markers
   const defs = svgEl("defs");
-  const markerColors = {
-    gap: "#c81e1e",
-    prescreened: "#b45309",
-    confirmed: "#15803d",
-    exact: "#141413",
-  };
-  for (const [status, color] of Object.entries(markerColors)) {
+  for (const [status, color] of [
+    ["exact", PALETTE.ink],
+    ["gap", PALETTE.red],
+    ["prescreened", PALETTE.amber],
+    ["confirmed", PALETTE.green],
+  ]) {
     const marker = svgEl("marker", {
       id: `kula-arrow-${status}`,
       viewBox: "0 0 10 10",
-      refX: "8",
+      refX: "7.5",
       refY: "5",
       markerWidth: "5.5",
       markerHeight: "5.5",
       orient: "auto",
     });
-    marker.append(svgEl("path", { d: "M 1 1.5 L 9 5 L 1 8.5 z", fill: color }));
+    marker.append(svgEl("path", { d: "M 1 1.5 L 8.5 5 L 1 8.5 z", fill: color }));
     defs.append(marker);
   }
   svg.append(defs);
 
-  // Subtle architectural geometry: thin concentric ring + faint spokes
-  const geometry = svgEl("g");
-  geometry.append(svgEl("ellipse", {
-    cx: NODE_POS.hub.x,
-    cy: NODE_POS.hub.y,
-    rx: 232,
-    ry: 140,
-    fill: "none",
-    stroke: "#eceae4",
-    "stroke-width": 1,
-  }));
-  for (const key of COMMUNITY_KEYS) {
-    const p = NODE_POS[key];
-    geometry.append(svgEl("line", {
-      x1: NODE_POS.hub.x,
-      y1: NODE_POS.hub.y,
-      x2: p.x,
-      y2: p.y,
-      stroke: "#eceae4",
-      "stroke-width": 1,
-      "stroke-dasharray": "2 4",
-    }));
-  }
-  svg.append(geometry);
+  const totalOffers = state.allCommunityListings().length;
+  const cycle = resolveDisplayCycle(state);
 
-  // 60 radial listing dots around each loaded board (pure stone at rest; crisp ink/semantic when in ring)
-  const dotsLayer = svgEl("g");
-  const activeNodeIds = new Set(
-    (state.lastRingResult?.activeRing?.nodes || state.ringSnapshot?.nodes || []).map(n => n.id)
-  );
+  // 1. Bret Victor Browser-Local Privacy Membrane
+  const privR = R + 42;
+  svg.append(svgEl("circle", {
+    cx: CX,
+    cy: CY,
+    r: privR,
+    fill: "none",
+    stroke: PALETTE.line,
+    "stroke-width": 1,
+    "stroke-dasharray": "3 4",
+  }));
+  svg.append(svgEl("text", {
+    x: CX,
+    y: CY - privR - 12,
+    "text-anchor": "middle",
+    "font-size": "10.5",
+    "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    fill: PALETTE.subtle,
+  }, totalOffers
+    ? `BROWSER-LOCAL SLY_DATA · ${totalOffers} LISTINGS STAY ON DEVICE · 0 SENT TO LLM`
+    : "BROWSER-LOCAL SANDBOX · 0 LISTINGS SENT TO LLM"));
+
+  // 2. 60 Radial Compass Listing Ticks (always render 1 tick per loaded listing with data-listing-dot)
+  const ticksLayer = svgEl("g");
+  const activeNodeIds = new Set((cycle?.nodes || []).map(n => n.id));
+  const tickR1 = R + 22;
+  const tickR2 = R + 29;
+  // Distribute each loaded community's 15 offers cleanly into its quadrant arc (avoiding 0/90/180/270 node pockets)
+  const quadStartDeg = { maple: 196, riverside: 16, fixit: 286, tool_library: 106 };
   for (const key of COMMUNITY_KEYS) {
     const offers = state.offersByCommunity.get(key) || [];
-    const center = NODE_POS[key];
     const n = offers.length;
+    const startDeg = quadStartDeg[key] ?? 16;
+    const spanDeg = 58;
     for (let i = 0; i < n; i++) {
-      const angle = (i / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
-      const r = 46 + (i % 2) * 7;
-      const dx = center.x + Math.cos(angle) * r;
-      const dy = center.y + Math.sin(angle) * r;
+      const deg = startDeg + (n > 1 ? (i / (n - 1)) * spanDeg : spanDeg / 2);
+      const rad = (deg * Math.PI) / 180;
+      const x1 = CX + Math.cos(rad) * tickR1;
+      const y1 = CY + Math.sin(rad) * tickR1;
+      const x2 = CX + Math.cos(rad) * tickR2;
+      const y2 = CY + Math.sin(rad) * tickR2;
       const inRing = activeNodeIds.has(offers[i].id);
       const excluded = state.excludedIds.has(offers[i].id);
-      const dot = svgEl("circle", {
+      const tick = svgEl("line", {
         class: "kula-dot",
-        cx: dx.toFixed(1),
-        cy: dy.toFixed(1),
-        r: inRing ? 4.4 : 2.6,
-        fill: excluded ? "#e4e2dc" : inRing ? "#141413" : "#c4c1b8",
-        opacity: excluded ? 0.4 : inRing ? 1 : 0.85,
+        x1: x1.toFixed(1),
+        y1: y1.toFixed(1),
+        x2: x2.toFixed(1),
+        y2: y2.toFixed(1),
+        stroke: excluded ? "#e4e1d6" : inRing ? PALETTE.ink : "#beb9ac",
+        "stroke-width": inRing ? 2.2 : 1.25,
+        "stroke-linecap": "round",
+        opacity: excluded ? 0.35 : inRing ? 1 : 0.85,
         "data-listing-dot": offers[i].id,
       });
-      dot.append(svgEl("title", {}, `${offers[i].member}: ${offers[i].offer?.text || ""}`));
-      dotsLayer.append(dot);
+      tick.append(svgEl("title", {}, `${offers[i].member} (${COMMUNITY_META[key]?.shortName || key}): ${offers[i].offer?.text || ""}`));
+      ticksLayer.append(tick);
     }
   }
-  svg.append(dotsLayer);
+  svg.append(ticksLayer);
 
-  // Semantic swap edges (monochrome exact, red dashed gap, amber pre-screened, green confirmed)
-  const edgeLayer = svgEl("g");
-  const edges = buildDisplayEdges(state);
-  const styleFor = {
-    gap: { stroke: "#c81e1e", width: 2.1, dash: "6 4", glyph: "x" },
-    prescreened: { stroke: "#b45309", width: 2.3, dash: "", glyph: "o" },
-    confirmed: { stroke: "#15803d", width: 2.6, dash: "", glyph: "check" },
-    exact: { stroke: "#141413", width: 2.0, dash: "", glyph: "dot" },
-  };
+  // 3. Base Resting Ring Track
+  svg.append(svgEl("circle", {
+    cx: CX,
+    cy: CY,
+    r: R,
+    fill: "none",
+    stroke: PALETTE.line,
+    "stroke-width": 1.2,
+  }));
 
-  edges.forEach((e, idx) => {
-    const aCenter = NODE_POS[e.fromCommunity] || NODE_POS.hub;
-    const bCenter = NODE_POS[e.toCommunity] || NODE_POS.hub;
-    const isDiagonal =
-      (e.fromCommunity === "fixit" && e.toCommunity === "riverside") ||
-      (e.fromCommunity === "riverside" && e.toCommunity === "fixit") ||
-      (e.fromCommunity === "maple" && e.toCommunity === "tool_library") ||
-      (e.fromCommunity === "tool_library" && e.toCommunity === "maple");
-    const bend = isDiagonal ? 118 : (idx % 2 === 0 ? 28 : -28);
-    const ctrl = controlPoint(aCenter, bCenter, bend);
-    const startR = e.fromCommunity === "hub" ? NODE_RADIUS.hub + 3 : NODE_RADIUS.community + 3;
-    const endR = e.toCommunity === "hub" ? NODE_RADIUS.hub + 6 : NODE_RADIUS.community + 6;
-    const a = trimPoint(aCenter, ctrl, startR);
-    const b = trimPoint(bCenter, ctrl, endR);
-    const st = styleFor[e.visualStatus] || styleFor.exact;
+  if (cycle) {
+    const n = cycle.nodes.length;
+    const positions = cycle.nodes.map((node, i) => {
+      const deg = -90 + (i * 360) / n;
+      const rad = (deg * Math.PI) / 180;
+      return {
+        node,
+        deg,
+        rad,
+        x: CX + Math.cos(rad) * R,
+        y: CY + Math.sin(rad) * R,
+      };
+    });
 
-    const pathAttrs = {
-      class: `kula-edge${e.animateDraw ? " kula-edge--draw" : ""}`,
-      d: `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${ctrl.x.toFixed(1)} ${ctrl.y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`,
-      stroke: st.stroke,
-      "stroke-width": st.width,
-      "stroke-linecap": "round",
-      "marker-end": `url(#kula-arrow-${e.visualStatus})`,
-      "data-edge-status": e.visualStatus,
-    };
-    if (st.dash) pathAttrs["stroke-dasharray"] = st.dash;
-    if (e.animateDraw && !st.dash) pathAttrs.pathLength = "1";
+    // 4. Cyclic Arcs + Tufte Inline Arc Pills
+    const edgeLayer = svgEl("g");
+    const trimDeg = n === 4 ? 19 : n === 3 ? 18 : 20;
+    cycle.edges.forEach((edge, i) => {
+      const aPos = positions[i];
+      const bPos = positions[(i + 1) % n];
+      const startDeg = aPos.deg + trimDeg;
+      const endDeg = aPos.deg + (360 / n) - trimDeg;
+      const rad1 = (startDeg * Math.PI) / 180;
+      const rad2 = (endDeg * Math.PI) / 180;
+      const midRad = (((startDeg + endDeg) / 2) * Math.PI) / 180;
 
-    const path = svgEl("path", pathAttrs);
-    path.append(svgEl("title", {}, e.label));
-    edgeLayer.append(path);
+      const sx = CX + Math.cos(rad1) * R;
+      const sy = CY + Math.sin(rad1) * R;
+      const ex = CX + Math.cos(rad2) * R;
+      const ey = CY + Math.sin(rad2) * R;
+      const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
 
-    const bx = 0.25 * a.x + 0.5 * ctrl.x + 0.25 * b.x;
-    const by = 0.25 * a.y + 0.5 * ctrl.y + 0.25 * b.y;
-    const badge = svgEl("g", { transform: `translate(${bx.toFixed(1)}, ${by.toFixed(1)})` });
-    badge.append(svgEl("circle", { r: 8, fill: "#ffffff", stroke: st.stroke, "stroke-width": 1.6 }));
-    if (st.glyph === "x") {
-      badge.append(svgEl("path", { d: "M -2.8 -2.8 L 2.8 2.8 M 2.8 -2.8 L -2.8 2.8", stroke: st.stroke, "stroke-width": 1.7, "stroke-linecap": "round" }));
-    } else if (st.glyph === "check") {
-      badge.append(svgEl("path", { d: "M -3.2 0.4 L -0.9 2.7 L 3.5 -2.6", fill: "none", stroke: st.stroke, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }));
-    } else if (st.glyph === "o") {
-      badge.append(svgEl("circle", { r: 2.8, fill: "none", stroke: st.stroke, "stroke-width": 1.7 }));
-    } else {
-      badge.append(svgEl("circle", { r: 2.2, fill: st.stroke }));
-    }
-    badge.append(svgEl("title", {}, e.label));
-    edgeLayer.append(badge);
-  });
-  svg.append(edgeLayer);
+      const st = edgeVisualStyle(edge.visualStatus);
+      const dimmed = selectedNodeId && selectedNodeId !== edge.fromId && selectedNodeId !== edge.toId;
+      const group = svgEl("g", { opacity: dimmed ? 0.25 : 1 });
 
-  // 4 Monochrome Community Stations (crisp black rim when loaded/in-ring, fine stone at rest)
-  const membersByComm = activeMembersByCommunity(state);
-  for (const key of COMMUNITY_KEYS) {
-    const meta = COMMUNITY_META[key];
-    const p = NODE_POS[key];
-    const count = (state.offersByCommunity.get(key) || []).length;
-    const isBusy = state.activeCommunities.has(key);
-    const activeMember = membersByComm.get(key);
+      const pathAttrs = {
+        class: `kula-edge${edge.animateDraw ? " kula-edge--draw" : ""}`,
+        d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 ${largeArc} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+        stroke: st.stroke,
+        "stroke-width": st.width,
+        "stroke-linecap": "round",
+        "marker-end": `url(#kula-arrow-${edge.visualStatus})`,
+        "data-edge-status": edge.visualStatus,
+      };
+      if (st.dash) pathAttrs["stroke-dasharray"] = st.dash;
+      if (edge.animateDraw && !st.dash) pathAttrs.pathLength = "1";
 
-    const g = svgEl("g", { "data-community-node": key });
-    if (isBusy) {
-      g.append(svgEl("circle", {
-        class: "kula-node-pulse",
-        cx: p.x,
-        cy: p.y,
-        r: 42,
-        fill: "#f0efe9",
-        stroke: "#141413",
-        "stroke-width": 1.5,
+      const path = svgEl("path", pathAttrs);
+      const label = shortEdgeAnnotations(edge, aPos.node, edge.visualStatus);
+      path.append(svgEl("title", {}, `${aPos.node.member} → ${bPos.node.member}: ${label.title} (${label.sub})`));
+      group.append(path);
+
+      // Tufte inline arc tag (item + status directly beside arc)
+      const pc = pillCenterForArc(n, i, midRad);
+      const pw = 128;
+      const ph = 36;
+      const pillG = svgEl("g");
+      pillG.append(svgEl("rect", {
+        x: (pc.x - pw / 2).toFixed(1),
+        y: (pc.y - ph / 2).toFixed(1),
+        width: pw,
+        height: ph,
+        rx: 8,
+        fill: st.bg,
+        stroke: st.border,
+        "stroke-width": 1,
       }));
+      pillG.append(svgEl("text", {
+        x: pc.x.toFixed(1),
+        y: (pc.y - 3).toFixed(1),
+        "text-anchor": "middle",
+        "font-size": "11.5",
+        "font-weight": "600",
+        fill: st.fg,
+      }, label.title));
+      pillG.append(svgEl("text", {
+        x: pc.x.toFixed(1),
+        y: (pc.y + 11).toFixed(1),
+        "text-anchor": "middle",
+        "font-size": "10.5",
+        fill: PALETTE.muted,
+      }, label.sub));
+      group.append(pillG);
+      edgeLayer.append(group);
+    });
+    svg.append(edgeLayer);
+
+    // 5. Center Calm Telemetry
+    const centerG = svgEl("g");
+    const matchedCount = cycle.edges.filter(e => e.visualStatus === "exact" || e.visualStatus === "prescreened" || e.visualStatus === "confirmed").length;
+    const confirmedCount = state.activeProposal
+      ? state.activeProposal.members.filter(m => m.status === "confirmed").length
+      : 0;
+    let cTitle = "";
+    let cSub = "";
+    let cColor = PALETTE.muted;
+    if (state.stage === "complete" && state.activeProposal) {
+      cTitle = `${confirmedCount} / ${state.activeProposal.members.length} confirmed`;
+      cSub = state.activeProposal.pickupPhrase;
+      cColor = PALETTE.green;
+    } else if (state.stage === "proposed" && state.activeProposal) {
+      cTitle = `${confirmedCount} / ${state.activeProposal.members.length} confirmed`;
+      cSub = "Awaiting board confirmations";
+      cColor = PALETTE.amber;
+    } else if (cycle.mode === "ring") {
+      cTitle = `${n}-party ring ready`;
+      cSub = state.lastRingResult?.activeRing?.isRepaired ? "Pre-screened · Not confirmed" : "Exact match · Not confirmed";
+      cColor = state.lastRingResult?.activeRing?.isRepaired ? PALETTE.amber : PALETTE.ink;
+    } else {
+      const gapCount = cycle.edges.filter(e => e.visualStatus === "gap").length;
+      cTitle = `${matchedCount} / ${n} edges matched`;
+      cSub = `${gapCount} ${gapCount === 1 ? "gap" : "gaps"} to pre-screen`;
+      cColor = PALETTE.red;
     }
-    g.append(svgEl("circle", {
-      cx: p.x,
-      cy: p.y,
-      r: NODE_RADIUS.community,
-      fill: activeMember ? "#fafaf8" : "#ffffff",
-      stroke: activeMember || isBusy ? "#141413" : count ? "#78756e" : "#d1cec6",
-      "stroke-width": activeMember || isBusy ? 2 : 1.25,
-    }));
-    g.append(svgEl("text", {
-      x: p.x,
-      y: activeMember ? p.y - 8 : p.y - 3,
+    centerG.append(svgEl("text", {
+      x: CX,
+      y: CY - 4,
       "text-anchor": "middle",
-      "font-size": "11.5",
+      "font-size": "13",
       "font-weight": "600",
-      fill: "#141413",
-    }, meta.shortName));
-    if (activeMember) {
+      fill: cColor,
+    }, cTitle));
+    centerG.append(svgEl("text", {
+      x: CX,
+      y: CY + 14,
+      "text-anchor": "middle",
+      "font-size": "11",
+      "font-family": state.stage === "complete"
+        ? "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        : "inherit",
+      fill: PALETTE.muted,
+    }, cSub));
+    svg.append(centerG);
+
+    // 6. Cyclic Member Nodes (You at 12:00, clickable neighbors clockwise)
+    const nodesLayer = svgEl("g");
+    for (const pos of positions) {
+      const isYou = pos.node.id === HUB_USER_ID;
+      const isSel = selectedNodeId === pos.node.id;
+      const isBusy = !isYou && state.activeCommunities.has(pos.node.community);
+      const r = isYou ? 30 : 32;
+      const meta = COMMUNITY_META[pos.node.community];
+      const subText = isYou ? "Kula Hub" : (meta?.shortName || pos.node.community || "");
+      const strokeCol = isSel
+        ? PALETTE.red
+        : state.stage === "complete"
+          ? PALETTE.green
+          : PALETTE.ink;
+
+      const g = svgEl("g", {
+        class: isYou ? "" : "kula-node-clickable",
+        "data-community-node": isYou ? "hub" : pos.node.community,
+        "data-member-node": pos.node.id,
+        ...(isYou ? {} : { tabindex: "0", role: "button", "aria-label": `Inspect ${pos.node.member} from ${subText}` }),
+      });
+
+      if (isBusy) {
+        g.append(svgEl("circle", {
+          class: "kula-node-pulse",
+          cx: pos.x.toFixed(1),
+          cy: pos.y.toFixed(1),
+          r: r + 7,
+          fill: "#f1efe9",
+          stroke: PALETTE.ink,
+          "stroke-width": 1.4,
+        }));
+      }
+      if (isSel) {
+        g.append(svgEl("circle", {
+          cx: pos.x.toFixed(1),
+          cy: pos.y.toFixed(1),
+          r: r + 6,
+          fill: "none",
+          stroke: PALETTE.red,
+          "stroke-width": 1.5,
+          "stroke-dasharray": "3 2",
+        }));
+      }
+
+      g.append(svgEl("circle", {
+        cx: pos.x.toFixed(1),
+        cy: pos.y.toFixed(1),
+        r,
+        fill: isYou ? PALETTE.ink : PALETTE.surface,
+        stroke: strokeCol,
+        "stroke-width": 1.8,
+      }));
       g.append(svgEl("text", {
-        x: p.x,
-        y: p.y + 7,
+        x: pos.x.toFixed(1),
+        y: (pos.y - 2).toFixed(1),
+        "text-anchor": "middle",
+        "font-size": "12.5",
+        "font-weight": "700",
+        fill: isYou ? "#ffffff" : PALETTE.ink,
+      }, clampText(pos.node.member, 12)));
+      g.append(svgEl("text", {
+        x: pos.x.toFixed(1),
+        y: (pos.y + 13).toFixed(1),
+        "text-anchor": "middle",
+        "font-size": "10",
+        fill: isYou ? "#b9b5ac" : PALETTE.muted,
+      }, clampText(subText, 12)));
+
+      if (!isYou && onSelectNode) {
+        const trigger = () => onSelectNode(pos.node);
+        g.addEventListener("click", trigger);
+        g.addEventListener("keydown", evt => {
+          if (evt.key === "Enter" || evt.key === " ") {
+            evt.preventDefault();
+            trigger();
+          }
+        });
+      }
+      nodesLayer.append(g);
+    }
+    svg.append(nodesLayer);
+
+    // 7. Standby Spur Pill for non-ring communities (e.g., Oak Street Tool Library)
+    const activeComms = new Set(cycle.nodes.map(nd => nd.community).filter(Boolean));
+    const standbyComms = COMMUNITY_KEYS.filter(k => !activeComms.has(k));
+    if (standbyComms.length) {
+      const label = standbyComms.map(k => COMMUNITY_META[k]?.shortName || k).join(" · ");
+      const count = standbyComms.reduce((acc, k) => acc + (state.offersByCommunity.get(k)?.length || 0), 0);
+      const pillW = Math.min(230, Math.max(176, label.length * 7.5 + 78));
+      const sx = 640 - pillW / 2 - 14;
+      const sy = 442;
+      const spurG = svgEl("g");
+      spurG.append(svgEl("rect", {
+        x: (sx - pillW / 2).toFixed(1),
+        y: (sy - 16).toFixed(1),
+        width: pillW,
+        height: 32,
+        rx: 16,
+        fill: PALETTE.surface,
+        stroke: PALETTE.line,
+        "stroke-dasharray": "3 3",
+      }));
+      spurG.append(svgEl("text", {
+        x: sx.toFixed(1),
+        y: (sy - 2).toFixed(1),
+        "text-anchor": "middle",
+        "font-size": "10.5",
+        "font-weight": "600",
+        fill: PALETTE.muted,
+      }, `${label} · Backup`));
+      spurG.append(svgEl("text", {
+        x: sx.toFixed(1),
+        y: (sy + 10).toFixed(1),
+        "text-anchor": "middle",
+        "font-size": "9.5",
+        "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        fill: PALETTE.subtle,
+      }, count ? `${count} offers · standby` : "standby"));
+      svg.append(spurG);
+    }
+  } else {
+    // Resting Standby Ring (Idle / None / Failed prescreen with no candidate cycle)
+    const restPositions = [
+      { key: "hub", title: "You", sub: "Kula Hub", deg: -90, solid: true },
+      { key: "riverside", title: "Riverside", sub: "15 offers", deg: -18 },
+      { key: "tool_library", title: "Tool Library", sub: "15 offers", deg: 54 },
+      { key: "fixit", title: "Fixit Cafe", sub: "15 offers", deg: 126 },
+      { key: "maple", title: "Maple Hall", sub: "15 offers", deg: 198 },
+    ];
+    const posByKey = new Map();
+    for (const p of restPositions) {
+      const rad = (p.deg * Math.PI) / 180;
+      posByKey.set(p.key, { ...p, x: CX + Math.cos(rad) * R, y: CY + Math.sin(rad) * R });
+    }
+
+    // If failedGapAttempts exist (Journey 2), show the failed red dashed edge(s)
+    if (state.failedGapAttempts.size > 0) {
+      const failLayer = svgEl("g");
+      for (const item of state.failedGapAttempts.values()) {
+        const a = posByKey.get(item.gap.fromCommunity) || posByKey.get("hub");
+        const b = posByKey.get(item.gap.toCommunity || "hub") || posByKey.get("hub");
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        failLayer.append(svgEl("line", {
+          class: "kula-edge",
+          x1: a.x.toFixed(1),
+          y1: a.y.toFixed(1),
+          x2: b.x.toFixed(1),
+          y2: b.y.toFixed(1),
+          stroke: PALETTE.red,
+          "stroke-width": 2.1,
+          "stroke-dasharray": "6 4",
+          "data-edge-status": "gap",
+        }));
+        failLayer.append(svgEl("circle", { cx: mx.toFixed(1), cy: my.toFixed(1), r: 7, fill: "#ffffff", stroke: PALETTE.red, "stroke-width": 1.6 }));
+        failLayer.append(svgEl("path", { d: `M ${(mx - 2.5).toFixed(1)} ${(my - 2.5).toFixed(1)} L ${(mx + 2.5).toFixed(1)} ${(my + 2.5).toFixed(1)} M ${(mx + 2.5).toFixed(1)} ${(my - 2.5).toFixed(1)} L ${(mx - 2.5).toFixed(1)} ${(my + 2.5).toFixed(1)}`, stroke: PALETTE.red, "stroke-width": 1.6 }));
+      }
+      svg.append(failLayer);
+    }
+
+    // Center quiet readout
+    svg.append(svgEl("text", {
+      x: CX,
+      y: CY - 4,
+      "text-anchor": "middle",
+      "font-size": "13.5",
+      "font-family": "Georgia, 'Times New Roman', serif",
+      fill: state.stage === "failed_prescreen" ? PALETTE.red : PALETTE.ink,
+    }, state.stage === "failed_prescreen"
+      ? "Pre-screen did not pass"
+      : totalOffers ? "No exact ring found" : "Four independent boards"));
+    svg.append(svgEl("text", {
+      x: CX,
+      y: CY + 14,
+      "text-anchor": "middle",
+      "font-size": "11",
+      fill: PALETTE.muted,
+    }, state.stage === "failed_prescreen"
+      ? "Exclude member to reroute"
+      : totalOffers ? `${totalOffers} listings cached locally` : "Ready to query privately"));
+
+    for (const p of posByKey.values()) {
+      const isBusy = p.key !== "hub" && state.activeCommunities.has(p.key);
+      const count = p.key === "hub" ? 0 : (state.offersByCommunity.get(p.key)?.length || 0);
+      const g = svgEl("g", { "data-community-node": p.key });
+      if (isBusy) {
+        g.append(svgEl("circle", {
+          class: "kula-node-pulse",
+          cx: p.x.toFixed(1),
+          cy: p.y.toFixed(1),
+          r: 38,
+          fill: "#f1efe9",
+          stroke: PALETTE.ink,
+          "stroke-width": 1.4,
+        }));
+      }
+      g.append(svgEl("circle", {
+        cx: p.x.toFixed(1),
+        cy: p.y.toFixed(1),
+        r: p.solid ? 30 : 32,
+        fill: p.solid ? PALETTE.ink : PALETTE.surface,
+        stroke: p.solid || isBusy ? PALETTE.ink : count ? "#7b7870" : "#d4d0c5",
+        "stroke-width": p.solid || isBusy ? 1.8 : 1.25,
+      }));
+      g.append(svgEl("text", {
+        x: p.x.toFixed(1),
+        y: (p.y - 2).toFixed(1),
         "text-anchor": "middle",
         "font-size": "11.5",
         "font-weight": "700",
-        fill: "#141413",
-      }, activeMember));
+        fill: p.solid ? "#ffffff" : PALETTE.ink,
+      }, p.title));
       g.append(svgEl("text", {
-        x: p.x,
-        y: p.y + 19,
-        "text-anchor": "middle",
-        "font-size": "9.5",
-        fill: "#84817a",
-      }, count ? `${count} offers` : "In ring"));
-    } else {
-      g.append(svgEl("text", {
-        x: p.x,
-        y: p.y + 12,
+        x: p.x.toFixed(1),
+        y: (p.y + 13).toFixed(1),
         "text-anchor": "middle",
         "font-size": "10",
-        "font-weight": "500",
-        fill: count ? "#575550" : "#84817a",
-      }, count ? `${count} offers` : "Standby"));
+        fill: p.solid ? "#b9b5ac" : PALETTE.muted,
+      }, p.solid ? "Kula Hub" : count ? `${count} offers` : "Standby"));
+      svg.append(g);
     }
-
-    g.append(svgEl("text", {
-      x: p.x,
-      y: p.y + 70,
-      "text-anchor": "middle",
-      "font-size": "10",
-      "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-      fill: "#84817a",
-    }, displayHost(meta.origin)));
-    svg.append(g);
   }
-
-  // Central Obsidian Hub Node ("You")
-  const hubG = svgEl("g", { "data-community-node": "hub" });
-  hubG.append(svgEl("circle", {
-    cx: NODE_POS.hub.x,
-    cy: NODE_POS.hub.y,
-    r: NODE_RADIUS.hub,
-    fill: "#141413",
-  }));
-  hubG.append(svgEl("text", {
-    x: NODE_POS.hub.x,
-    y: NODE_POS.hub.y - 3,
-    "text-anchor": "middle",
-    "font-size": "13",
-    "font-weight": "700",
-    fill: "#ffffff",
-  }, "You"));
-  hubG.append(svgEl("text", {
-    x: NODE_POS.hub.x,
-    y: NODE_POS.hub.y + 12,
-    "text-anchor": "middle",
-    "font-size": "9.5",
-    fill: "#a8a59e",
-  }, "Kula Hub"));
-  svg.append(hubG);
 
   container.replaceChildren(svg);
 }

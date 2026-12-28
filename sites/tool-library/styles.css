@@ -1,20 +1,21 @@
-/* Kula community board & confirmation page stylesheet (Operate mode, warm paper palette) */
+/* Oak Street Tool Library — Vintage Catalog Index Card (Ivory stock, vermilion index rule, indigo archive stamp) */
 :root {
-  --paper: #f6f6fb;
-  --surface: #ffffff;
-  --surface-subtle: #ececf7;
-  --border: #e5dfd3;
-  --ink: #1c1917;
-  --ink-muted: #57534e;
-  --brand: #4338ca;
-  --brand-hover: #3730a3;
+  --paper: #f8f7f2;
+  --surface: #fffefb;
+  --surface-subtle: #efede4;
+  --border: #d8d4c5;
+  --ink: #1e1e24;
+  --ink-muted: #5e5c55;
+  --brand: #3730a3;
+  --brand-hover: #2c2585;
   --brand-soft: #e0e7ff;
+  --index-red: #b91c1c;
   --ok: #15803d;
   --ok-soft: #dcfce7;
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -24,7 +25,7 @@ body.kula-page {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 15px/1.55 var(--font-sans);
+  font: 14.5px/1.55 var(--font-sans);
   caret-color: var(--brand);
 }
 
@@ -34,7 +35,7 @@ body.kula-page ::selection {
 }
 
 .kula-shell {
-  max-width: 1080px;
+  max-width: 1040px;
   margin: 0 auto;
   padding: 28px 20px 64px;
 }
@@ -49,8 +50,8 @@ body.kula-page ::selection {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--index-red);
   margin-bottom: 24px;
 }
 
@@ -61,11 +62,11 @@ body.kula-page ::selection {
 }
 
 .kula-emblem {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand);
+  width: 38px;
+  height: 38px;
+  border-radius: 4px;
+  background: var(--brand);
+  color: #ffffff;
   display: grid;
   place-items: center;
   flex: none;
@@ -73,7 +74,7 @@ body.kula-page ::selection {
 
 .kula-title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -81,15 +82,18 @@ body.kula-page ::selection {
 
 .kula-subtitle {
   margin: 2px 0 0;
-  color: var(--ink-muted);
-  font-size: 0.92rem;
+  color: var(--index-red);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .kula-domain {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  padding: 5px 10px;
-  border-radius: 999px;
+  font-size: 0.76rem;
+  padding: 4px 9px;
+  border-radius: 3px;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--ink-muted);
@@ -98,8 +102,10 @@ body.kula-page ::selection {
 .kula-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
+  border-top: 2px solid var(--index-red);
+  border-radius: 4px;
+  padding: 22px;
+  box-shadow: 0 2px 0 var(--border);
 }
 
 .kula-section-head {
@@ -107,19 +113,23 @@ body.kula-page ::selection {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin: 28px 0 12px;
+  margin: 26px 0 10px;
 }
 
 .kula-section-head h2 {
   margin: 0;
-  font-size: 1.125rem;
-  letter-spacing: -0.015em;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--brand);
 }
 
 .kula-count {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: 0.82rem;
 }
 
 .kula-list {
@@ -128,16 +138,17 @@ body.kula-page ::selection {
   padding: 0;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-top: 2px solid var(--index-red);
+  border-radius: 4px;
   overflow: hidden;
 }
 
 .kula-listing {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
+  padding: 15px 18px;
+  border-bottom: 1px solid #e7e3d4;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px 20px;
+  gap: 10px 20px;
 }
 
 .kula-listing:last-child { border-bottom: 0; }
@@ -151,26 +162,18 @@ body.kula-page ::selection {
   flex-wrap: wrap;
 }
 
-.kula-member {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.kula-id {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--ink-muted);
-  margin-left: 8px;
-}
+.kula-member { font-weight: 700; color: var(--ink); }
+.kula-id { font-family: var(--font-mono); font-size: 0.74rem; color: var(--brand); font-weight: 700; margin-left: 8px; }
 
 .kula-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 3px 9px;
-  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 3px;
   background: var(--surface-subtle);
   color: var(--ink-muted);
 }
@@ -181,24 +184,23 @@ body.kula-page ::selection {
 
 .kula-field-label {
   display: block;
-  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--ink-muted);
   margin-bottom: 3px;
 }
 
-.kula-field-text {
-  margin: 0;
-  color: var(--ink);
-  max-width: 68ch;
-}
+.kula-field-text { margin: 0; color: var(--ink); max-width: 68ch; }
 
 .kula-concession {
   grid-column: 1 / -1;
   margin: 0;
   padding-top: 8px;
   border-top: 1px dashed var(--border);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--ink-muted);
 }
 
@@ -207,9 +209,9 @@ body.kula-page ::selection {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font: 600 0.92rem/1 var(--font-sans);
+  font: 600 0.88rem/1 var(--font-sans);
   padding: 11px 18px;
-  border-radius: 10px;
+  border-radius: 4px;
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;

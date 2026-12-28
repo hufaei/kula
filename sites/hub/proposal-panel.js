@@ -1,4 +1,4 @@
-// Renders the Editorial Proposal Sheet, member invite links, backup code paste, and Pickup Ticket.
+// Renders the borderless Right-Rail Proposal Inspector, member invite links, paste-code fallback, and Perforated Kula Handoff Pass.
 import { COMMUNITY_META, HUB_USER_ID } from "./lib/catalog.js";
 import { encodeProposalFragment, formatInviteMessage } from "./lib/proposal.js";
 
@@ -42,14 +42,14 @@ export function renderProposalPanel(container, state) {
   const isComplete = confirmedCount === total;
   const isOver48h = Date.now() - proposal.createdAt > FORTY_EIGHT_HOURS_MS;
 
-  const panel = el("section", "kula-sheet");
+  const panel = el("section", "kula-proposal-rail");
   panel.dataset.testid = "proposal-panel";
 
-  const head = el("div", "kula-sheet-head");
-  const titleWrap = el("div");
-  titleWrap.append(
-    el("h2", "kula-sheet-title", isComplete ? "All members confirmed" : "Swap proposal ready"),
-    el("p", "kula-sheet-sub", `${proposal.meetingPlace} · ${proposal.meetingTime} · Terms code ${proposal.termsHash}`)
+  const head = el("div", "kula-rail-head");
+  const heading = el(
+    "h2",
+    isComplete ? "kula-serif-title kula-serif-title--green" : "kula-serif-title",
+    isComplete ? "All members confirmed" : "Swap proposal ready"
   );
   const progressPill = el(
     "span",
@@ -57,20 +57,24 @@ export function renderProposalPanel(container, state) {
     `${confirmedCount}/${total} confirmed`
   );
   progressPill.dataset.testid = "proposal-progress";
-  head.append(titleWrap, progressPill);
+  head.append(heading, progressPill);
+
+  const sub = el("p", "kula-rail-sub", `${proposal.meetingPlace} · ${proposal.meetingTime} · Code ${proposal.termsHash}`);
 
   const track = el("div", "kula-progress-track");
   const fill = el("div", "kula-progress-fill");
   fill.style.transform = `scaleX(${confirmedCount / total})`;
   track.append(fill);
 
-  panel.append(head, track);
+  panel.append(head, sub, track);
 
   if (isComplete) {
     const ticket = el("div", "kula-ticket");
     ticket.dataset.testid = "pickup-ticket";
+    const top = el("div", "kula-ticket-top");
+    top.append(el("span", "", "Kula Handoff Pass"), el("span", "", `Code ${proposal.termsHash}`));
     ticket.append(
-      el("strong", "", "Swap pickup ticket ready"),
+      top,
       el("p", "kula-ticket-phrase", proposal.pickupPhrase),
       el("p", "kula-ticket-note", `Meet at ${proposal.meetingPlace} (${proposal.meetingTime}). Share this 3-word phrase in person to verify everyone is in the same ring.`)
     );
@@ -82,8 +86,7 @@ export function renderProposalPanel(container, state) {
     const row = el("li", "kula-member-row");
     row.dataset.memberId = member.listingId;
 
-    const metaWrap = el("div", "kula-member-meta");
-    const topLine = el("div");
+    const topLine = el("div", "kula-member-top");
     const nameEl = el("strong", "", member.member);
     const pillClass = member.status === "confirmed"
       ? "kula-pill kula-pill--green"
@@ -94,12 +97,11 @@ export function renderProposalPanel(container, state) {
       ? "Confirmed"
       : member.status === "declined"
         ? "Declined"
-        : isOver48h ? "Pending (over 48h)" : "Pending";
-    topLine.append(nameEl, document.createTextNode(" "), el("span", pillClass, statusText));
-    const sub = el("span", "kula-muted", `${member.contactChannel} · Bringing: ${member.gives.text}`);
-    metaWrap.append(topLine, sub);
+        : isOver48h ? "Pending (48h+)" : "Pending";
+    topLine.append(nameEl, el("span", pillClass, statusText));
 
-    row.append(metaWrap);
+    const detail = el("p", "kula-muted", `${member.contactChannel} · Bringing: ${member.gives.text}`);
+    row.append(topLine, detail);
 
     if (!isComplete && member.listingId !== HUB_USER_ID) {
       const actions = el("div", "kula-member-actions");
@@ -114,13 +116,13 @@ export function renderProposalPanel(container, state) {
       openLink.rel = "noopener";
       openLink.dataset.testid = `confirm-link-${member.listingId}`;
 
-      const copyBtn = el("button", "kula-btn", "Copy message");
+      const copyBtn = el("button", "kula-btn", "Copy invite");
       copyBtn.type = "button";
       copyBtn.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(inviteText);
           copyBtn.textContent = "Copied";
-          setTimeout(() => { copyBtn.textContent = "Copy message"; }, 1800);
+          setTimeout(() => { copyBtn.textContent = "Copy invite"; }, 1800);
         } catch {
           copyBtn.textContent = "Copy failed";
         }
@@ -145,11 +147,11 @@ export function renderProposalPanel(container, state) {
     const input = el("input", "kula-input");
     input.type = "text";
     input.value = prevPasteValue;
-    input.placeholder = "Paste confirmation link or code (proposal.member.code)";
+    input.placeholder = "Paste return link or code (id.member.hash)";
     input.setAttribute("aria-label", "Paste confirmation code");
     input.dataset.testid = "paste-confirm-input";
 
-    const applyBtn = el("button", "kula-btn", "Record confirmation");
+    const applyBtn = el("button", "kula-btn", "Record");
     applyBtn.type = "button";
     applyBtn.dataset.testid = "paste-confirm-btn";
     applyBtn.addEventListener("click", () => {
@@ -161,19 +163,19 @@ export function renderProposalPanel(container, state) {
     panel.append(pasteRow);
   }
 
-  const footerRow = el("div", "kula-sheet-foot");
-  footerRow.append(
-    el("span", "kula-muted", isComplete ? "Everyone confirmed on their own board." : "Share each link via that member's community board.")
+  const dismissBar = el("div", "kula-rail-dismiss");
+  dismissBar.append(
+    el("span", "", isComplete ? "Everyone confirmed on their own board." : "Share each link via that member's community board.")
   );
-  const dismissBtn = el("button", "kula-btn kula-btn--quiet", isComplete ? "Start a new search" : "Dismiss proposal");
+  const dismissBtn = el("button", "kula-btn kula-btn--quiet", isComplete ? "Start a new search" : "Dismiss");
   dismissBtn.type = "button";
   dismissBtn.addEventListener("click", () => {
     state._clearActiveProposalOnly();
     state._recomputeStage();
     state._emit();
   });
-  footerRow.append(dismissBtn);
-  panel.append(footerRow);
+  dismissBar.append(dismissBtn);
+  panel.append(dismissBar);
 
   container.replaceChildren(panel);
 }

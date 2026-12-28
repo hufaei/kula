@@ -1,20 +1,20 @@
-/* Kula community board & confirmation page stylesheet (Operate mode, warm paper palette) */
+/* Fixit Cafe — Saturday Repair Shop Work Ticket (Recycled sage paper, solid forest-green masthead, dashed bench dividers) */
 :root {
-  --paper: #f5f9f4;
+  --paper: #f3f5f2;
   --surface: #ffffff;
-  --surface-subtle: #e9f2e7;
-  --border: #e5dfd3;
-  --ink: #1c1917;
-  --ink-muted: #57534e;
-  --brand: #15803d;
-  --brand-hover: #166534;
-  --brand-soft: #dcfce7;
+  --surface-subtle: #e7ede5;
+  --border: #c5d1c3;
+  --ink: #17211a;
+  --ink-muted: #4c6152;
+  --brand: #1b3b2b;
+  --brand-hover: #132a1f;
+  --brand-soft: #dcf0e3;
   --ok: #15803d;
   --ok-soft: #dcfce7;
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -24,7 +24,7 @@ body.kula-page {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 15px/1.55 var(--font-sans);
+  font: 14.5px/1.55 var(--font-sans);
   caret-color: var(--brand);
 }
 
@@ -34,9 +34,9 @@ body.kula-page ::selection {
 }
 
 .kula-shell {
-  max-width: 1080px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 28px 20px 64px;
+  padding: 24px 20px 64px;
 }
 
 .kula-shell--narrow {
@@ -49,9 +49,11 @@ body.kula-page ::selection {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 24px;
+  padding: 16px 20px;
+  background: var(--brand);
+  color: #ffffff;
+  border-radius: 6px;
+  margin-bottom: 22px;
 }
 
 .kula-brand {
@@ -61,11 +63,11 @@ body.kula-page ::selection {
 }
 
 .kula-emblem {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand);
+  width: 36px;
+  height: 36px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
   display: grid;
   place-items: center;
   flex: none;
@@ -73,33 +75,37 @@ body.kula-page ::selection {
 
 .kula-title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.32rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
+  color: #ffffff;
   text-wrap: balance;
 }
 
 .kula-subtitle {
   margin: 2px 0 0;
-  color: var(--ink-muted);
-  font-size: 0.92rem;
+  color: #a9c4b5;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .kula-domain {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--ink-muted);
+  font-size: 0.76rem;
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #e6f2eb;
 }
 
 .kula-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
+  border-radius: 6px;
+  padding: 22px;
 }
 
 .kula-section-head {
@@ -107,19 +113,22 @@ body.kula-page ::selection {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin: 28px 0 12px;
+  margin: 24px 0 10px;
 }
 
 .kula-section-head h2 {
   margin: 0;
-  font-size: 1.125rem;
-  letter-spacing: -0.015em;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .kula-count {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: 0.8rem;
 }
 
 .kula-list {
@@ -128,16 +137,16 @@ body.kula-page ::selection {
   padding: 0;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 6px;
   overflow: hidden;
 }
 
 .kula-listing {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
+  padding: 15px 18px;
+  border-bottom: 1px dashed var(--border);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px 20px;
+  gap: 10px 20px;
 }
 
 .kula-listing:last-child { border-bottom: 0; }
@@ -151,26 +160,18 @@ body.kula-page ::selection {
   flex-wrap: wrap;
 }
 
-.kula-member {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.kula-id {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--ink-muted);
-  margin-left: 8px;
-}
+.kula-member { font-weight: 700; color: var(--ink); }
+.kula-id { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-muted); margin-left: 8px; }
 
 .kula-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 3px 9px;
-  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
   background: var(--surface-subtle);
   color: var(--ink-muted);
 }
@@ -181,24 +182,23 @@ body.kula-page ::selection {
 
 .kula-field-label {
   display: block;
-  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--ink-muted);
   margin-bottom: 3px;
 }
 
-.kula-field-text {
-  margin: 0;
-  color: var(--ink);
-  max-width: 68ch;
-}
+.kula-field-text { margin: 0; color: var(--ink); max-width: 68ch; }
 
 .kula-concession {
   grid-column: 1 / -1;
   margin: 0;
   padding-top: 8px;
   border-top: 1px dashed var(--border);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--ink-muted);
 }
 
@@ -207,9 +207,11 @@ body.kula-page ::selection {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font: 600 0.92rem/1 var(--font-sans);
+  font: 600 0.84rem/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   padding: 11px 18px;
-  border-radius: 10px;
+  border-radius: 5px;
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;

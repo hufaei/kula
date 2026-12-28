@@ -258,6 +258,7 @@ export function findRings({
   candidateCycles.sort(compareCandidateCycles);
 
   const activeRing = activeRings[0] || null;
+  const candidateRing = activeRing ? null : (candidateCycles[0]?.cycle || null);
   const gaps = activeRing ? [] : (candidateCycles[0]?.openGaps.slice(0, maxGaps) || []);
   // Only expose failedGaps that actually blocked a cycle through "you" in this search.
   const failedGaps = [...blockedFailedMap.values()];
@@ -270,6 +271,7 @@ export function findRings({
     status,
     rings: activeRings,
     activeRing,
+    candidateRing,
     gaps,
     failedGaps,
     stats: {

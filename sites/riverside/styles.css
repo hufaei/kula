@@ -1,11 +1,11 @@
-/* Kula community board & confirmation page stylesheet (Operate mode, warm paper palette) */
+/* Riverside Buy Nothing — Neighborhood Letterpress Note (Blue-white paper, serif headers, borderless flow, pill buttons) */
 :root {
-  --paper: #f4f9fc;
+  --paper: #f6f9fb;
   --surface: #ffffff;
-  --surface-subtle: #e8f2f8;
-  --border: #e5dfd3;
-  --ink: #1c1917;
-  --ink-muted: #57534e;
+  --surface-subtle: #eaf2f8;
+  --border: #d5e2ec;
+  --ink: #17232e;
+  --ink-muted: #51677a;
   --brand: #0369a1;
   --brand-hover: #075985;
   --brand-soft: #e0f2fe;
@@ -14,7 +14,8 @@
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -24,7 +25,7 @@ body.kula-page {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 15px/1.55 var(--font-sans);
+  font: 15px/1.6 var(--font-sans);
   caret-color: var(--brand);
 }
 
@@ -34,24 +35,24 @@ body.kula-page ::selection {
 }
 
 .kula-shell {
-  max-width: 1080px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 28px 20px 64px;
+  padding: 36px 24px 72px;
 }
 
 .kula-shell--narrow {
-  max-width: 600px;
+  max-width: 620px;
 }
 
 .kula-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding-bottom: 20px;
+  padding-bottom: 18px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
 .kula-brand {
@@ -61,9 +62,9 @@ body.kula-page ::selection {
 }
 
 .kula-emblem {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
   background: var(--brand-soft);
   color: var(--brand);
   display: grid;
@@ -73,33 +74,37 @@ body.kula-page ::selection {
 
 .kula-title {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-size: 1.62rem;
+  font-weight: 400;
+  color: #0c4a6e;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 .kula-subtitle {
   margin: 2px 0 0;
   color: var(--ink-muted);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .kula-domain {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  font-size: 0.76rem;
   color: var(--ink-muted);
 }
 
 .kula-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
+  border-radius: 16px;
+  padding: 26px 28px;
+}
+
+.kula-confirm-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: #0c4a6e;
 }
 
 .kula-section-head {
@@ -107,40 +112,42 @@ body.kula-page ::selection {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin: 28px 0 12px;
+  margin: 30px 0 12px;
 }
 
 .kula-section-head h2 {
   margin: 0;
-  font-size: 1.125rem;
-  letter-spacing: -0.015em;
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 400;
+  color: #0c4a6e;
 }
 
 .kula-count {
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }
 
 .kula-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow: hidden;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
 }
 
 .kula-listing {
-  padding: 16px 20px;
+  padding: 18px 2px;
   border-bottom: 1px solid var(--border);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px 20px;
+  gap: 12px 24px;
 }
 
-.kula-listing:last-child { border-bottom: 0; }
+.kula-listing:last-child { border-bottom: 1px solid var(--border); }
 
 .kula-listing-head {
   grid-column: 1 / -1;
@@ -151,25 +158,16 @@ body.kula-page ::selection {
   flex-wrap: wrap;
 }
 
-.kula-member {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.kula-id {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--ink-muted);
-  margin-left: 8px;
-}
+.kula-member { font-family: var(--font-serif); font-size: 1.04rem; font-weight: 700; color: var(--ink); }
+.kula-id { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-muted); margin-left: 8px; }
 
 .kula-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 500;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--surface-subtle);
   color: var(--ink-muted);
@@ -181,24 +179,20 @@ body.kula-page ::selection {
 
 .kula-field-label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--ink-muted);
   margin-bottom: 3px;
 }
 
-.kula-field-text {
-  margin: 0;
-  color: var(--ink);
-  max-width: 68ch;
-}
+.kula-field-text { margin: 0; color: var(--ink); max-width: 68ch; }
 
 .kula-concession {
   grid-column: 1 / -1;
   margin: 0;
   padding-top: 8px;
-  border-top: 1px dashed var(--border);
-  font-size: 0.875rem;
+  border-top: 1px dotted var(--border);
+  font-size: 0.87rem;
   color: var(--ink-muted);
 }
 
@@ -207,9 +201,9 @@ body.kula-page ::selection {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font: 600 0.92rem/1 var(--font-sans);
-  padding: 11px 18px;
-  border-radius: 10px;
+  font: 600 0.9rem/1 var(--font-sans);
+  padding: 11px 22px;
+  border-radius: 999px;
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;

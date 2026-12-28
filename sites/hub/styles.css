@@ -1,29 +1,30 @@
-/* Kula Hub — Minimalist Swiss / Monochrome Studio Precision (Operate mode) */
+/* Kula Hub — Modernist Folio (62/38 Fixed Split, Washi Paper, True Kula Ring, Zero Nested Cards) */
 :root {
-  --bg: #f7f7f5;
+  --bg: #f8f7f4;
+  --rail-bg: #fdfcfa;
   --surface: #ffffff;
-  --surface-muted: #f0efe9;
-  --hairline: #e4e2dc;
-  --hairline-strong: #d1cec6;
+  --surface-muted: #f1efe9;
+  --hairline: #e4e1d6;
+  --hairline-strong: #cfcbc0;
   --ink: #141413;
-  --ink-secondary: #575550;
-  --ink-tertiary: #84817a;
+  --ink-secondary: #5d5b54;
+  --ink-tertiary: #858279;
   --accent: #141413;
   --accent-hover: #2c2c2a;
-  --gap-red: #c81e1e;
+  --gap-red: #c92a2a;
   --gap-red-soft: #fef2f2;
   --gap-red-line: #fecaca;
-  --pre-amber: #92400e;
-  --pre-amber-stroke: #b45309;
-  --pre-amber-soft: #fffbeb;
-  --pre-amber-line: #fde68a;
-  --ok-green: #15803d;
+  --pre-amber: #b85000;
+  --pre-amber-soft: #fff7ed;
+  --pre-amber-line: #fed7aa;
+  --ok-green: #157a3e;
   --ok-green-deep: #14532d;
-  --ok-green-soft: #f0fdf4;
+  --ok-green-soft: #effbf3;
   --ok-green-line: #bbf7d0;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, "Times New Roman", "Songti SC", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -34,34 +35,44 @@ body.kula-hub {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 14.5px/1.55 var(--font-sans);
+  font: 14px/1.55 var(--font-sans);
   -webkit-font-smoothing: antialiased;
   caret-color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 body.kula-hub ::selection {
-  background: #e5e5e0;
+  background: #e6e3d8;
   color: var(--ink);
 }
 
 .kula-num { font-variant-numeric: tabular-nums; }
-.kula-mono { font-family: var(--font-mono); font-size: 0.78rem; }
-.kula-muted { color: var(--ink-secondary); font-size: 0.86rem; margin: 0; }
+.kula-mono { font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.kula-muted { color: var(--ink-secondary); font-size: 0.84rem; margin: 0; }
+.kula-serif-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.28rem;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.kula-serif-title--red { color: var(--gap-red); }
+.kula-serif-title--green { color: var(--ok-green-deep); }
 
-/* Minimal Topbar */
+/* Minimal Hairline Topbar */
 .kula-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: rgba(247, 247, 245, 0.88);
-  backdrop-filter: blur(10px);
+  background: var(--bg);
   border-bottom: 1px solid var(--hairline);
 }
 
 .kula-topbar-inner {
-  max-width: 1120px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 12px 24px;
+  padding: 11px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -76,9 +87,9 @@ body.kula-hub ::selection {
 }
 
 .kula-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
   background: var(--ink);
   color: #ffffff;
   display: grid;
@@ -87,20 +98,20 @@ body.kula-hub ::selection {
 }
 
 .kula-wordmark {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 .kula-divider {
   width: 1px;
-  height: 16px;
+  height: 14px;
   background: var(--hairline-strong);
   flex: none;
 }
 
 .kula-tagline {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--ink-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -116,13 +127,13 @@ body.kula-hub ::selection {
 
 .kula-host-label {
   color: var(--ink-tertiary);
-  padding: 0 6px;
+  padding: 0 4px;
 }
 
 .kula-ghost-btn {
-  font: 500 0.83rem/1 var(--font-sans);
-  padding: 7px 11px;
-  border-radius: 8px;
+  font: 500 0.81rem/1 var(--font-sans);
+  padding: 6px 10px;
+  border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
@@ -138,7 +149,7 @@ body.kula-hub ::selection {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font: 600 0.84rem/1 var(--font-sans);
+  font: 600 0.82rem/1 var(--font-sans);
   padding: 7px 13px;
   border-radius: 999px;
   border: 1px solid var(--hairline-strong);
@@ -160,67 +171,57 @@ body.kula-hub ::selection {
 }
 
 .kula-status-dot[data-state="ready"] { background: var(--ok-green); }
-.kula-status-dot[data-state="needs-key"] { background: var(--pre-amber-stroke); }
+.kula-status-dot[data-state="needs-key"] { background: var(--pre-amber); }
 .kula-status-dot[data-state="busy"] { background: var(--ink); }
 
-/* Main Single-Column Architectural Stage */
-.kula-main {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 28px 24px 72px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-/* Top Swap Control Bar */
-.kula-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-bottom: 20px;
+/* Compact Swap Sentence Strip */
+.kula-strip {
+  background: var(--bg);
   border-bottom: 1px solid var(--hairline);
 }
 
-.kula-bar-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
-  gap: 12px;
-  align-items: end;
-}
-
-.kula-bar-field {
+.kula-strip-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 10px 24px;
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  flex-wrap: wrap;
 }
 
-.kula-micro-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--ink-tertiary);
-  letter-spacing: 0.01em;
+.kula-strip-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.kula-bar-arrow {
-  padding-bottom: 10px;
+.kula-strip-label {
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--ink-tertiary);
-  font-size: 1rem;
+}
+
+.kula-strip-arrow {
+  color: var(--ink-tertiary);
+  padding: 0 2px;
   user-select: none;
 }
 
 .kula-select, .kula-input {
-  width: 100%;
-  height: 40px;
-  font: 500 0.9rem/1.2 var(--font-sans);
+  height: 34px;
+  font: 500 0.85rem/1.2 var(--font-sans);
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--hairline-strong);
-  border-radius: 10px;
-  padding: 0 12px;
+  border-radius: 7px;
+  padding: 0 10px;
   transition: border-color 150ms ease;
 }
+
+.kula-input { width: 100%; height: 36px; }
 
 .kula-select:focus-visible, .kula-input:focus-visible {
   outline: 2px solid var(--ink);
@@ -228,177 +229,91 @@ body.kula-hub ::selection {
   border-color: var(--ink);
 }
 
-.kula-rule-pill {
-  height: 40px;
+.kula-rule-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 13px;
-  border-radius: 10px;
-  border: 1px solid var(--hairline);
-  background: var(--surface);
-  font-size: 0.84rem;
+  gap: 6px;
+  margin-left: 6px;
+  font-size: 0.82rem;
   font-weight: 500;
   color: var(--ink-secondary);
   cursor: pointer;
-  white-space: nowrap;
   user-select: none;
-  transition: border-color 150ms ease, color 150ms ease;
 }
 
-.kula-rule-pill input {
+.kula-rule-toggle input {
   accent-color: var(--ink);
   margin: 0;
-}
-
-.kula-cta {
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font: 600 0.88rem/1 var(--font-sans);
-  padding: 0 20px;
-  border-radius: 10px;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: #ffffff;
-  cursor: pointer;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: transform 150ms var(--ease-out), background-color 150ms ease, opacity 150ms ease;
-}
-
-.kula-cta:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.kula-cta:active:not(:disabled) { transform: scale(0.97); }
-.kula-cta:disabled { opacity: 0.48; cursor: not-allowed; }
-
-.kula-bar-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
 }
 
 .kula-presets {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
 .kula-preset-btn {
-  font: 500 0.8rem/1 var(--font-sans);
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--hairline);
+  font: 500 0.8rem/1.2 var(--font-sans);
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
   cursor: pointer;
-  transition: transform 150ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition: color 150ms ease, border-color 150ms ease;
 }
 
 .kula-preset-btn[aria-pressed="true"] {
-  background: var(--surface);
-  border-color: var(--ink);
   color: var(--ink);
   font-weight: 600;
+  border-bottom-color: var(--ink);
 }
 
-.kula-preset-btn:active:not(:disabled) { transform: scale(0.97); }
-.kula-preset-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.kula-preset-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
 .kula-preset-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.kula-story {
-  margin: 0;
-  font-size: 0.83rem;
-  color: var(--ink-secondary);
-}
-
-.kula-chips {
+.kula-chips-bar {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.kula-chips-bar:not(:empty) {
+  padding-bottom: 10px;
 }
 
 .kula-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--gap-red-soft);
   color: var(--gap-red);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   border: 1px solid var(--gap-red-line);
   cursor: pointer;
   transition: transform 150ms var(--ease-out), background-color 150ms ease;
 }
 
-.kula-chip:focus-visible { outline: 2px solid var(--gap-red); outline-offset: 2px; }
 .kula-chip:active { transform: scale(0.97); }
-
-/* Secondary Buttons */
-.kula-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font: 500 0.82rem/1 var(--font-sans);
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--hairline-strong);
-  background: var(--surface);
-  color: var(--ink);
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
-}
-
-.kula-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.kula-btn:active:not(:disabled) { transform: scale(0.97); }
-.kula-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.kula-btn--danger { color: var(--gap-red); border-color: var(--gap-red-line); }
-.kula-btn--quiet { border-color: transparent; background: transparent; color: var(--ink-secondary); }
-
-@media (hover: hover) and (pointer: fine) {
-  .kula-cta:hover:not(:disabled) { background: var(--accent-hover); }
-  .kula-btn:hover:not(:disabled) { background: var(--surface-muted); }
-  .kula-ghost-btn:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
-  .kula-drawer-trigger:hover { border-color: var(--ink); }
-  .kula-preset-btn:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--surface); color: var(--ink); }
-  .kula-rule-pill:hover { border-color: var(--hairline-strong); color: var(--ink); }
-  .kula-chip:hover { background: #fee2e2; }
-  .kula-ticker-btn:hover { color: var(--ink); }
-}
-
-/* Status Indicators */
-.kula-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.77rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: var(--surface-muted);
-  color: var(--ink-secondary);
-}
-
-.kula-pill--red { background: var(--gap-red-soft); color: var(--gap-red); }
-.kula-pill--amber { background: var(--pre-amber-soft); color: var(--pre-amber); }
-.kula-pill--green { background: var(--ok-green-soft); color: var(--ok-green); }
-.kula-pill--navy { background: var(--surface-muted); color: var(--ink); }
+.kula-chip:focus-visible { outline: 2px solid var(--gap-red); outline-offset: 2px; }
 
 /* Notice Banner */
 .kula-banner {
-  padding: 11px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--hairline);
+  max-width: 1320px;
+  width: calc(100% - 48px);
+  margin: 12px auto 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline-strong);
   background: var(--surface);
-  font-size: 0.87rem;
+  font-size: 0.84rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -409,41 +324,47 @@ body.kula-hub ::selection {
 .kula-banner--error { background: var(--gap-red-soft); border-color: var(--gap-red-line); color: var(--gap-red); }
 .kula-banner--info { background: var(--surface); border-color: var(--hairline-strong); color: var(--ink); }
 
-/* Hero Kula Ring Architectural Canvas */
-.kula-canvas {
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  padding: 24px 28px 18px;
+/* Fixed 62/38 Zero-Jump Modernist Folio Workspace */
+.kula-workspace {
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(350px, 0.85fr);
+  min-height: calc(100vh - 110px);
 }
 
-.kula-canvas-head {
+/* Left 62%: Permanent Kula Ring Topology Stage */
+.kula-stage {
+  padding: 22px 28px 18px 24px;
+  border-right: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.kula-stage-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
 }
 
-.kula-canvas-title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.kula-canvas-sub {
-  margin: 3px 0 0;
-  font-size: 0.85rem;
+.kula-story {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
   color: var(--ink-secondary);
+  max-width: 62ch;
 }
 
 .kula-metric {
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 5px 11px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 4px 10px;
   border-radius: 999px;
   background: var(--surface-muted);
   color: var(--ink-secondary);
@@ -451,11 +372,14 @@ body.kula-hub ::selection {
 }
 
 .kula-metric--red { background: var(--gap-red-soft); color: var(--gap-red); }
+.kula-metric--amber { background: var(--pre-amber-soft); color: var(--pre-amber); }
 .kula-metric--green { background: var(--ok-green-soft); color: var(--ok-green); }
 
 .kula-map-wrap {
-  max-width: 780px;
-  margin: 4px auto 0;
+  width: 100%;
+  max-width: 680px;
+  margin: auto;
+  padding: 8px 0;
 }
 
 .kula-map-svg {
@@ -466,15 +390,23 @@ body.kula-hub ::selection {
 
 .kula-dot { cursor: default; }
 
+.kula-node-clickable {
+  cursor: pointer;
+}
+
+.kula-node-clickable:focus-visible circle {
+  stroke-width: 2.6;
+}
+
 .kula-edge {
   fill: none;
-  transition: stroke 220ms var(--ease-out), stroke-opacity 220ms var(--ease-out), stroke-width 220ms var(--ease-out);
+  transition: stroke 220ms var(--ease-out), opacity 180ms ease, stroke-width 220ms var(--ease-out);
 }
 
 .kula-edge--draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: kula-draw 280ms var(--ease-out) forwards;
+  animation: kula-draw 300ms var(--ease-out) forwards;
 }
 
 @keyframes kula-draw {
@@ -488,182 +420,258 @@ body.kula-hub ::selection {
 }
 
 @keyframes kula-pulse {
-  0%, 100% { opacity: 0.22; transform: scale(1); }
-  50% { opacity: 0.65; transform: scale(1.1); }
+  0%, 100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.09); }
 }
 
-/* Editorial Callout & Gap Rows (Zero nested boxes) */
-.kula-callout {
-  margin-top: 18px;
-  padding: 18px 0 14px;
-  border-top: 1px solid var(--hairline);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.kula-callout-title {
-  margin: 0;
-  font-size: 1.04rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: var(--ink);
-}
-
-.kula-callout-title--red { color: var(--gap-red); }
-
-.kula-gap-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--hairline);
-}
-
-.kula-gap-item {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--hairline);
+/* Bret Victor Direct-Manipulation Node Inspector Bar */
+.kula-node-inspector {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 0.88rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
-.kula-gap-item:last-child { border-bottom: 0; }
+@starting-style {
+  .kula-node-inspector { opacity: 0; transform: translateY(4px); }
+}
 
-.kula-canvas-foot {
+.kula-node-inspector-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kula-node-inspector-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.kula-stage-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 16px;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--hairline);
 }
 
 .kula-legend {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--ink-secondary);
 }
 
 .kula-legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
-.kula-ticker-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: transparent;
-  border: 0;
-  padding: 2px 0;
-  font: 500 0.78rem/1.2 var(--font-sans);
+.kula-hint {
   color: var(--ink-tertiary);
-  cursor: pointer;
-  max-width: 100%;
-  transition: color 150ms ease;
 }
 
-.kula-ticker-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--hairline-strong);
-  flex: none;
-}
-
-.kula-ticker-dot[data-active="true"] {
-  background: var(--ok-green);
-}
-
-/* Editorial Result Sheet & Proposal Sheet */
-.kula-sheet {
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  padding: 24px 28px;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
-}
-
-@starting-style {
-  .kula-sheet { opacity: 0; transform: translateY(8px) scale(0.99); }
-}
-
-.kula-sheet-head {
+/* Right 38%: Phase-Indexed Editorial Inspector Rail */
+.kula-rail {
+  background: var(--rail-bg);
+  padding: 22px 24px 18px 26px;
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   justify-content: space-between;
+  min-width: 0;
+}
+
+.kula-rail-body {
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+}
+
+.kula-rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.kula-sheet-title {
-  margin: 0;
-  font-size: 1.42rem;
-  font-weight: 700;
-  letter-spacing: -0.028em;
-  line-height: 1.2;
-}
-
-.kula-sheet-sub {
+.kula-rail-sub {
   margin: 5px 0 0;
-  font-size: 0.87rem;
+  font-size: 0.83rem;
   color: var(--ink-secondary);
+  line-height: 1.5;
 }
 
-.kula-route {
+/* Hairline Lists (Zero Nested Cards) */
+.kula-board-list,
+.kula-gap-list,
+.kula-route,
+.kula-member-list {
   list-style: none;
-  margin: 18px 0 0;
+  margin: 0;
   padding: 0;
   border-top: 1px solid var(--hairline);
 }
 
-.kula-route-step {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 14px;
-  padding: 13px 0;
+.kula-board-row {
+  padding: 11px 0;
   border-bottom: 1px solid var(--hairline);
-}
-
-.kula-route-step:last-child { border-bottom: 0; }
-
-.kula-route-terms {
-  margin: 4px 0 0;
-  font-size: 0.83rem;
-  color: var(--pre-amber);
-}
-
-.kula-sheet-foot {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--hairline);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
 }
 
-/* Proposal Progress & Pickup Ticket */
+.kula-board-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  display: block;
+}
+
+.kula-board-host {
+  color: var(--ink-tertiary);
+  display: block;
+}
+
+.kula-gap-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+}
+
+.kula-gap-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kula-gap-target {
+  color: var(--ink-tertiary);
+}
+
+.kula-route-step {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.84rem;
+}
+
+.kula-route-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kula-route-terms {
+  margin: 2px 0 0;
+  font-size: 0.79rem;
+  color: var(--pre-amber);
+}
+
+/* Single Authoritative Primary CTA */
+.kula-rail-cta-wrap {
+  padding-top: 4px;
+}
+
+.kula-cta {
+  width: 100%;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 600 0.87rem/1 var(--font-sans);
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, opacity 150ms ease;
+}
+
+.kula-cta:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.kula-cta:active:not(:disabled) { transform: scale(0.98); }
+.kula-cta:disabled { opacity: 0.48; cursor: not-allowed; }
+
+/* Secondary Buttons & Pills */
+.kula-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: 500 0.78rem/1 var(--font-sans);
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+
+.kula-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.kula-btn:active:not(:disabled) { transform: scale(0.97); }
+.kula-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.kula-btn--danger { color: var(--gap-red); border-color: var(--gap-red-line); background: var(--gap-red-soft); }
+.kula-btn--quiet { border-color: transparent; background: transparent; color: var(--ink-secondary); padding: 6px 8px; }
+
+.kula-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-muted);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.kula-pill--red { background: var(--gap-red-soft); color: var(--gap-red); }
+.kula-pill--amber { background: var(--pre-amber-soft); color: var(--pre-amber); }
+.kula-pill--green { background: var(--ok-green-soft); color: var(--ok-green); }
+.kula-pill--navy { background: var(--surface-muted); color: var(--ink); }
+
+/* Proposal Progress & Tactile Perforated Kula Handoff Pass */
 .kula-progress-track {
   width: 100%;
-  height: 4px;
+  height: 3px;
   border-radius: 999px;
   background: var(--surface-muted);
   overflow: hidden;
-  margin: 14px 0 18px;
+  margin: 12px 0 14px;
 }
 
 .kula-progress-fill {
@@ -674,30 +682,61 @@ body.kula-hub ::selection {
   transition: transform 240ms var(--ease-out);
 }
 
-.kula-member-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--hairline);
+.kula-ticket {
+  position: relative;
+  margin: 0 0 14px;
+  padding: 15px 18px;
+  border-radius: 8px;
+  background-color: var(--ok-green-soft);
+  background-image:
+    radial-gradient(circle at 0 50%, var(--rail-bg) 6px, transparent 6.5px),
+    radial-gradient(circle at 100% 50%, var(--rail-bg) 6px, transparent 6.5px);
+  border: 1px solid rgba(21, 122, 62, 0.35);
+  color: var(--ok-green-deep);
 }
 
-.kula-member-row {
-  padding: 13px 0;
-  border-bottom: 1px solid var(--hairline);
+.kula-ticket-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ok-green);
 }
 
-.kula-member-row:last-child { border-bottom: 0; }
+.kula-ticket-phrase {
+  font-family: var(--font-mono);
+  font-size: 1.24rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ok-green);
+  margin: 6px 0 8px;
+}
 
-.kula-member-meta {
+.kula-ticket-note {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(21, 122, 62, 0.32);
+  font-size: 0.8rem;
+  color: #166534;
+}
+
+.kula-member-row {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  gap: 7px;
+}
+
+.kula-member-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .kula-member-actions {
@@ -709,34 +748,77 @@ body.kula-hub ::selection {
 
 .kula-paste-row {
   display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.kula-rail-dismiss {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: 14px;
-  padding-top: 14px;
+  font-size: 0.78rem;
+  color: var(--ink-tertiary);
+}
+
+/* Rail Footer Trace Bar */
+.kula-rail-foot {
+  margin-top: 18px;
+  padding-top: 12px;
   border-top: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.kula-ticket {
-  margin: 0 0 18px;
-  padding: 18px 20px;
-  border-radius: 12px;
-  background: var(--ok-green-soft);
-  border: 1px solid var(--ok-green-line);
-  color: var(--ok-green-deep);
+.kula-ticker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: 500 0.75rem/1.2 var(--font-mono);
+  color: var(--ink-tertiary);
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 150ms ease;
 }
 
-.kula-ticket-phrase {
-  font-family: var(--font-mono);
-  font-size: 1.24rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ok-green);
-  margin: 6px 0 6px;
+.kula-ticker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hairline-strong);
+  flex: none;
 }
 
-.kula-ticket-note {
-  margin: 0;
-  font-size: 0.85rem;
-  color: #166534;
+.kula-ticker-dot[data-active="true"] { background: var(--ok-green); }
+
+.kula-rail-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: 500 0.76rem/1.2 var(--font-mono);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  flex: none;
+  transition: color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kula-cta:hover:not(:disabled) { background: var(--accent-hover); }
+  .kula-btn:hover:not(:disabled) { background: var(--surface-muted); }
+  .kula-btn--danger:hover:not(:disabled) { background: #fee2e2; }
+  .kula-ghost-btn:hover:not(:disabled) { background: var(--surface-muted); color: var(--ink); }
+  .kula-drawer-trigger:hover { border-color: var(--ink); }
+  .kula-preset-btn:hover:not(:disabled):not([aria-pressed="true"]) { color: var(--ink); }
+  .kula-ticker-btn:hover, .kula-rail-link:hover { color: var(--ink); }
 }
 
 /* Slide-over Assistant Drawer */
@@ -778,14 +860,14 @@ body.kula-hub ::selection {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 15px 20px;
   border-bottom: 1px solid var(--hairline);
   flex: none;
 }
 
 .kula-drawer-head h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
@@ -799,7 +881,7 @@ body.kula-hub ::selection {
 .kula-drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 20px 24px;
+  padding: 14px 20px 28px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -807,7 +889,7 @@ body.kula-hub ::selection {
 
 .kula-trace-disclosure {
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 8px 12px;
   background: var(--bg);
 }
@@ -837,7 +919,7 @@ body.kula-hub ::selection {
 .kula-feed-item {
   padding: 6px 0;
   border-bottom: 1px solid var(--hairline);
-  font-size: 0.79rem;
+  font-size: 0.78rem;
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -854,25 +936,32 @@ body.kula-hub ::selection {
 
 .kula-assistant-note {
   margin: 0 0 8px;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--ink-secondary);
 }
 
-@media (max-width: 900px) {
-  .kula-bar-controls {
+@media (max-width: 960px) {
+  .kula-workspace {
     grid-template-columns: 1fr;
+    min-height: auto;
   }
-  .kula-bar-arrow { display: none; }
+  .kula-stage {
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+    padding: 18px 16px;
+  }
+  .kula-rail {
+    padding: 18px 16px;
+  }
   .kula-tagline, .kula-divider, .kula-host-label { display: none; }
-  .kula-canvas, .kula-sheet { padding: 18px 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kula-sheet, .kula-drawer, .kula-drawer-backdrop, .kula-btn, .kula-cta, .kula-preset-btn, .kula-progress-fill, .kula-edge, .kula-chip, .kula-drawer-trigger, .kula-ghost-btn {
+  .kula-drawer, .kula-drawer-backdrop, .kula-btn, .kula-cta, .kula-progress-fill, .kula-edge, .kula-chip, .kula-drawer-trigger, .kula-ghost-btn, .kula-node-inspector {
     transition: opacity 150ms ease, background-color 150ms ease, stroke 150ms ease;
     animation: none !important;
   }
   .kula-edge--draw { stroke-dasharray: none; stroke-dashoffset: 0; }
   .kula-node-pulse { animation: none; opacity: 0.45; }
-  .kula-cta:active:not(:disabled), .kula-btn:active:not(:disabled), .kula-preset-btn:active:not(:disabled), .kula-chip:active, .kula-drawer-trigger:active { transform: none; }
+  .kula-cta:active:not(:disabled), .kula-btn:active:not(:disabled), .kula-chip:active, .kula-drawer-trigger:active { transform: none; }
 }
