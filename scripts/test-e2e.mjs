@@ -140,8 +140,9 @@ function makeDecider({ failMaple = false } = {}) {
 
 async function seedKey(page, hubUrl) {
   await page.goto(hubUrl, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('[data-testid="assistant-toggle"]', { timeout: 20000 });
+  await page.click('[data-testid="assistant-toggle"]');
   await page.waitForSelector("#ns-input", { timeout: 20000 });
-  // Open settings panel, paste stand-in Otari key, click Save and start (triggers reload)
   await page.evaluate(() => {
     const det = document.querySelector('#agent-app [data-ns-slot="settings"] details')
       || document.querySelector("#ns-key")?.closest("details");
@@ -154,8 +155,8 @@ async function seedKey(page, hubUrl) {
     page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 20000 }),
     page.click("#ns-apply"),
   ]);
-  await page.waitForSelector('#ns-input[data-agent-check="input"]', { timeout: 20000 });
-  await sleep(500);
+  await page.waitForSelector('[data-testid="assistant-toggle"]', { timeout: 20000 });
+  await sleep(400);
 }
 
 async function waitForStage(page, expectedStage, { autoConfirmDialog = false, timeoutMs = 45000 } = {}) {
@@ -179,6 +180,11 @@ async function waitForStage(page, expectedStage, { autoConfirmDialog = false, ti
       return !btn || (btn.disabled && document.body.dataset.stage !== "proposed");
     });
     if (stage === expectedStage && !busy) {
+      // Close drawer once turn finishes so gallery screenshots showcase the uncluttered stage.
+      await page.evaluate(() => {
+        const d = document.querySelector("#assistant-drawer");
+        if (d && !d.hidden) document.querySelector("#assistant-close")?.click();
+      });
       await sleep(450);
       return;
     }
@@ -275,7 +281,15 @@ try {
     }
     assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "4/4 confirmed");
     assert.equal(await page.locator('[data-testid="pickup-ticket"]').isVisible(), true);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await sleep(120);
     await shot(page, "05-complete-ticket.png");
+
+    await page.click('[data-testid="assistant-toggle"]');
+    await sleep(350);
+    if (shotsDir) {
+      await page.screenshot({ path: path.join(shotsDir, "06-drawer-open.png"), fullPage: false });
+    }
 
     assert.deepEqual(errors, [], `Page errors during Journey 1: ${errors.join("; ")}`);
     await context.close();

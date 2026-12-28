@@ -177,9 +177,9 @@ export function buildAll({ syncSharedOnly = false, checkOnly = false, localStage
     return;
   }
 
-  const agenticWebDir = resolveAgenticWebDir();
-
   if (localStageDir) {
+    let agenticWebDir = null;
+    try { agenticWebDir = resolveAgenticWebDir(); } catch {}
     fs.rmSync(localStageDir, { recursive: true, force: true });
     fs.mkdirSync(localStageDir, { recursive: true });
     for (const s of SITES) {
@@ -190,13 +190,22 @@ export function buildAll({ syncSharedOnly = false, checkOnly = false, localStage
       fs.cpSync(RUNTIME_SRC, path.join(dstDir, "runtime"), { recursive: true });
       syncSharedLibsFor(dstDir, s.sharedLibs, false);
       fs.writeFileSync(path.join(dstDir, "_headers"), renderHeaders(s.network));
-      for (const rel of [`${s.network}.hocon`, "agent-manifest.json", "listings.json", "lib/catalog.js"]) {
+      for (const rel of [
+        `${s.network}.hocon`,
+        `${s.network}.network.json`,
+        "agent-manifest.json",
+        "listings.json",
+        "lib/catalog.js",
+        ".well-known/nsdeploy.json",
+      ]) {
         rewriteOriginsInFile(path.join(dstDir, rel));
       }
-      runBuildNetwork(agenticWebDir, dstDir, s.network, false);
+      if (agenticWebDir) runBuildNetwork(agenticWebDir, dstDir, s.network, false);
     }
     return;
   }
+
+  const agenticWebDir = resolveAgenticWebDir();
 
   for (const s of SITES) {
     const siteDir = path.join(ROOT, "sites", s.dir);

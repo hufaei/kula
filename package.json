@@ -12,6 +12,7 @@
     "build": "node scripts/build.mjs",
     "build:check": "node scripts/build.mjs --check",
     "test": "node scripts/build.mjs --sync-shared && node --test \"tests/*.test.mjs\"",
+    "dev": "node scripts/dev-serve.mjs --local",
     "serve": "node scripts/dev-serve.mjs",
     "verify": "node scripts/verify-all.mjs",
     "deploy": "node scripts/deploy.mjs"

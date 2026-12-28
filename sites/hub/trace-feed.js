@@ -22,9 +22,10 @@ function timeStamp() {
 }
 
 export class TraceFeed {
-  constructor(listEl, state) {
+  constructor(listEl, state, { onUpdate = null } = {}) {
     this.listEl = listEl;
     this.state = state;
+    this.onUpdate = onUpdate;
     this.entries = [];
     this.declinedOrigins = [];
     this.erroredOrigins = [];
@@ -125,6 +126,7 @@ export class TraceFeed {
   }
 
   render() {
+    this.onUpdate?.(this.entries);
     if (!this.listEl) return;
     this.listEl.replaceChildren();
     if (!this.entries.length) {

@@ -10,97 +10,121 @@
 </head>
 <body class="kula-hub" data-stage="idle">
   <header class="kula-topbar">
-    <div class="kula-brand">
-      <div class="kula-logo" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/></svg>
+    <div class="kula-topbar-inner">
+      <div class="kula-brand">
+        <span class="kula-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="3.5" r="1.4" fill="currentColor"/><circle cx="20.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="20.5" r="1.4" fill="currentColor"/><circle cx="3.5" cy="12" r="1.4" fill="currentColor"/></svg>
+        </span>
+        <span class="kula-wordmark">Kula</span>
+        <span class="kula-divider" aria-hidden="true"></span>
+        <span class="kula-tagline">Multi-party swaps across independent community boards</span>
       </div>
-      <div>
-        <h1>Kula</h1>
-        <p class="kula-brand-sub">Find multi-party swaps across independent community boards</p>
+      <div class="kula-topbar-actions">
+        <span id="hub-host-pill" class="kula-host-label kula-mono">kula-hub.pages.dev</span>
+        <button id="reset-session-btn" type="button" class="kula-ghost-btn" hidden>Reset</button>
+        <button id="assistant-toggle" type="button" class="kula-drawer-trigger" aria-controls="assistant-drawer" aria-expanded="false" data-testid="assistant-toggle">
+          <span id="assistant-dot" class="kula-status-dot" aria-hidden="true"></span>
+          <span>Assistant</span>
+        </button>
       </div>
-    </div>
-    <div class="kula-topbar-right">
-      <span id="hub-host-pill" class="kula-pill kula-mono">kula-hub.pages.dev</span>
-      <button id="reset-session-btn" type="button" class="kula-btn">Reset session</button>
     </div>
   </header>
 
-  <main class="kula-workspace">
-    <aside class="kula-rail" aria-label="My swap">
-      <h2>My swap</h2>
-      <p id="preset-story" class="kula-story">Moving out next week: nobody in your dorm wants a 24-inch monitor, and the student with a bike wants a film camera.</p>
-
-      <div class="kula-field">
-        <span class="kula-label">Quick examples</span>
-        <div id="preset-buttons" class="kula-presets"></div>
+  <main class="kula-main">
+    <!-- Minimalist Swap Control Bar -->
+    <section class="kula-bar" aria-label="Swap preferences">
+      <div class="kula-bar-controls">
+        <div class="kula-bar-field">
+          <label class="kula-micro-label" for="offer-select">I have</label>
+          <select id="offer-select" class="kula-select"></select>
+        </div>
+        <span class="kula-bar-arrow" aria-hidden="true">→</span>
+        <div class="kula-bar-field">
+          <label class="kula-micro-label" for="want-select">I want</label>
+          <select id="want-select" class="kula-select"></select>
+        </div>
+        <label class="kula-rule-pill">
+          <input id="public-spot-toggle" type="checkbox" checked>
+          <span>Public meetup only</span>
+        </label>
+        <button id="primary-cta" type="button" class="kula-cta" data-testid="primary-cta">Find swap rings</button>
       </div>
 
-      <div class="kula-field">
-        <label class="kula-label" for="offer-select">I have</label>
-        <select id="offer-select" class="kula-select"></select>
+      <div class="kula-bar-meta">
+        <div id="preset-buttons" class="kula-presets" role="group" aria-label="Example swaps"></div>
+        <p id="preset-story" class="kula-story">Moving out next week: nobody in your dorm wants a 24-inch monitor, and the student with a bike wants a film camera.</p>
       </div>
-
-      <div class="kula-field">
-        <label class="kula-label" for="want-select">I want</label>
-        <select id="want-select" class="kula-select"></select>
-      </div>
-
-      <label class="kula-toggle">
-        <input id="public-spot-toggle" type="checkbox" checked>
-        <span><strong>Only meet in public places</strong><br><span class="kula-muted">Flags doorstep-only offers to check flexibility</span></span>
-      </label>
 
       <div id="exclusion-chips" class="kula-chips" aria-live="polite"></div>
-
-      <button id="primary-cta" type="button" class="kula-cta" data-testid="primary-cta">Find swap rings</button>
-    </aside>
-
-    <section class="kula-stage" aria-label="Swap network and results">
-      <div id="hub-notice" hidden role="status" aria-live="polite"></div>
-      <div id="result-slot" hidden></div>
-      <div id="proposal-slot" hidden></div>
-
-      <section class="kula-panel">
-        <div class="kula-panel-head">
-          <h2 id="map-heading">Community swap network</h2>
-          <span id="map-counter" class="kula-pill kula-num" data-testid="map-counter">0 listings loaded · 0 rings</span>
-        </div>
-        <div id="map-slot" class="kula-map-wrap"></div>
-        <div id="gap-list-slot"></div>
-        <div class="kula-legend" aria-label="Map legend">
-          <span class="kula-legend-item"><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#1e3a5f" stroke-width="2.2"/></svg>Exact match</span>
-          <span class="kula-legend-item"><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#b91c1c" stroke-width="2.2" stroke-dasharray="4 3"/></svg>Gap · Needs pre-screen</span>
-          <span class="kula-legend-item"><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#b45309" stroke-width="2.3"/><circle cx="9" cy="5" r="2.6" fill="#ffffff" stroke="#b45309" stroke-width="1.6"/></svg>Pre-screened · Not confirmed</span>
-          <span class="kula-legend-item"><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#15803d" stroke-width="2.6"/><path d="M6.5 5l1.6 1.6L11.5 3.3" fill="none" stroke="#15803d" stroke-width="1.7" stroke-linecap="round"/></svg>Member confirmed</span>
-        </div>
-      </section>
     </section>
 
-    <aside class="kula-right" aria-label="Agent activity and assistant">
-      <section class="kula-panel">
-        <div class="kula-panel-head">
-          <h2>Agent activity</h2>
-          <span class="kula-pill">Live trace</span>
-        </div>
-        <div class="kula-feed-wrap">
-          <ul id="trace-feed" class="kula-feed" aria-live="polite"></ul>
-        </div>
-      </section>
+    <div id="hub-notice" hidden role="status" aria-live="polite"></div>
 
-      <section id="assistant" class="kula-panel assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask Kula Hub</h2>
-        <p class="kula-assistant-note">Listings stay private in your browser and never go to the AI model. Messages go to the provider you choose below; you confirm irreversible actions first.</p>
-        <p id="assistant-status" class="kula-assistant-note" role="status">Connecting the assistant...</p>
+    <!-- Promoted Result Sheet / Proposal Sheet (hidden until ring or proposal exists) -->
+    <div id="result-slot" hidden></div>
+    <div id="proposal-slot" hidden></div>
+
+    <!-- Hero Kula Ring Architectural Canvas -->
+    <section class="kula-canvas" aria-label="Community swap network">
+      <div class="kula-canvas-head">
+        <div>
+          <h1 id="map-heading" class="kula-canvas-title">Community swap network</h1>
+          <p class="kula-canvas-sub">Four independent static boards queried directly in your browser. Listings never go to the AI model.</p>
+        </div>
+        <span id="map-counter" class="kula-metric kula-num" data-testid="map-counter">0 listings · 0 rings</span>
+      </div>
+
+      <div id="map-slot" class="kula-map-wrap"></div>
+
+      <div id="gap-list-slot"></div>
+
+      <footer class="kula-canvas-foot">
+        <div class="kula-legend" aria-label="Map legend">
+          <span class="kula-legend-item"><svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><line x1="1" y1="5" x2="15" y2="5" stroke="#18181b" stroke-width="1.8"/></svg>Exact match</span>
+          <span class="kula-legend-item"><svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><line x1="1" y1="5" x2="15" y2="5" stroke="#c81e1e" stroke-width="2" stroke-dasharray="4 3"/></svg>Gap · Needs pre-screen</span>
+          <span class="kula-legend-item"><svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><line x1="1" y1="5" x2="15" y2="5" stroke="#b45309" stroke-width="2.1"/><circle cx="8" cy="5" r="2.4" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/></svg>Pre-screened · Not confirmed</span>
+          <span class="kula-legend-item"><svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><line x1="1" y1="5" x2="15" y2="5" stroke="#15803d" stroke-width="2.3"/><path d="M5.5 5l1.5 1.5L10.5 3.3" fill="none" stroke="#15803d" stroke-width="1.6" stroke-linecap="round"/></svg>Member confirmed</span>
+        </div>
+        <button id="live-ticker-btn" type="button" class="kula-ticker-btn" aria-controls="assistant-drawer">
+          <span class="kula-ticker-dot" aria-hidden="true"></span>
+          <span id="live-ticker-text">Idle — click Find swap rings to query the four boards</span>
+        </button>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Slide-over Assistant Drawer (hidden by default; opened via Assistant button, consent cards, or Stage 1 check) -->
+  <div id="drawer-backdrop" class="kula-drawer-backdrop" hidden></div>
+  <aside id="assistant-drawer" class="kula-drawer" hidden aria-label="Kula Assistant">
+    <div class="kula-drawer-head">
+      <div>
+        <h2 id="assistant-heading">Assistant</h2>
+        <p id="assistant-status" class="kula-drawer-status" role="status">Connecting...</p>
+      </div>
+      <button id="assistant-close" type="button" class="kula-ghost-btn" aria-label="Close assistant">Close</button>
+    </div>
+
+    <div class="kula-drawer-body">
+      <details class="kula-trace-disclosure">
+        <summary>
+          <span>Live board trace</span>
+          <span id="trace-count" class="kula-mono">0</span>
+        </summary>
+        <ul id="trace-feed" class="kula-feed" aria-live="polite"></ul>
+      </details>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <p class="kula-assistant-note">Messages go to your chosen AI provider below. Community listings stay private in your browser; you confirm irreversible actions first.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">
             <div data-ns-slot="chat"></div>
+            <div data-ns-slot="settings"></div>
             <div data-ns-slot="agents"></div>
           </div>
-          <div data-ns-slot="settings"></div>
         </div>
       </section>
-    </aside>
-  </main>
+    </div>
+  </aside>
 </body>
 </html>

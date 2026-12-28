@@ -1,18 +1,19 @@
-// Zero-dependency SVG network map: Hub in center, 4 community boards orbiting with 60 listing dots,
-// true quadratic Bezier midpoints, directional arrowheads, and active ring member labels.
+// Minimalist Swiss-editorial SVG Kula Ring diagram:
+// Concentric hairline orbit, monochrome resting state, high-contrast red/amber/green semantic arcs,
+// true quadratic Bezier midpoints, directional arrowheads, and 60 radial listing ticks.
 import { COMMUNITY_KEYS, COMMUNITY_META } from "./lib/catalog.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const NODE_POS = {
-  hub: { x: 340, y: 226 },
-  maple: { x: 150, y: 96 },
-  riverside: { x: 530, y: 96 },
-  fixit: { x: 150, y: 356 },
-  tool_library: { x: 530, y: 356 },
+  hub: { x: 370, y: 215 },
+  maple: { x: 165, y: 95 },
+  riverside: { x: 575, y: 95 },
+  fixit: { x: 165, y: 335 },
+  tool_library: { x: 575, y: 335 },
 };
 
-const NODE_RADIUS = { hub: 39, community: 35 };
+const NODE_RADIUS = { hub: 38, community: 35 };
 
 function svgEl(tag, attrs = {}, text) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -36,7 +37,6 @@ function controlPoint(a, b, bend) {
   return { x: mx - (dy / len) * bend, y: my + (dx / len) * bend };
 }
 
-// Clip straight/curved endpoint along tangent toward control point so arrowheads land cleanly on node rims.
 function trimPoint(origin, toward, radius) {
   const dx = toward.x - origin.x;
   const dy = toward.y - origin.y;
@@ -54,12 +54,8 @@ function activeMembersByCommunity(state) {
   }
   if (!map.size && state.lastRingResult?.gaps?.length) {
     for (const g of state.lastRingResult.gaps) {
-      if (g.fromCommunity && g.fromCommunity !== "hub") {
-        map.set(g.fromCommunity, state.memberNameForId(g.fromId));
-      }
-      if (g.toCommunity && g.toCommunity !== "hub") {
-        map.set(g.toCommunity, state.memberNameForId(g.toId));
-      }
+      if (g.fromCommunity && g.fromCommunity !== "hub") map.set(g.fromCommunity, state.memberNameForId(g.fromId));
+      if (g.toCommunity && g.toCommunity !== "hub") map.set(g.toCommunity, state.memberNameForId(g.toId));
     }
   }
   return map;
@@ -127,18 +123,17 @@ function buildDisplayEdges(state) {
 export function renderNetworkMap(container, state) {
   const svg = svgEl("svg", {
     class: "kula-map-svg",
-    viewBox: "0 0 680 468",
+    viewBox: "0 0 740 448",
     role: "img",
-    "aria-label": "Kula multi-community swap network map",
+    "aria-label": "Kula multi-community swap network diagram",
   });
 
-  // Directional arrowhead markers per semantic status
   const defs = svgEl("defs");
   const markerColors = {
-    gap: "#b91c1c",
+    gap: "#c81e1e",
     prescreened: "#b45309",
     confirmed: "#15803d",
-    exact: "#1e3a5f",
+    exact: "#141413",
   };
   for (const [status, color] of Object.entries(markerColors)) {
     const marker = svgEl("marker", {
@@ -146,8 +141,8 @@ export function renderNetworkMap(container, state) {
       viewBox: "0 0 10 10",
       refX: "8",
       refY: "5",
-      markerWidth: "6",
-      markerHeight: "6",
+      markerWidth: "5.5",
+      markerHeight: "5.5",
       orient: "auto",
     });
     marker.append(svgEl("path", { d: "M 1 1.5 L 9 5 L 1 8.5 z", fill: color }));
@@ -155,23 +150,32 @@ export function renderNetworkMap(container, state) {
   }
   svg.append(defs);
 
-  // Subtle ambient spoke guides connecting Hub to the 4 boards
-  const guides = svgEl("g", { opacity: "0.4" });
+  // Subtle architectural geometry: thin concentric ring + faint spokes
+  const geometry = svgEl("g");
+  geometry.append(svgEl("ellipse", {
+    cx: NODE_POS.hub.x,
+    cy: NODE_POS.hub.y,
+    rx: 232,
+    ry: 140,
+    fill: "none",
+    stroke: "#eceae4",
+    "stroke-width": 1,
+  }));
   for (const key of COMMUNITY_KEYS) {
     const p = NODE_POS[key];
-    guides.append(svgEl("line", {
+    geometry.append(svgEl("line", {
       x1: NODE_POS.hub.x,
       y1: NODE_POS.hub.y,
       x2: p.x,
       y2: p.y,
-      stroke: "#d6d0c4",
+      stroke: "#eceae4",
       "stroke-width": 1,
-      "stroke-dasharray": "3 4",
+      "stroke-dasharray": "2 4",
     }));
   }
-  svg.append(guides);
+  svg.append(geometry);
 
-  // Orbiting listing dots around each loaded community board (with hover tooltips)
+  // 60 radial listing dots around each loaded board (pure stone at rest; crisp ink/semantic when in ring)
   const dotsLayer = svgEl("g");
   const activeNodeIds = new Set(
     (state.lastRingResult?.activeRing?.nodes || state.ringSnapshot?.nodes || []).map(n => n.id)
@@ -179,11 +183,10 @@ export function renderNetworkMap(container, state) {
   for (const key of COMMUNITY_KEYS) {
     const offers = state.offersByCommunity.get(key) || [];
     const center = NODE_POS[key];
-    const meta = COMMUNITY_META[key];
     const n = offers.length;
     for (let i = 0; i < n; i++) {
       const angle = (i / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
-      const r = 46 + (i % 2) * 8;
+      const r = 46 + (i % 2) * 7;
       const dx = center.x + Math.cos(angle) * r;
       const dy = center.y + Math.sin(angle) * r;
       const inRing = activeNodeIds.has(offers[i].id);
@@ -192,9 +195,9 @@ export function renderNetworkMap(container, state) {
         class: "kula-dot",
         cx: dx.toFixed(1),
         cy: dy.toFixed(1),
-        r: inRing ? 4.8 : 3,
-        fill: excluded ? "#d6d0c4" : inRing ? meta.color : "#b5aea2",
-        opacity: excluded ? 0.35 : inRing ? 1 : 0.72,
+        r: inRing ? 4.4 : 2.6,
+        fill: excluded ? "#e4e2dc" : inRing ? "#141413" : "#c4c1b8",
+        opacity: excluded ? 0.4 : inRing ? 1 : 0.85,
         "data-listing-dot": offers[i].id,
       });
       dot.append(svgEl("title", {}, `${offers[i].member}: ${offers[i].offer?.text || ""}`));
@@ -203,14 +206,14 @@ export function renderNetworkMap(container, state) {
   }
   svg.append(dotsLayer);
 
-  // Active edges with true quadratic Bezier midpoints and directional arrowheads
+  // Semantic swap edges (monochrome exact, red dashed gap, amber pre-screened, green confirmed)
   const edgeLayer = svgEl("g");
   const edges = buildDisplayEdges(state);
   const styleFor = {
-    gap: { stroke: "#b91c1c", width: 2.3, dash: "7 5", glyph: "x" },
-    prescreened: { stroke: "#b45309", width: 2.5, dash: "", glyph: "o" },
-    confirmed: { stroke: "#15803d", width: 2.9, dash: "", glyph: "check" },
-    exact: { stroke: "#1e3a5f", width: 2.3, dash: "", glyph: "dot" },
+    gap: { stroke: "#c81e1e", width: 2.1, dash: "6 4", glyph: "x" },
+    prescreened: { stroke: "#b45309", width: 2.3, dash: "", glyph: "o" },
+    confirmed: { stroke: "#15803d", width: 2.6, dash: "", glyph: "check" },
+    exact: { stroke: "#141413", width: 2.0, dash: "", glyph: "dot" },
   };
 
   edges.forEach((e, idx) => {
@@ -221,7 +224,7 @@ export function renderNetworkMap(container, state) {
       (e.fromCommunity === "riverside" && e.toCommunity === "fixit") ||
       (e.fromCommunity === "maple" && e.toCommunity === "tool_library") ||
       (e.fromCommunity === "tool_library" && e.toCommunity === "maple");
-    const bend = isDiagonal ? 115 : (idx % 2 === 0 ? 30 : -30);
+    const bend = isDiagonal ? 118 : (idx % 2 === 0 ? 28 : -28);
     const ctrl = controlPoint(aCenter, bCenter, bend);
     const startR = e.fromCommunity === "hub" ? NODE_RADIUS.hub + 3 : NODE_RADIUS.community + 3;
     const endR = e.toCommunity === "hub" ? NODE_RADIUS.hub + 6 : NODE_RADIUS.community + 6;
@@ -245,26 +248,25 @@ export function renderNetworkMap(container, state) {
     path.append(svgEl("title", {}, e.label));
     edgeLayer.append(path);
 
-    // True point on quadratic Bezier at t = 0.5: B(0.5) = 0.25*A + 0.5*C + 0.25*B
     const bx = 0.25 * a.x + 0.5 * ctrl.x + 0.25 * b.x;
     const by = 0.25 * a.y + 0.5 * ctrl.y + 0.25 * b.y;
     const badge = svgEl("g", { transform: `translate(${bx.toFixed(1)}, ${by.toFixed(1)})` });
-    badge.append(svgEl("circle", { r: 8.5, fill: "#ffffff", stroke: st.stroke, "stroke-width": 1.8 }));
+    badge.append(svgEl("circle", { r: 8, fill: "#ffffff", stroke: st.stroke, "stroke-width": 1.6 }));
     if (st.glyph === "x") {
-      badge.append(svgEl("path", { d: "M -3 -3 L 3 3 M 3 -3 L -3 3", stroke: st.stroke, "stroke-width": 1.8, "stroke-linecap": "round" }));
+      badge.append(svgEl("path", { d: "M -2.8 -2.8 L 2.8 2.8 M 2.8 -2.8 L -2.8 2.8", stroke: st.stroke, "stroke-width": 1.7, "stroke-linecap": "round" }));
     } else if (st.glyph === "check") {
-      badge.append(svgEl("path", { d: "M -3.5 0.5 L -1 3 L 4 -3", fill: "none", stroke: st.stroke, "stroke-width": 1.9, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      badge.append(svgEl("path", { d: "M -3.2 0.4 L -0.9 2.7 L 3.5 -2.6", fill: "none", stroke: st.stroke, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }));
     } else if (st.glyph === "o") {
-      badge.append(svgEl("circle", { r: 3, fill: "none", stroke: st.stroke, "stroke-width": 1.8 }));
+      badge.append(svgEl("circle", { r: 2.8, fill: "none", stroke: st.stroke, "stroke-width": 1.7 }));
     } else {
-      badge.append(svgEl("circle", { r: 2.5, fill: st.stroke }));
+      badge.append(svgEl("circle", { r: 2.2, fill: st.stroke }));
     }
     badge.append(svgEl("title", {}, e.label));
     edgeLayer.append(badge);
   });
   svg.append(edgeLayer);
 
-  // 4 Community nodes (with active participant name badge when part of ring/gaps)
+  // 4 Monochrome Community Stations (crisp black rim when loaded/in-ring, fine stone at rest)
   const membersByComm = activeMembersByCommunity(state);
   for (const key of COMMUNITY_KEYS) {
     const meta = COMMUNITY_META[key];
@@ -280,76 +282,76 @@ export function renderNetworkMap(container, state) {
         cx: p.x,
         cy: p.y,
         r: 42,
-        fill: meta.soft,
-        stroke: meta.color,
-        "stroke-width": 2,
+        fill: "#f0efe9",
+        stroke: "#141413",
+        "stroke-width": 1.5,
       }));
     }
     g.append(svgEl("circle", {
       cx: p.x,
       cy: p.y,
       r: NODE_RADIUS.community,
-      fill: count ? meta.paper : "#ffffff",
-      stroke: count || isBusy ? meta.color : "#c8c0b4",
-      "stroke-width": count || isBusy ? 2.4 : 1.5,
+      fill: activeMember ? "#fafaf8" : "#ffffff",
+      stroke: activeMember || isBusy ? "#141413" : count ? "#78756e" : "#d1cec6",
+      "stroke-width": activeMember || isBusy ? 2 : 1.25,
     }));
     g.append(svgEl("text", {
       x: p.x,
       y: activeMember ? p.y - 8 : p.y - 3,
       "text-anchor": "middle",
       "font-size": "11.5",
-      "font-weight": "700",
-      fill: "#1c1917",
+      "font-weight": "600",
+      fill: "#141413",
     }, meta.shortName));
     if (activeMember) {
       g.append(svgEl("text", {
         x: p.x,
-        y: p.y + 6,
+        y: p.y + 7,
         "text-anchor": "middle",
-        "font-size": "11",
+        "font-size": "11.5",
         "font-weight": "700",
-        fill: meta.color,
+        fill: "#141413",
       }, activeMember));
       g.append(svgEl("text", {
         x: p.x,
         y: p.y + 19,
         "text-anchor": "middle",
         "font-size": "9.5",
-        fill: "#57534e",
+        fill: "#84817a",
       }, count ? `${count} offers` : "In ring"));
     } else {
       g.append(svgEl("text", {
         x: p.x,
-        y: p.y + 13,
+        y: p.y + 12,
         "text-anchor": "middle",
-        "font-size": "10.5",
-        "font-weight": "600",
-        fill: count ? meta.color : "#78716c",
-      }, count ? `${count} offers` : "Not loaded"));
+        "font-size": "10",
+        "font-weight": "500",
+        fill: count ? "#575550" : "#84817a",
+      }, count ? `${count} offers` : "Standby"));
     }
 
     g.append(svgEl("text", {
       x: p.x,
-      y: p.y + 72,
+      y: p.y + 70,
       "text-anchor": "middle",
       "font-size": "10",
       "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-      fill: "#57534e",
+      fill: "#84817a",
     }, displayHost(meta.origin)));
     svg.append(g);
   }
 
-  // Center Hub ("You") node
+  // Central Obsidian Hub Node ("You")
   const hubG = svgEl("g", { "data-community-node": "hub" });
   hubG.append(svgEl("circle", {
     cx: NODE_POS.hub.x,
     cy: NODE_POS.hub.y,
     r: NODE_RADIUS.hub,
-    fill: "#1e3a5f",
+    fill: "#141413",
   }));
   hubG.append(svgEl("text", {
     x: NODE_POS.hub.x,
-    y: NODE_POS.hub.y - 4,
+    y: NODE_POS.hub.y - 3,
     "text-anchor": "middle",
     "font-size": "13",
     "font-weight": "700",
@@ -357,10 +359,10 @@ export function renderNetworkMap(container, state) {
   }, "You"));
   hubG.append(svgEl("text", {
     x: NODE_POS.hub.x,
-    y: NODE_POS.hub.y + 13,
+    y: NODE_POS.hub.y + 12,
     "text-anchor": "middle",
-    "font-size": "10",
-    fill: "#cbd8e8",
+    "font-size": "9.5",
+    fill: "#a8a59e",
   }, "Kula Hub"));
   svg.append(hubG);
 

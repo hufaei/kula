@@ -57,6 +57,7 @@ export class AssistantMount {
   static async start() {
     const status = document.querySelector("#assistant-status");
     const app = initHubApp({ getEngine: () => AssistantMount.engine });
+    AssistantMount.app = app;
     const siteBase = new URL("./", import.meta.url).href;
     try {
       const { boot } = await import("./runtime/index.js");
@@ -70,10 +71,6 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
-
-      // Mark ONLY input and send so Stage 1 keeps saveReference() for #ns-key/#ns-apply.
-      document.querySelector("#ns-input")?.setAttribute("data-agent-check", "input");
-      document.querySelector("#ns-send")?.setAttribute("data-agent-check", "send");
 
       app.attachRuntime(booted);
 
@@ -124,6 +121,8 @@ export class AssistantMount {
   }
 
   static async consent(info) {
+    // Open the assistant drawer automatically so the visitor can approve/decline the partner card.
+    AssistantMount.app?.openDrawer();
     const answer = AssistantMount.defaultConsent(info);
     AssistantMount.focusConsentCard();
     const decision = await answer;

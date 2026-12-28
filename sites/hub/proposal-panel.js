@@ -1,4 +1,4 @@
-// Renders the Center-promoted Proposal Panel, member invite links, backup code paste, and Pickup Ticket.
+// Renders the Editorial Proposal Sheet, member invite links, backup code paste, and Pickup Ticket.
 import { COMMUNITY_META, HUB_USER_ID } from "./lib/catalog.js";
 import { encodeProposalFragment, formatInviteMessage } from "./lib/proposal.js";
 
@@ -33,7 +33,6 @@ export function renderProposalPanel(container, state) {
     return;
   }
 
-  // Preserve any in-progress pasted confirmation code across live state re-renders.
   const prevPasteEl = container.querySelector('[data-testid="paste-confirm-input"]');
   const prevPasteValue = prevPasteEl ? prevPasteEl.value : "";
 
@@ -43,14 +42,14 @@ export function renderProposalPanel(container, state) {
   const isComplete = confirmedCount === total;
   const isOver48h = Date.now() - proposal.createdAt > FORTY_EIGHT_HOURS_MS;
 
-  const panel = el("section", "kula-panel");
+  const panel = el("section", "kula-sheet");
   panel.dataset.testid = "proposal-panel";
 
-  const head = el("div", "kula-panel-head");
+  const head = el("div", "kula-sheet-head");
   const titleWrap = el("div");
   titleWrap.append(
-    el("h2", "", isComplete ? "All members confirmed" : "Swap proposal ready — share links to collect confirmations"),
-    el("p", "kula-muted", `${proposal.meetingPlace} · ${proposal.meetingTime} · Terms code ${proposal.termsHash}`)
+    el("h2", "kula-sheet-title", isComplete ? "All members confirmed" : "Swap proposal ready"),
+    el("p", "kula-sheet-sub", `${proposal.meetingPlace} · ${proposal.meetingTime} · Terms code ${proposal.termsHash}`)
   );
   const progressPill = el(
     "span",
@@ -67,7 +66,6 @@ export function renderProposalPanel(container, state) {
 
   panel.append(head, track);
 
-  // At 4/4 confirmed, promote the Pickup Ticket to the top of the panel.
   if (isComplete) {
     const ticket = el("div", "kula-ticket");
     ticket.dataset.testid = "pickup-ticket";
@@ -103,7 +101,6 @@ export function renderProposalPanel(container, state) {
 
     row.append(metaWrap);
 
-    // Only show invite/copy/exclude actions while the swap is still awaiting confirmations.
     if (!isComplete && member.listingId !== HUB_USER_ID) {
       const actions = el("div", "kula-member-actions");
       const origin = resolveMemberOrigin(member);
@@ -164,7 +161,10 @@ export function renderProposalPanel(container, state) {
     panel.append(pasteRow);
   }
 
-  const footerRow = el("div", "kula-paste-row");
+  const footerRow = el("div", "kula-sheet-foot");
+  footerRow.append(
+    el("span", "kula-muted", isComplete ? "Everyone confirmed on their own board." : "Share each link via that member's community board.")
+  );
   const dismissBtn = el("button", "kula-btn kula-btn--quiet", isComplete ? "Start a new search" : "Dismiss proposal");
   dismissBtn.type = "button";
   dismissBtn.addEventListener("click", () => {
