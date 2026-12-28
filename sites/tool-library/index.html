@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oak Street Tool Library</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%233730a3'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linejoin='round'%3E%3Cpolygon points='12 4 19 8 19 16 12 20 5 16 5 8 12 4'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assistant.css">
   <script type="module" src="site.js"></script>
@@ -31,10 +32,23 @@
       <ul id="board-list" class="kula-list"></ul>
 
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask Oak Street Tool Library</h2>
-        <p class="kula-note">List open swap offers and pre-screen whether a swap fits a member's published flexibility. Pre-screens never replace member confirmation.</p>
-        <p class="assistant-note kula-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
-        <p id="assistant-status" class="kula-note" role="status">Connecting the assistant... If this message stays, the assistant could not load. You can still browse listings above.</p>
+        <div class="kula-assistant-head">
+          <div>
+            <h2 id="assistant-heading">Shelf assistant</h2>
+            <p class="kula-note">Pre-screens swap requests against posted notes. Members still confirm directly.</p>
+          </div>
+          <span id="assistant-status" class="kula-pill" role="status">Connecting…</span>
+        </div>
+        <div class="kula-key-guard">
+          <label class="kula-guard-toggle">
+            <input id="clear-on-exit-toggle" type="checkbox">
+            <span>Clear key on close</span>
+          </label>
+          <div class="kula-guard-right">
+            <span class="kula-guard-ttl">3d auto-expire</span>
+            <button id="forget-key-btn" type="button" class="kula-forget-btn" hidden>Forget key</button>
+          </div>
+        </div>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">

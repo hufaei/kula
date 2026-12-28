@@ -87,7 +87,11 @@ export function renderProposalPanel(container, state) {
     row.dataset.memberId = member.listingId;
 
     const topLine = el("div", "kula-member-top");
-    const nameEl = el("strong", "", member.member);
+    const nameWrap = el("span", "kula-member-ident");
+    const badgeKey = member.listingId === HUB_USER_ID ? "hub" : member.community;
+    const badge = el("span", `kula-comm-badge kula-comm-badge--${badgeKey}`);
+    badge.setAttribute("aria-hidden", "true");
+    nameWrap.append(badge, el("strong", "", member.member));
     const pillClass = member.status === "confirmed"
       ? "kula-pill kula-pill--green"
       : member.status === "declined"
@@ -98,7 +102,7 @@ export function renderProposalPanel(container, state) {
       : member.status === "declined"
         ? "Declined"
         : isOver48h ? "Pending (48h+)" : "Pending";
-    topLine.append(nameEl, el("span", pillClass, statusText));
+    topLine.append(nameWrap, el("span", pillClass, statusText));
 
     const detail = el("p", "kula-muted", `${member.contactChannel} · Bringing: ${member.gives.text}`);
     row.append(topLine, detail);

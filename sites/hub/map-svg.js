@@ -1,7 +1,7 @@
 // Living Modernist Folio Kula Ring SVG:
-// - Idle: 4 unlinked community boards that gently float and can be dragged freely around You
-// - Searching: animated data-stream spokes flowing into You (browser-local sly_data)
-// - Ring discovered: smooth Web-Animations unordered -> ordered convergence into true cyclic ring
+// - Idle: 60fps spring-physics + zero-overlap elastic collision + squash-and-stretch deformation + throw momentum
+// - Searching: animated data-stream elastic threads flowing into You (browser-local sly_data)
+// - Ring discovered: smooth unordered -> ordered convergence into true cyclic Kula Ring
 // - Tufte inline arc pills + 60 compass ticks + clickable member nodes
 import { COMMUNITY_KEYS, COMMUNITY_META, HUB_USER_ID, labelForTag } from "./lib/catalog.js";
 
@@ -24,18 +24,71 @@ const PALETTE = {
   greenSoft: "#effbf3",
 };
 
-// Persistent session-level drag positions for the unlinked idle network
-const idleNodePos = {
-  hub: { x: CX, y: CY },
-  maple: { x: 146, y: 122 },
-  riverside: { x: 494, y: 122 },
-  fixit: { x: 146, y: 334 },
-  tool_library: { x: 494, y: 334 },
+// Persistent physical bodies for the unlinked idle network
+const bodies = {
+  hub:          { key: "hub",          x: CX,  y: CY,  vx: 0, vy: 0, hx: CX,  hy: CY,  hw: 35, hh: 35, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, phase: 0.0 },
+  maple:        { key: "maple",        x: 146, y: 122, vx: 0, vy: 0, hx: 146, hy: 122, hw: 70, hh: 28, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, phase: 0.9 },
+  riverside:    { key: "riverside",    x: 494, y: 122, vx: 0, vy: 0, hx: 494, hy: 122, hw: 70, hh: 28, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, phase: 2.1 },
+  fixit:        { key: "fixit",        x: 146, y: 334, vx: 0, vy: 0, hx: 146, hy: 334, hw: 70, hh: 28, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, phase: 3.4 },
+  tool_library: { key: "tool_library", x: 494, y: 334, vx: 0, vy: 0, hx: 494, hy: 334, hw: 70, hh: 28, sx: 1, sy: 1, vsx: 0, vsy: 0, rot: 0, phase: 4.7 },
 };
 
-// Track last rendered layout mode & coordinates for smooth unordered -> ordered convergence
+const COMMUNITY_EMBLEMS = {
+  maple:        { bg: "#f7e6c4", fg: "#9a4a06" },
+  riverside:    { bg: "#e0f2fe", fg: "#0369a1" },
+  fixit:        { bg: "#dcf0e3", fg: "#1b3b2b" },
+  tool_library: { bg: "#e0e7ff", fg: "#3730a3" },
+};
+
+function appendCommunityBadge(parent, key, cx, cy, size = 24, { halo = false } = {}) {
+  const style = COMMUNITY_EMBLEMS[key];
+  if (!style) return;
+  const g = svgEl("g");
+  const half = size / 2;
+  g.append(svgEl("rect", {
+    x: (cx - half).toFixed(1),
+    y: (cy - half).toFixed(1),
+    width: size,
+    height: size,
+    rx: (size * 0.28).toFixed(1),
+    fill: style.bg,
+    ...(halo ? { stroke: "#ffffff", "stroke-width": 1.8 } : {}),
+  }));
+  const iconScale = (size * 0.62) / 24;
+  const iconG = svgEl("g", {
+    transform: `translate(${(cx - 12 * iconScale).toFixed(2)}, ${(cy - 12 * iconScale).toFixed(2)}) scale(${iconScale.toFixed(3)})`,
+    fill: "none",
+    stroke: style.fg,
+    "stroke-width": 2.1,
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  });
+  if (key === "maple") {
+    iconG.append(svgEl("path", { d: "M12 3v18M12 8l5-3-1.5 5L20 11l-4 3 1 3-5-2-5 2 1-3-4-3 4.5-1L7 5z" }));
+  } else if (key === "riverside") {
+    iconG.append(svgEl("path", { d: "M2 9.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" }));
+    iconG.append(svgEl("path", { d: "M2 15.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" }));
+  } else if (key === "fixit") {
+    iconG.append(svgEl("path", { d: "M14.7 6.3a4.5 4.5 0 0 0-6.2 6.2L3 18l3 3 5.5-5.5a4.5 4.5 0 0 0 6.2-6.2l-2.6 2.6-2.2-2.2 1.8-3.4z" }));
+  } else if (key === "tool_library") {
+    iconG.append(svgEl("polygon", { points: "12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3" }));
+    iconG.append(svgEl("circle", { cx: 12, cy: 12, r: 2.8 }));
+  }
+  g.append(iconG);
+  parent.append(g);
+}
+
+const BODY_LIST = Object.values(bodies);
 let prevMode = "idle";
-const lastRenderedPos = new Map(Object.entries(idleNodePos).map(([k, v]) => [k, { ...v }]));
+let activeRafId = null;
+const lastRenderedPos = new Map(BODY_LIST.map(b => [b.key, { x: b.x, y: b.y }]));
+
+function stopPhysicsLoop() {
+  if (activeRafId !== null) {
+    cancelAnimationFrame(activeRafId);
+    activeRafId = null;
+  }
+}
 
 function prefersReducedMotion() {
   try { return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches; } catch { return false; }
@@ -57,7 +110,6 @@ function clampText(str, max = 21) {
 
 function shortOfferLabel(node) {
   if (!node?.offer) return "Swap item";
-  // Preserve user's custom typed item name when concise; else use crisp catalog label
   if (node.id === HUB_USER_ID && node.offer.text && node.offer.text.length <= 28 && !node.offer.text.includes(".")) {
     return clampText(node.offer.text, 20);
   }
@@ -182,7 +234,29 @@ function svgPointFromEvent(svg, evt) {
   };
 }
 
+function applySquash(body, nx, ny, intensity) {
+  const mag = Math.min(0.24, Math.max(0.05, intensity));
+  // Compress along impact axis, bulge perpendicular for tactile soft-body feel
+  if (Math.abs(nx) >= Math.abs(ny)) {
+    body.vsx -= mag * 0.55;
+    body.vsy += mag * 0.48;
+  } else {
+    body.vsy -= mag * 0.55;
+    body.vsx += mag * 0.48;
+  }
+}
+
+function elasticSpokePath(a, b) {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const lagX = mx - (a.vx - b.vx) * 2.2;
+  const lagY = my - (a.vy - b.vy) * 2.2;
+  return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${lagX.toFixed(1)} ${lagY.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+}
+
 export function renderNetworkMap(container, state, { selectedNodeId = null, onSelectNode = null } = {}) {
+  stopPhysicsLoop();
+
   const svg = svgEl("svg", {
     class: "kula-map-svg",
     viewBox: "0 0 640 468",
@@ -420,27 +494,18 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       cSub = `${gapCount} ${gapCount === 1 ? "gap" : "gaps"} to check`;
       cColor = PALETTE.red;
     }
-    centerG.append(svgEl("text", {
-      x: CX,
-      y: CY - 4,
-      "text-anchor": "middle",
-      "font-size": "13",
-      "font-weight": "600",
-      fill: cColor,
-    }, cTitle));
+    centerG.append(svgEl("text", { x: CX, y: CY - 4, "text-anchor": "middle", "font-size": "13", "font-weight": "600", fill: cColor }, cTitle));
     centerG.append(svgEl("text", {
       x: CX,
       y: CY + 14,
       "text-anchor": "middle",
       "font-size": "11",
-      "font-family": state.stage === "complete"
-        ? "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-        : "inherit",
+      "font-family": state.stage === "complete" ? "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : "inherit",
       fill: PALETTE.muted,
     }, cSub));
     svg.append(centerG);
 
-    // Ordered cyclic member nodes — animate smoothly from previous unordered coordinates!
+    // Ordered cyclic member nodes — fly smoothly from live physics coordinates!
     const nodesLayer = svgEl("g");
     const nextPositions = new Map();
     for (const pos of positions) {
@@ -461,51 +526,18 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       });
 
       if (isBusy) {
-        g.append(svgEl("circle", {
-          class: "kula-node-pulse",
-          cx: pos.x.toFixed(1),
-          cy: pos.y.toFixed(1),
-          r: r + 7,
-          fill: "#f1efe9",
-          stroke: PALETTE.ink,
-          "stroke-width": 1.4,
-        }));
+        g.append(svgEl("circle", { class: "kula-node-pulse", cx: pos.x.toFixed(1), cy: pos.y.toFixed(1), r: r + 7, fill: "#f1efe9", stroke: PALETTE.ink, "stroke-width": 1.4 }));
       }
       if (isSel) {
-        g.append(svgEl("circle", {
-          cx: pos.x.toFixed(1),
-          cy: pos.y.toFixed(1),
-          r: r + 6,
-          fill: "none",
-          stroke: PALETTE.red,
-          "stroke-width": 1.5,
-          "stroke-dasharray": "3 2",
-        }));
+        g.append(svgEl("circle", { cx: pos.x.toFixed(1), cy: pos.y.toFixed(1), r: r + 6, fill: "none", stroke: PALETTE.red, "stroke-width": 1.5, "stroke-dasharray": "3 2" }));
       }
 
-      g.append(svgEl("circle", {
-        cx: pos.x.toFixed(1),
-        cy: pos.y.toFixed(1),
-        r,
-        fill: isYou ? PALETTE.ink : PALETTE.surface,
-        stroke: strokeCol,
-        "stroke-width": 1.8,
-      }));
-      g.append(svgEl("text", {
-        x: pos.x.toFixed(1),
-        y: (pos.y - 2).toFixed(1),
-        "text-anchor": "middle",
-        "font-size": "12.5",
-        "font-weight": "700",
-        fill: isYou ? "#ffffff" : PALETTE.ink,
-      }, clampText(pos.node.member, 12)));
-      g.append(svgEl("text", {
-        x: pos.x.toFixed(1),
-        y: (pos.y + 13).toFixed(1),
-        "text-anchor": "middle",
-        "font-size": "10",
-        fill: isYou ? "#b9b5ac" : PALETTE.muted,
-      }, clampText(subText, 12)));
+      g.append(svgEl("circle", { cx: pos.x.toFixed(1), cy: pos.y.toFixed(1), r, fill: isYou ? PALETTE.ink : PALETTE.surface, stroke: strokeCol, "stroke-width": 1.8 }));
+      g.append(svgEl("text", { x: pos.x.toFixed(1), y: (pos.y - 2).toFixed(1), "text-anchor": "middle", "font-size": "12.5", "font-weight": "700", fill: isYou ? "#ffffff" : PALETTE.ink }, clampText(pos.node.member, 12)));
+      g.append(svgEl("text", { x: pos.x.toFixed(1), y: (pos.y + 13).toFixed(1), "text-anchor": "middle", "font-size": "10", fill: isYou ? "#b9b5ac" : PALETTE.muted }, clampText(subText, 12)));
+      if (!isYou && pos.node.community) {
+        appendCommunityBadge(g, pos.node.community, pos.x + 23, pos.y - 22, 20, { halo: true });
+      }
 
       if (!isYou && onSelectNode) {
         const trigger = () => onSelectNode(pos.node);
@@ -515,7 +547,6 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
         });
       }
 
-      // Unordered -> Ordered spring convergence from wherever the node previously sat!
       const prev = lastRenderedPos.get(commKey);
       if (justConverged && prev) {
         const dx = prev.x - pos.x;
@@ -523,10 +554,11 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
         if (Math.hypot(dx, dy) > 2) {
           g.animate(
             [
-              { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` },
-              { transform: "translate(0px, 0px)" },
+              { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(0.92)` },
+              { transform: "translate(0px, 0px) scale(1.04)", offset: 0.72 },
+              { transform: "translate(0px, 0px) scale(1)" },
             ],
-            { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+            { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
           );
         }
       }
@@ -536,253 +568,344 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
     }
     svg.append(nodesLayer);
 
-    // Standby backup spur pill
     const activeComms = new Set(cycle.nodes.map(nd => nd.community).filter(Boolean));
     const standbyComms = COMMUNITY_KEYS.filter(k => !activeComms.has(k));
     if (standbyComms.length) {
       const label = standbyComms.map(k => COMMUNITY_META[k]?.shortName || k).join(" · ");
       const count = standbyComms.reduce((acc, k) => acc + (state.offersByCommunity.get(k)?.length || 0), 0);
-      const pillW = Math.min(230, Math.max(176, label.length * 7.5 + 78));
+      const pillW = Math.min(244, Math.max(192, label.length * 7.5 + 94));
       const sx = 640 - pillW / 2 - 14;
       const sy = 442;
       const spurG = svgEl("g");
-      spurG.append(svgEl("rect", {
-        x: (sx - pillW / 2).toFixed(1),
-        y: (sy - 16).toFixed(1),
-        width: pillW,
-        height: 32,
-        rx: 16,
-        fill: PALETTE.surface,
-        stroke: PALETTE.line,
-        "stroke-dasharray": "3 3",
-      }));
-      spurG.append(svgEl("text", {
-        x: sx.toFixed(1),
-        y: (sy - 2).toFixed(1),
-        "text-anchor": "middle",
-        "font-size": "10.5",
-        "font-weight": "600",
-        fill: PALETTE.muted,
-      }, `${label} · Backup`));
-      spurG.append(svgEl("text", {
-        x: sx.toFixed(1),
-        y: (sy + 10).toFixed(1),
-        "text-anchor": "middle",
-        "font-size": "9.5",
-        "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-        fill: PALETTE.subtle,
-      }, count ? `${count} offers · standby` : "standby"));
+      spurG.append(svgEl("rect", { x: (sx - pillW / 2).toFixed(1), y: (sy - 16).toFixed(1), width: pillW, height: 32, rx: 16, fill: PALETTE.surface, stroke: PALETTE.line, "stroke-dasharray": "3 3" }));
+      if (standbyComms.length === 1) {
+        appendCommunityBadge(spurG, standbyComms[0], sx - pillW / 2 + 18, sy, 20);
+      }
+      const textCx = standbyComms.length === 1 ? sx + 10 : sx;
+      spurG.append(svgEl("text", { x: textCx.toFixed(1), y: (sy - 2).toFixed(1), "text-anchor": "middle", "font-size": "10.5", "font-weight": "600", fill: PALETTE.muted }, `${label} · Backup`));
+      spurG.append(svgEl("text", { x: textCx.toFixed(1), y: (sy + 10).toFixed(1), "text-anchor": "middle", "font-size": "9.5", "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", fill: PALETTE.subtle }, count ? `${count} offers · standby` : "standby"));
       svg.append(spurG);
     }
 
     for (const [k, v] of nextPositions) lastRenderedPos.set(k, v);
     prevMode = "ring";
-  } else {
-    // 4. Living Unlinked Idle Layout — draggable boards + gentle bob + streaming search spokes!
-    const boardMeta = [
-      { key: "maple", title: "Maple Hall", accent: "#9a4a06", floatIdx: 0 },
-      { key: "riverside", title: "Riverside", accent: "#0369a1", floatIdx: 1 },
-      { key: "fixit", title: "Fixit Cafe", accent: "#1b3b2b", floatIdx: 2 },
-      { key: "tool_library", title: "Tool Library", accent: "#3730a3", floatIdx: 3 },
-    ];
-
-    const spokeEls = new Map();
-    const spokesLayer = svgEl("g");
-    const hubPos = idleNodePos.hub;
-
-    for (const b of boardMeta) {
-      const p = idleNodePos[b.key];
-      const streaming = state.isTurnRunning || state.activeCommunities.has(b.key);
-      const line = svgEl("line", {
-        class: streaming ? "kula-spoke-streaming" : "",
-        x1: p.x.toFixed(1),
-        y1: p.y.toFixed(1),
-        x2: hubPos.x.toFixed(1),
-        y2: hubPos.y.toFixed(1),
-        stroke: streaming ? PALETTE.ink : PALETTE.line,
-        "stroke-width": streaming ? 1.5 : 1,
-        "stroke-dasharray": streaming ? "4 7" : "3 5",
-      });
-      spokeEls.set(b.key, line);
-      spokesLayer.append(line);
-    }
-    svg.append(spokesLayer);
-
-    // Failed prescreen edge highlight (Journey 2)
-    if (state.failedGapAttempts.size > 0) {
-      const failLayer = svgEl("g");
-      for (const item of state.failedGapAttempts.values()) {
-        const a = idleNodePos[item.gap.fromCommunity] || hubPos;
-        const b = idleNodePos[item.gap.toCommunity || "hub"] || hubPos;
-        const mx = (a.x + b.x) / 2;
-        const my = (a.y + b.y) / 2;
-        failLayer.append(svgEl("line", {
-          class: "kula-edge",
-          x1: a.x.toFixed(1),
-          y1: a.y.toFixed(1),
-          x2: b.x.toFixed(1),
-          y2: b.y.toFixed(1),
-          stroke: PALETTE.red,
-          "stroke-width": 2.1,
-          "stroke-dasharray": "6 4",
-          "data-edge-status": "gap",
-        }));
-        failLayer.append(svgEl("circle", { cx: mx.toFixed(1), cy: my.toFixed(1), r: 7, fill: "#ffffff", stroke: PALETTE.red, "stroke-width": 1.6 }));
-        failLayer.append(svgEl("path", { d: `M ${(mx - 2.5).toFixed(1)} ${(my - 2.5).toFixed(1)} L ${(mx + 2.5).toFixed(1)} ${(my + 2.5).toFixed(1)} M ${(mx + 2.5).toFixed(1)} ${(my - 2.5).toFixed(1)} L ${(mx - 2.5).toFixed(1)} ${(my + 2.5).toFixed(1)}`, stroke: PALETTE.red, "stroke-width": 1.6 }));
-      }
-      svg.append(failLayer);
-    }
-
-    svg.append(svgEl("text", {
-      x: CX,
-      y: 432,
-      "text-anchor": "middle",
-      "font-size": "11.5",
-      fill: state.stage === "failed_prescreen" ? PALETTE.red : PALETTE.muted,
-    }, state.isTurnRunning
-      ? "Pulling open offers from 4 boards into your browser…"
-      : state.stage === "failed_prescreen"
-        ? "Pre-screen failed — exclude member to reroute"
-        : totalOffers
-          ? "No swap ring for this pair"
-          : "4 separate boards · ring forms dynamically after search"));
-
-    // Draggable Hub node ("You")
-    const hubG = svgEl("g", {
-      class: "kula-board-draggable",
-      transform: `translate(${hubPos.x.toFixed(1)}, ${hubPos.y.toFixed(1)})`,
-      "data-community-node": "hub",
-    });
-    if (state.isTurnRunning) {
-      hubG.append(svgEl("circle", {
-        class: "kula-node-pulse",
-        cx: 0,
-        cy: 0,
-        r: 40,
-        fill: "#f1efe9",
-        stroke: PALETTE.ink,
-        "stroke-width": 1.4,
-      }));
-    }
-    hubG.append(svgEl("circle", { cx: 0, cy: 0, r: 32, fill: PALETTE.ink }));
-    hubG.append(svgEl("text", { x: 0, y: -2, "text-anchor": "middle", "font-size": "12.5", "font-weight": "700", fill: "#ffffff" }, "You"));
-    hubG.append(svgEl("text", { x: 0, y: 13, "text-anchor": "middle", "font-size": "10", fill: "#b9b5ac" }, "Browser"));
-
-    // Wire drag for hub node
-    hubG.addEventListener("pointerdown", evt => {
-      evt.preventDefault();
-      hubG.classList.add("is-dragging");
-      hubG.setPointerCapture?.(evt.pointerId);
-      const startPt = svgPointFromEvent(svg, evt);
-      const origX = idleNodePos.hub.x;
-      const origY = idleNodePos.hub.y;
-      const onMove = e => {
-        const pt = svgPointFromEvent(svg, e);
-        const nx = Math.max(60, Math.min(580, origX + (pt.x - startPt.x)));
-        const ny = Math.max(76, Math.min(392, origY + (pt.y - startPt.y)));
-        idleNodePos.hub.x = nx;
-        idleNodePos.hub.y = ny;
-        lastRenderedPos.set("hub", { x: nx, y: ny });
-        hubG.setAttribute("transform", `translate(${nx.toFixed(1)}, ${ny.toFixed(1)})`);
-        for (const line of spokeEls.values()) {
-          line.setAttribute("x2", nx.toFixed(1));
-          line.setAttribute("y2", ny.toFixed(1));
-        }
-      };
-      const onUp = () => {
-        hubG.classList.remove("is-dragging");
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-    });
-    svg.append(hubG);
-
-    // 4 Draggable + gently floating community board nodes
-    for (const b of boardMeta) {
-      const p = idleNodePos[b.key];
-      const isBusy = state.activeCommunities.has(b.key);
-      const count = state.offersByCommunity.get(b.key)?.length || 0;
-
-      const outerG = svgEl("g", {
-        class: "kula-board-draggable",
-        transform: `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`,
-        "data-community-node": b.key,
-      });
-      const innerG = svgEl("g", { class: `kula-float-inner kula-float-${b.floatIdx}` });
-
-      if (isBusy) {
-        innerG.append(svgEl("rect", {
-          class: "kula-node-pulse",
-          x: -66,
-          y: -30,
-          width: 132,
-          height: 60,
-          rx: 12,
-          fill: "none",
-          stroke: PALETTE.ink,
-          "stroke-width": 1.4,
-        }));
-      }
-      innerG.append(svgEl("rect", {
-        x: -62,
-        y: -26,
-        width: 124,
-        height: 52,
-        rx: 10,
-        fill: PALETTE.surface,
-        stroke: isBusy ? PALETTE.ink : count ? "#7b7870" : PALETTE.line,
-        "stroke-width": isBusy ? 1.8 : 1.25,
-      }));
-      innerG.append(svgEl("circle", { cx: -45, cy: -6, r: 3.5, fill: b.accent }));
-      innerG.append(svgEl("text", { x: -36, y: -2, "text-anchor": "start", "font-size": "12", "font-weight": "700", fill: PALETTE.ink }, b.title));
-      innerG.append(svgEl("text", {
-        x: -36,
-        y: 14,
-        "text-anchor": "start",
-        "font-size": "10",
-        "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-        fill: PALETTE.subtle,
-      }, isBusy ? "querying…" : count ? `${count} offers` : "standby"));
-      outerG.append(innerG);
-
-      outerG.addEventListener("pointerdown", evt => {
-        evt.preventDefault();
-        outerG.classList.add("is-dragging");
-        outerG.setPointerCapture?.(evt.pointerId);
-        const startPt = svgPointFromEvent(svg, evt);
-        const origX = idleNodePos[b.key].x;
-        const origY = idleNodePos[b.key].y;
-        const spoke = spokeEls.get(b.key);
-        const onMove = e => {
-          const pt = svgPointFromEvent(svg, e);
-          const nx = Math.max(76, Math.min(564, origX + (pt.x - startPt.x)));
-          const ny = Math.max(76, Math.min(392, origY + (pt.y - startPt.y)));
-          idleNodePos[b.key].x = nx;
-          idleNodePos[b.key].y = ny;
-          lastRenderedPos.set(b.key, { x: nx, y: ny });
-          outerG.setAttribute("transform", `translate(${nx.toFixed(1)}, ${ny.toFixed(1)})`);
-          if (spoke) {
-            spoke.setAttribute("x1", nx.toFixed(1));
-            spoke.setAttribute("y1", ny.toFixed(1));
-          }
-        };
-        const onUp = () => {
-          outerG.classList.remove("is-dragging");
-          window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
-        };
-        window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
-      });
-
-      svg.append(outerG);
-      lastRenderedPos.set(b.key, { x: p.x, y: p.y });
-    }
-    lastRenderedPos.set("hub", { x: hubPos.x, y: hubPos.y });
-    prevMode = "idle";
+    container.replaceChildren(svg);
+    return;
   }
 
+  // 4. Living Physics Idle Network — zero-overlap elastic collision + squash/stretch + throw inertia!
+  const boardMeta = [
+    { key: "maple", title: "Maple Hall", accent: "#9a4a06" },
+    { key: "riverside", title: "Riverside", accent: "#0369a1" },
+    { key: "fixit", title: "Fixit Cafe", accent: "#1b3b2b" },
+    { key: "tool_library", title: "Tool Library", accent: "#3730a3" },
+  ];
+
+  const spokeEls = new Map();
+  const spokesLayer = svgEl("g");
+  for (const b of boardMeta) {
+    const streaming = state.isTurnRunning || state.activeCommunities.has(b.key);
+    const path = svgEl("path", {
+      class: streaming ? "kula-spoke-streaming" : "",
+      d: elasticSpokePath(bodies[b.key], bodies.hub),
+      fill: "none",
+      stroke: streaming ? PALETTE.ink : PALETTE.line,
+      "stroke-width": streaming ? 1.5 : 1,
+      "stroke-dasharray": streaming ? "4 7" : "3 5",
+    });
+    spokeEls.set(b.key, path);
+    spokesLayer.append(path);
+  }
+  svg.append(spokesLayer);
+
+  if (state.failedGapAttempts.size > 0) {
+    const failLayer = svgEl("g");
+    for (const item of state.failedGapAttempts.values()) {
+      const a = bodies[item.gap.fromCommunity] || bodies.hub;
+      const b = bodies[item.gap.toCommunity || "hub"] || bodies.hub;
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      failLayer.append(svgEl("line", { class: "kula-edge", x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1), stroke: PALETTE.red, "stroke-width": 2.1, "stroke-dasharray": "6 4", "data-edge-status": "gap" }));
+      failLayer.append(svgEl("circle", { cx: mx.toFixed(1), cy: my.toFixed(1), r: 7, fill: "#ffffff", stroke: PALETTE.red, "stroke-width": 1.6 }));
+      failLayer.append(svgEl("path", { d: `M ${(mx - 2.5).toFixed(1)} ${(my - 2.5).toFixed(1)} L ${(mx + 2.5).toFixed(1)} ${(my + 2.5).toFixed(1)} M ${(mx + 2.5).toFixed(1)} ${(my - 2.5).toFixed(1)} L ${(mx - 2.5).toFixed(1)} ${(my + 2.5).toFixed(1)}`, stroke: PALETTE.red, "stroke-width": 1.6 }));
+    }
+    svg.append(failLayer);
+  }
+
+  svg.append(svgEl("text", {
+    x: CX,
+    y: 438,
+    "text-anchor": "middle",
+    "font-size": "11.5",
+    fill: state.stage === "failed_prescreen" ? PALETTE.red : PALETTE.muted,
+  }, state.isTurnRunning
+    ? "Pulling open offers from 4 boards into your browser…"
+    : state.stage === "failed_prescreen"
+      ? "Pre-screen failed — exclude member to reroute"
+      : totalOffers
+        ? "No swap ring for this pair"
+        : "Drag & flick any board · ring forms dynamically after search"));
+
+  const nodeEls = new Map();
+  let draggedKey = null;
+  let dragOffset = { x: 0, y: 0 };
+  let dragTarget = { x: CX, y: CY };
+
+  function wireDrag(key, el) {
+    el.addEventListener("pointerdown", evt => {
+      evt.preventDefault();
+      draggedKey = key;
+      el.classList.add("is-dragging");
+      el.setPointerCapture?.(evt.pointerId);
+      const pt = svgPointFromEvent(svg, evt);
+      const body = bodies[key];
+      dragOffset = { x: body.x - pt.x, y: body.y - pt.y };
+      dragTarget = { x: body.x, y: body.y };
+      // Tactile pickup pop
+      body.vsx += 0.045;
+      body.vsy += 0.045;
+      // Bring dragged node visually on top
+      el.parentNode?.append(el);
+    });
+  }
+
+  const onPointerMove = evt => {
+    if (!draggedKey) return;
+    const pt = svgPointFromEvent(svg, evt);
+    const body = bodies[draggedKey];
+    dragTarget.x = Math.max(body.hw + 12, Math.min(640 - body.hw - 12, pt.x + dragOffset.x));
+    dragTarget.y = Math.max(body.hh + 44, Math.min(416 - body.hh, pt.y + dragOffset.y));
+  };
+
+  const onPointerUp = () => {
+    if (!draggedKey) return;
+    const el = nodeEls.get(draggedKey);
+    el?.classList.remove("is-dragging");
+    const body = bodies[draggedKey];
+    // Tactile settle squash on release
+    body.vsx -= 0.03;
+    body.vsy -= 0.03;
+    draggedKey = null;
+  };
+
+  svg.addEventListener("pointermove", onPointerMove);
+  svg.addEventListener("pointerup", onPointerUp);
+  svg.addEventListener("pointercancel", onPointerUp);
+
+  // Hub node ("You")
+  const hubOuter = svgEl("g", { class: "kula-board-draggable", "data-community-node": "hub" });
+  const hubInner = svgEl("g");
+  if (state.isTurnRunning) {
+    hubInner.append(svgEl("circle", { class: "kula-node-pulse", cx: 0, cy: 0, r: 40, fill: "#f1efe9", stroke: PALETTE.ink, "stroke-width": 1.4 }));
+  }
+  hubInner.append(svgEl("circle", { cx: 0, cy: 0, r: 32, fill: PALETTE.ink }));
+  hubInner.append(svgEl("text", { x: 0, y: -2, "text-anchor": "middle", "font-size": "12.5", "font-weight": "700", fill: "#ffffff" }, "You"));
+  hubInner.append(svgEl("text", { x: 0, y: 13, "text-anchor": "middle", "font-size": "10", fill: "#b9b5ac" }, "Browser"));
+  hubOuter.append(hubInner);
+  wireDrag("hub", hubOuter);
+  nodeEls.set("hub", { outer: hubOuter, inner: hubInner });
+  svg.append(hubOuter);
+
+  // 4 Community board nodes
+  for (const b of boardMeta) {
+    const isBusy = state.activeCommunities.has(b.key);
+    const count = state.offersByCommunity.get(b.key)?.length || 0;
+    const outer = svgEl("g", { class: "kula-board-draggable", "data-community-node": b.key });
+    const inner = svgEl("g");
+
+    if (isBusy) {
+      inner.append(svgEl("rect", { class: "kula-node-pulse", x: -72, y: -30, width: 144, height: 60, rx: 12, fill: "none", stroke: PALETTE.ink, "stroke-width": 1.4 }));
+    }
+    inner.append(svgEl("rect", {
+      x: -68,
+      y: -26,
+      width: 136,
+      height: 52,
+      rx: 10,
+      fill: PALETTE.surface,
+      stroke: isBusy ? PALETTE.ink : count ? "#7b7870" : PALETTE.line,
+      "stroke-width": isBusy ? 1.8 : 1.25,
+    }));
+    appendCommunityBadge(inner, b.key, -44, 0, 26);
+    inner.append(svgEl("text", { x: -24, y: -2, "text-anchor": "start", "font-size": "12", "font-weight": "700", fill: PALETTE.ink }, b.title));
+    inner.append(svgEl("text", {
+      x: -24,
+      y: 14,
+      "text-anchor": "start",
+      "font-size": "10",
+      "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+      fill: PALETTE.subtle,
+    }, isBusy ? "querying…" : count ? `${count} offers` : "standby"));
+    outer.append(inner);
+    wireDrag(b.key, outer);
+    nodeEls.set(b.key, { outer, inner });
+    svg.append(outer);
+  }
+
+  function applyTransforms() {
+    for (const b of BODY_LIST) {
+      const pair = nodeEls.get(b.key);
+      if (!pair) continue;
+      pair.outer.setAttribute("transform", `translate(${b.x.toFixed(1)}, ${b.y.toFixed(1)})`);
+      pair.inner.setAttribute("transform", `rotate(${b.rot.toFixed(2)}) scale(${b.sx.toFixed(3)}, ${b.sy.toFixed(3)})`);
+      lastRenderedPos.set(b.key, { x: b.x, y: b.y });
+    }
+    for (const b of boardMeta) {
+      const path = spokeEls.get(b.key);
+      if (path) path.setAttribute("d", elasticSpokePath(bodies[b.key], bodies.hub));
+    }
+  }
+
+  applyTransforms();
+  prevMode = "idle";
   container.replaceChildren(svg);
+
+  if (prefersReducedMotion()) return;
+
+  // 60fps Soft-Body Spring + Zero-Overlap Elastic Collision Simulation
+  let t = performance.now() * 0.001;
+  function tick(nowMs) {
+    if (!svg.isConnected) {
+      activeRafId = null;
+      return;
+    }
+    const now = nowMs * 0.001;
+    const dt = Math.min(0.032, Math.max(0.008, now - t));
+    t = now;
+    const step = dt * 60;
+
+    // 1. Update forces & velocities
+    for (const b of BODY_LIST) {
+      if (draggedKey === b.key) {
+        const prevX = b.x;
+        const prevY = b.y;
+        b.x += (dragTarget.x - b.x) * 0.42;
+        b.y += (dragTarget.y - b.y) * 0.42;
+        b.vx = (b.x - prevX) * 0.82;
+        b.vy = (b.y - prevY) * 0.82;
+        // Subtle directional stretch + tilt while dragging fast
+        const speed = Math.hypot(b.vx, b.vy);
+        const targetRot = Math.max(-6, Math.min(6, b.vx * 0.32));
+        b.rot += (targetRot - b.rot) * 0.25;
+        if (speed > 2.5) {
+          const stretch = Math.min(0.08, speed * 0.005);
+          b.vsx += (Math.abs(b.vx) >= Math.abs(b.vy) ? stretch : -stretch) * 0.22;
+          b.vsy += (Math.abs(b.vy) > Math.abs(b.vx) ? stretch : -stretch) * 0.22;
+        }
+      } else {
+        // Gentle organic breathing drift (zero rigid snap-back; boards stay where you flick them unless pushed)
+        const driftX = Math.cos(now * 1.05 + b.phase) * 0.045;
+        const driftY = Math.sin(now * 1.35 + b.phase) * 0.055;
+        if (state.isTurnRunning && b.key !== "hub") {
+          // Subtle inward pull while querying
+          b.vx += (bodies.hub.x - b.x) * 0.0006 * step;
+          b.vy += (bodies.hub.y - b.y) * 0.0006 * step;
+        } else {
+          b.vx += driftX * step;
+          b.vy += driftY * step;
+        }
+        b.vx *= Math.pow(0.91, step);
+        b.vy *= Math.pow(0.91, step);
+        b.x += b.vx * step;
+        b.y += b.vy * step;
+        b.rot += (Math.max(-5, Math.min(5, b.vx * 0.35)) - b.rot) * 0.16;
+      }
+
+      // Wall boundaries with elastic rebound + squash
+      const minX = b.hw + 12;
+      const maxX = 640 - b.hw - 12;
+      const minY = b.hh + 44;
+      const maxY = 416 - b.hh;
+      if (b.x < minX) {
+        const impact = Math.abs(b.vx);
+        b.x = minX;
+        b.vx = Math.abs(b.vx) * 0.62;
+        if (impact > 1.2) applySquash(b, 1, 0, impact * 0.025);
+      } else if (b.x > maxX) {
+        const impact = Math.abs(b.vx);
+        b.x = maxX;
+        b.vx = -Math.abs(b.vx) * 0.62;
+        if (impact > 1.2) applySquash(b, -1, 0, impact * 0.025);
+      }
+      if (b.y < minY) {
+        const impact = Math.abs(b.vy);
+        b.y = minY;
+        b.vy = Math.abs(b.vy) * 0.62;
+        if (impact > 1.2) applySquash(b, 0, 1, impact * 0.025);
+      } else if (b.y > maxY) {
+        const impact = Math.abs(b.vy);
+        b.y = maxY;
+        b.vy = -Math.abs(b.vy) * 0.62;
+        if (impact > 1.2) applySquash(b, 0, -1, impact * 0.025);
+      }
+    }
+
+    // 2. Multi-pass zero-overlap elastic collision solver + squash/stretch impulse
+    const PAD = 10;
+    for (let iter = 0; iter < 3; iter++) {
+      for (let i = 0; i < BODY_LIST.length; i++) {
+        for (let j = i + 1; j < BODY_LIST.length; j++) {
+          const a = BODY_LIST[i];
+          const b = BODY_LIST[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const minX = a.hw + b.hw + PAD;
+          const minY = a.hh + b.hh + PAD;
+          const penX = minX - Math.abs(dx);
+          const penY = minY - Math.abs(dy);
+          if (penX > 0 && penY > 0) {
+            let nx = 0, ny = 0, pen = 0;
+            if (penX < penY) {
+              nx = dx >= 0 ? 1 : -1;
+              pen = penX;
+            } else {
+              ny = dy >= 0 ? 1 : -1;
+              pen = penY;
+            }
+
+            const aDrag = draggedKey === a.key;
+            const bDrag = draggedKey === b.key;
+            const wA = aDrag ? 0.08 : bDrag ? 0.92 : 0.5;
+            const wB = 1 - wA;
+
+            a.x -= nx * pen * wA;
+            a.y -= ny * pen * wA;
+            b.x += nx * pen * wB;
+            b.y += ny * pen * wB;
+
+            // Elastic rebound impulse + soft-body squash on first solver pass
+            if (iter === 0) {
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+              if (velAlongNormal < 0 || aDrag || bDrag) {
+                const push = Math.max(2.2, -velAlongNormal * 0.85 + pen * 0.22);
+                if (!aDrag) { a.vx -= nx * push * wA; a.vy -= ny * push * wA; }
+                if (!bDrag) { b.vx += nx * push * wB; b.vy += ny * push * wB; }
+                const sq = Math.min(0.22, push * 0.022 + pen * 0.008);
+                applySquash(a, nx, ny, aDrag ? sq * 0.45 : sq);
+                applySquash(b, nx, ny, bDrag ? sq * 0.45 : sq);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Spring-damper recovery for squash & stretch deformation
+    for (const b of BODY_LIST) {
+      const targetScale = draggedKey === b.key ? 1.03 : 1.0;
+      b.vsx += (targetScale - b.sx) * 0.24 * step;
+      b.vsy += (targetScale - b.sy) * 0.24 * step;
+      b.vsx *= Math.pow(0.76, step);
+      b.vsy *= Math.pow(0.76, step);
+      b.sx = Math.max(0.84, Math.min(1.18, b.sx + b.vsx * step));
+      b.sy = Math.max(0.84, Math.min(1.18, b.sy + b.vsy * step));
+    }
+
+    applyTransforms();
+    activeRafId = requestAnimationFrame(tick);
+  }
+
+  activeRafId = requestAnimationFrame(tick);
 }

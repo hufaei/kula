@@ -113,12 +113,42 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
 
   // Slide-over Assistant drawer + key security guard
   const drawer = document.querySelector("#assistant-drawer");
+  const drawerResize = document.querySelector("#drawer-resize");
   const backdrop = document.querySelector("#drawer-backdrop");
   const drawerToggle = document.querySelector("#assistant-toggle");
   const drawerClose = document.querySelector("#assistant-close");
   const statusDot = document.querySelector("#assistant-dot");
   const clearOnExitToggle = document.querySelector("#clear-on-exit-toggle");
   const forgetKeyBtn = document.querySelector("#forget-key-btn");
+
+  // Fluid draggable resize handle on the slide-over drawer (persisted in session)
+  if (drawer && drawerResize) {
+    try {
+      const savedW = Number(sessionStorage.getItem("kula:drawerWidth"));
+      if (Number.isFinite(savedW) && savedW >= 340 && savedW <= 740) {
+        drawer.style.setProperty("--drawer-w", `${savedW}px`);
+      }
+    } catch {}
+    drawerResize.addEventListener("pointerdown", evt => {
+      evt.preventDefault();
+      drawerResize.classList.add("is-resizing");
+      drawerResize.setPointerCapture?.(evt.pointerId);
+      const onMove = e => {
+        const maxW = Math.min(740, Math.round(window.innerWidth * 0.94));
+        const nextW = Math.max(340, Math.min(maxW, Math.round(window.innerWidth - e.clientX)));
+        drawer.style.setProperty("--drawer-w", `${nextW}px`);
+      };
+      const onUp = () => {
+        drawerResize.classList.remove("is-resizing");
+        const w = Math.round(drawer.getBoundingClientRect().width);
+        try { sessionStorage.setItem("kula:drawerWidth", String(w)); } catch {}
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+  }
 
   if (datalist) {
     datalist.replaceChildren();
@@ -415,9 +445,9 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
         a.href = boardUrlFor(key);
         a.target = "_blank";
         a.rel = "noopener";
-        const dot = el("span", "kula-board-link-dot");
-        dot.style.background = meta.color;
-        a.append(dot, document.createTextNode(`${meta.shortName} ↗`));
+        const badge = el("span", `kula-comm-badge kula-comm-badge--${key}`);
+        badge.setAttribute("aria-hidden", "true");
+        a.append(badge, document.createTextNode(`${meta.shortName} ↗`));
         links.append(a);
       }
 

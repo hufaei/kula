@@ -21,7 +21,7 @@
 }
 
 #agent-app.ns-composed-app [data-ns-slot="chat"] {
-  height: 360px;
+  height: clamp(280px, 42vh, 460px);
   overflow: hidden;
 }
 #agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat {
@@ -78,10 +78,10 @@
   display: none;
 }
 
-/* CC-Switch compact 2x2 icon-pill provider grid */
+/* CC-Switch responsive icon-pill provider grid */
 #agent-app .ns-key-providers {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 6px;
   margin: 0;
 }
