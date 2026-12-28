@@ -190,27 +190,29 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
   const totalOffers = state.allCommunityListings().length;
   const cycle = resolveDisplayCycle(state);
 
-  // 1. Bret Victor Browser-Local Privacy Membrane
+  // 1. Bret Victor Browser-Local Privacy Membrane (only draw outer circle when a ring/candidate exists; in idle keep it ultra-clean)
   const privR = R + 42;
-  svg.append(svgEl("circle", {
-    cx: CX,
-    cy: CY,
-    r: privR,
-    fill: "none",
-    stroke: PALETTE.line,
-    "stroke-width": 1,
-    "stroke-dasharray": "3 4",
-  }));
+  if (cycle) {
+    svg.append(svgEl("circle", {
+      cx: CX,
+      cy: CY,
+      r: privR,
+      fill: "none",
+      stroke: PALETTE.line,
+      "stroke-width": 1,
+      "stroke-dasharray": "3 4",
+    }));
+  }
   svg.append(svgEl("text", {
     x: CX,
-    y: CY - privR - 12,
+    y: cycle ? CY - privR - 12 : 34,
     "text-anchor": "middle",
     "font-size": "10.5",
     "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
     fill: PALETTE.subtle,
   }, totalOffers
-    ? `BROWSER-LOCAL SLY_DATA · ${totalOffers} LISTINGS STAY ON DEVICE · 0 SENT TO LLM`
-    : "BROWSER-LOCAL SANDBOX · 0 LISTINGS SENT TO LLM"));
+    ? `LOCAL ONLY · ${totalOffers} OFFERS · 0 TO LLM`
+    : "LOCAL SANDBOX · 0 TO LLM"));
 
   // 2. 60 Radial Compass Listing Ticks (always render 1 tick per loaded listing with data-listing-dot)
   const ticksLayer = svgEl("g");
@@ -251,15 +253,17 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
   }
   svg.append(ticksLayer);
 
-  // 3. Base Resting Ring Track
-  svg.append(svgEl("circle", {
-    cx: CX,
-    cy: CY,
-    r: R,
-    fill: "none",
-    stroke: PALETTE.line,
-    "stroke-width": 1.2,
-  }));
+  // 3. Base Resting Ring Track (ONLY shown once a cyclic ring or candidate ring is discovered!)
+  if (cycle) {
+    svg.append(svgEl("circle", {
+      cx: CX,
+      cy: CY,
+      r: R,
+      fill: "none",
+      stroke: PALETTE.line,
+      "stroke-width": 1.2,
+    }));
+  }
 
   if (cycle) {
     const n = cycle.nodes.length;
@@ -518,19 +522,31 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       svg.append(spurG);
     }
   } else {
-    // Resting Standby Ring (Idle / None / Failed prescreen with no candidate cycle)
+    // Unlinked Standby Layout: You at center, 4 independent boards scattered at the 4 corners (NO pre-drawn ring!)
     const restPositions = [
-      { key: "hub", title: "You", sub: "Kula Hub", deg: -90, solid: true },
-      { key: "riverside", title: "Riverside", sub: "15 offers", deg: -18 },
-      { key: "tool_library", title: "Tool Library", sub: "15 offers", deg: 54 },
-      { key: "fixit", title: "Fixit Cafe", sub: "15 offers", deg: 126 },
-      { key: "maple", title: "Maple Hall", sub: "15 offers", deg: 198 },
+      { key: "hub", title: "You", sub: "Browser", x: CX, y: CY, solid: true },
+      { key: "maple", title: "Maple Hall", x: 148, y: 122, accent: "#9a4a06" },
+      { key: "riverside", title: "Riverside", x: 492, y: 122, accent: "#0369a1" },
+      { key: "fixit", title: "Fixit Cafe", x: 148, y: 334, accent: "#1b3b2b" },
+      { key: "tool_library", title: "Tool Library", x: 492, y: 334, accent: "#3730a3" },
     ];
-    const posByKey = new Map();
+    const posByKey = new Map(restPositions.map(p => [p.key, p]));
+
+    // Faint radial query spokes from You to each independent board (not connected in a ring yet)
+    const spokes = svgEl("g");
     for (const p of restPositions) {
-      const rad = (p.deg * Math.PI) / 180;
-      posByKey.set(p.key, { ...p, x: CX + Math.cos(rad) * R, y: CY + Math.sin(rad) * R });
+      if (p.solid) continue;
+      spokes.append(svgEl("line", {
+        x1: CX,
+        y1: CY,
+        x2: p.x,
+        y2: p.y,
+        stroke: PALETTE.line,
+        "stroke-width": 1,
+        "stroke-dasharray": "3 5",
+      }));
     }
+    svg.append(spokes);
 
     // If failedGapAttempts exist (Journey 2), show the failed red dashed edge(s)
     if (state.failedGapAttempts.size > 0) {
@@ -557,65 +573,91 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       svg.append(failLayer);
     }
 
-    // Center quiet readout
+    // Quiet status caption below You
     svg.append(svgEl("text", {
       x: CX,
-      y: CY - 4,
+      y: 422,
       "text-anchor": "middle",
-      "font-size": "13.5",
-      "font-family": "Georgia, 'Times New Roman', serif",
-      fill: state.stage === "failed_prescreen" ? PALETTE.red : PALETTE.ink,
+      "font-size": "11.5",
+      fill: state.stage === "failed_prescreen" ? PALETTE.red : PALETTE.muted,
     }, state.stage === "failed_prescreen"
-      ? "Pre-screen did not pass"
-      : totalOffers ? "No exact ring found" : "Four independent boards"));
-    svg.append(svgEl("text", {
-      x: CX,
-      y: CY + 14,
-      "text-anchor": "middle",
-      "font-size": "11",
-      fill: PALETTE.muted,
-    }, state.stage === "failed_prescreen"
-      ? "Exclude member to reroute"
-      : totalOffers ? `${totalOffers} listings cached locally` : "Ready to query privately"));
+      ? "Pre-screen failed — exclude member to reroute"
+      : totalOffers
+        ? "No swap ring for this pair"
+        : "4 separate boards · ring forms dynamically after search"));
 
-    for (const p of posByKey.values()) {
+    for (const p of restPositions) {
       const isBusy = p.key !== "hub" && state.activeCommunities.has(p.key);
       const count = p.key === "hub" ? 0 : (state.offersByCommunity.get(p.key)?.length || 0);
       const g = svgEl("g", { "data-community-node": p.key });
       if (isBusy) {
         g.append(svgEl("circle", {
           class: "kula-node-pulse",
-          cx: p.x.toFixed(1),
-          cy: p.y.toFixed(1),
-          r: 38,
+          cx: p.x,
+          cy: p.y,
+          r: 40,
           fill: "#f1efe9",
           stroke: PALETTE.ink,
           "stroke-width": 1.4,
         }));
       }
-      g.append(svgEl("circle", {
-        cx: p.x.toFixed(1),
-        cy: p.y.toFixed(1),
-        r: p.solid ? 30 : 32,
-        fill: p.solid ? PALETTE.ink : PALETTE.surface,
-        stroke: p.solid || isBusy ? PALETTE.ink : count ? "#7b7870" : "#d4d0c5",
-        "stroke-width": p.solid || isBusy ? 1.8 : 1.25,
-      }));
-      g.append(svgEl("text", {
-        x: p.x.toFixed(1),
-        y: (p.y - 2).toFixed(1),
-        "text-anchor": "middle",
-        "font-size": "11.5",
-        "font-weight": "700",
-        fill: p.solid ? "#ffffff" : PALETTE.ink,
-      }, p.title));
-      g.append(svgEl("text", {
-        x: p.x.toFixed(1),
-        y: (p.y + 13).toFixed(1),
-        "text-anchor": "middle",
-        "font-size": "10",
-        fill: p.solid ? "#b9b5ac" : PALETTE.muted,
-      }, p.solid ? "Kula Hub" : count ? `${count} offers` : "Standby"));
+      if (p.solid) {
+        g.append(svgEl("circle", {
+          cx: p.x,
+          cy: p.y,
+          r: 32,
+          fill: PALETTE.ink,
+        }));
+        g.append(svgEl("text", {
+          x: p.x,
+          y: p.y - 2,
+          "text-anchor": "middle",
+          "font-size": "12.5",
+          "font-weight": "700",
+          fill: "#ffffff",
+        }, p.title));
+        g.append(svgEl("text", {
+          x: p.x,
+          y: p.y + 13,
+          "text-anchor": "middle",
+          "font-size": "10",
+          fill: "#b9b5ac",
+        }, p.sub));
+      } else {
+        // Distinct unlinked board pill-node (clearly NOT a pre-formed ring!)
+        g.append(svgEl("rect", {
+          x: p.x - 62,
+          y: p.y - 26,
+          width: 124,
+          height: 52,
+          rx: 10,
+          fill: PALETTE.surface,
+          stroke: isBusy ? PALETTE.ink : count ? "#7b7870" : PALETTE.line,
+          "stroke-width": isBusy ? 1.8 : 1.25,
+        }));
+        g.append(svgEl("circle", {
+          cx: p.x - 45,
+          cy: p.y - 6,
+          r: 3.5,
+          fill: p.accent,
+        }));
+        g.append(svgEl("text", {
+          x: p.x - 36,
+          y: p.y - 2,
+          "text-anchor": "start",
+          "font-size": "12",
+          "font-weight": "700",
+          fill: PALETTE.ink,
+        }, p.title));
+        g.append(svgEl("text", {
+          x: p.x - 36,
+          y: p.y + 14,
+          "text-anchor": "start",
+          "font-size": "10",
+          "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+          fill: PALETTE.subtle,
+        }, isBusy ? "querying..." : count ? `${count} offers` : "standby"));
+      }
       svg.append(g);
     }
   }

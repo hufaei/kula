@@ -860,22 +860,32 @@ body.kula-hub ::selection {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 20px;
+  padding: 13px 18px;
   border-bottom: 1px solid var(--hairline);
   flex: none;
 }
 
+.kula-drawer-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
 .kula-drawer-head h2 {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
 
 .kula-drawer-status {
-  margin: 2px 0 0;
-  font-size: 0.78rem;
-  color: var(--ink-secondary);
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kula-drawer-body {

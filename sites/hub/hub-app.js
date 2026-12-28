@@ -77,6 +77,8 @@ export function initHubApp({ getEngine } = {}) {
   const mapSlot = document.querySelector("#map-slot");
   const mapCounter = document.querySelector("#map-counter");
   const mapHeading = document.querySelector("#map-heading");
+  const mapLegend = document.querySelector("#map-legend");
+  const mapHint = document.querySelector("#map-hint");
   const nodeInspector = document.querySelector("#node-inspector");
   const gapListSlot = document.querySelector("#gap-list-slot");
   const feedList = document.querySelector("#trace-feed");
@@ -337,31 +339,27 @@ export function initHubApp({ getEngine } = {}) {
 
     if (state.stage === "idle") {
       const head = el("div", "kula-rail-head");
-      head.append(el("h2", "kula-serif-title", "Ready to query four boards"));
-      const sub = el("p", "kula-rail-sub", "Your browser fetches open listings directly from four independent static boards. Listings stay local in sly_data.");
+      head.append(el("h2", "kula-serif-title", "4 community boards"));
       const list = el("ul", "kula-board-list");
       for (const key of COMMUNITY_KEYS) {
         const meta = COMMUNITY_META[key];
         const li = el("li", "kula-board-row");
-        const left = el("div");
-        left.append(
+        li.append(
           el("span", "kula-board-name", meta.name),
-          el("span", "kula-board-host kula-mono", displayHost(meta.origin))
+          el("span", "kula-mono kula-muted", state.activeCommunities.has(key) ? "Querying…" : "Ready")
         );
-        const status = state.activeCommunities.has(key) ? "Querying..." : "Standby";
-        li.append(left, el("span", "kula-mono kula-muted", status));
         list.append(li);
       }
-      railPhaseSlot.append(head, sub, list);
+      railPhaseSlot.append(head, list);
       return;
     }
 
     if (state.stage === "none" && !state.failedGapAttempts.size && !(state.lastRingResult?.failedGaps?.length)) {
       const head = el("div", "kula-rail-head");
-      head.append(el("h2", "kula-serif-title", "No swap rings found"));
+      head.append(el("h2", "kula-serif-title", "No swap ring"));
       const sub = el("p", "kula-rail-sub", state.excludedIds.size
-        ? "Clear excluded members below or switch to another item pair."
-        : "Try another item pair or quick example in the bar above.");
+        ? "Clear exclusions or pick another pair."
+        : "Try another item pair above.");
       railPhaseSlot.append(head, sub);
     }
   }
@@ -377,15 +375,13 @@ export function initHubApp({ getEngine } = {}) {
     const card = el("section", "kula-result-rail");
     card.dataset.testid = "result-card";
 
-    const wantLabel = labelForTag(state.youConfig.want.category, state.youConfig.want.tag);
     const head = el("div", "kula-rail-head");
     head.append(
-      el("h2", "kula-serif-title", `${wantLabel} in ${ring.nodes.length} swaps`),
+      el("h2", "kula-serif-title", `${ring.nodes.length}-swap ring`),
       ring.isRepaired
-        ? el("span", "kula-pill kula-pill--amber", "Pre-screened · Not confirmed")
+        ? el("span", "kula-pill kula-pill--amber", "Pre-screened")
         : el("span", "kula-pill kula-pill--navy", "Exact match")
     );
-    const sub = el("p", "kula-rail-sub", `Spans ${ring.communityKeys.length} independent boards. Nothing is final until each member confirms on their own board.`);
 
     const routeList = el("ol", "kula-route");
     const n = ring.nodes.length;
@@ -408,7 +404,7 @@ export function initHubApp({ getEngine } = {}) {
       routeList.append(li);
     }
 
-    card.append(head, sub, routeList);
+    card.append(head, routeList);
     resultSlot.replaceChildren(card);
   }
 
@@ -426,22 +422,16 @@ export function initHubApp({ getEngine } = {}) {
     if (!gaps.length && !failed.length) return;
 
     const head = el("div", "kula-rail-head");
-    if (failed.length) {
-      head.append(el("h2", "kula-serif-title kula-serif-title--red", "Pre-screen did not pass"));
-    } else {
-      const total = state.allCommunityListings().length;
-      head.append(
-        el("h2", "kula-serif-title kula-serif-title--red", `0 exact rings · ${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"} found`)
-      );
-      gapListSlot.append(head);
-      gapListSlot.append(
-        el("p", "kula-rail-sub", `Matched locally across ${total} listings. Only the affected boards below need a short flexibility check—no full listings leave your browser.`)
-      );
-    }
-    if (failed.length) {
-      gapListSlot.append(head);
-      gapListSlot.append(el("p", "kula-rail-sub", "Exclude the member below to reroute through remaining boards."));
-    }
+    head.append(
+      el(
+        "h2",
+        "kula-serif-title kula-serif-title--red",
+        failed.length
+          ? "Pre-screen failed"
+          : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"} to check`
+      )
+    );
+    gapListSlot.append(head);
 
     const ul = el("ul", "kula-gap-list");
     const seen = new Set();
@@ -455,7 +445,7 @@ export function initHubApp({ getEngine } = {}) {
       const top = el("div", "kula-gap-item-head");
       top.append(
         el("strong", "", `${fromName} → ${toName}`),
-        el("span", "kula-pill kula-pill--red", "Did not pass")
+        el("span", "kula-pill kula-pill--red", "Failed")
       );
       li.append(top, el("p", "kula-muted", item.reason));
       ul.append(li);
@@ -468,7 +458,7 @@ export function initHubApp({ getEngine } = {}) {
         const boardName = COMMUNITY_META[g.fromCommunity]?.name || g.fromCommunity;
         const li = el("li", "kula-gap-item");
         const top = el("div", "kula-gap-item-head");
-        const kindLabel = g.kind === "policy_gap" ? "Meetup rule" : "Flexibility check";
+        const kindLabel = g.kind === "policy_gap" ? "Meetup" : "Flexibility";
         top.append(
           el("strong", "", `${fromName} → ${toName}`),
           el("span", "kula-pill kula-pill--red", kindLabel)
@@ -476,7 +466,7 @@ export function initHubApp({ getEngine } = {}) {
         li.append(
           top,
           el("p", "kula-muted", g.reason),
-          el("span", "kula-gap-target kula-mono", `Target: ${boardName} only`)
+          el("span", "kula-gap-target kula-mono", boardName)
         );
         ul.append(li);
       }
@@ -535,16 +525,16 @@ export function initHubApp({ getEngine } = {}) {
     primaryCta.disabled = state.isTurnRunning || state.stage === "proposed";
 
     if (state.isTurnRunning) {
-      primaryCta.textContent = "Checking boards...";
+      primaryCta.textContent = "Checking boards…";
     } else if (state.stage === "idle") {
       primaryCta.textContent = state.excludedIds.size
         ? `Find swap rings (${state.excludedIds.size} excluded) →`
         : "Find swap rings →";
     } else if (state.stage === "gaps") {
       const n = state.lastRingResult?.gaps?.length || 0;
-      primaryCta.textContent = `Ask ${n} affected ${n === 1 ? "board" : "boards"} to check →`;
+      primaryCta.textContent = `Ask ${n} ${n === 1 ? "board" : "boards"} →`;
     } else if (state.stage === "ring") {
-      primaryCta.textContent = "Create shareable proposal →";
+      primaryCta.textContent = "Create proposal →";
     } else if (state.stage === "failed_prescreen") {
       const firstFail = [...state.failedGapAttempts.values()][0]?.gap || state.lastRingResult?.failedGaps?.[0];
       const name = firstFail?.fromId ? state.memberNameForId(firstFail.fromId) : "";
@@ -552,7 +542,7 @@ export function initHubApp({ getEngine } = {}) {
     } else if (state.stage === "none") {
       primaryCta.textContent = state.excludedIds.size ? "Clear exclusions" : "Find swap rings →";
     } else {
-      primaryCta.textContent = "View pickup pass";
+      primaryCta.textContent = "View pass";
     }
 
     if (state.lastNotice) {
@@ -582,23 +572,34 @@ export function initHubApp({ getEngine } = {}) {
     renderNodeInspector(state);
 
     const totalOffers = state.allCommunityListings().length;
-    const loadedBoards = state.offersByCommunity.size;
     const ringCount = state.lastRingResult?.rings?.length || (state.activeProposal ? 1 : 0);
     const gapCount = state.lastRingResult?.gaps?.length || 0;
-    mapHeading.textContent = "Kula Ring Topology";
+    const hasCycle = Boolean(state.activeProposal || state.lastRingResult?.activeRing || state.lastRingResult?.candidateRing);
+
+    if (mapLegend) mapLegend.hidden = !hasCycle;
+    if (mapHint) {
+      mapHint.textContent = hasCycle
+        ? "Click a member to inspect or exclude"
+        : "Listings stay in your browser";
+    }
+
     if (!totalOffers) {
-      mapCounter.textContent = "0 listings · standby";
+      mapHeading.textContent = "Swap network";
+      mapCounter.textContent = "4 boards · local";
       mapCounter.className = "kula-metric kula-num";
     } else if (state.stage === "complete") {
-      mapCounter.textContent = `${totalOffers} listings · 4/4 confirmed`;
+      mapHeading.textContent = "Confirmed ring";
+      mapCounter.textContent = `${totalOffers} offers · 4/4`;
       mapCounter.className = "kula-metric kula-metric--green kula-num";
     } else if (ringCount > 0) {
-      mapCounter.textContent = `${totalOffers} listings · 1 ring (${(state.lastRingResult?.activeRing?.nodes?.length || state.activeProposal?.members?.length || 4)} hops)`;
+      mapHeading.textContent = "Swap ring";
+      mapCounter.textContent = `${totalOffers} offers · 1 ring`;
       mapCounter.className = state.lastRingResult?.activeRing?.isRepaired || state.stage === "proposed"
         ? "kula-metric kula-metric--amber kula-num"
         : "kula-metric kula-metric--green kula-num";
     } else {
-      mapCounter.textContent = `${totalOffers} listings · ${loadedBoards}/4 boards · ${gapCount} ${gapCount === 1 ? "gap" : "gaps"}`;
+      mapHeading.textContent = gapCount ? "Candidate ring" : "Swap network";
+      mapCounter.textContent = `${totalOffers} offers · ${gapCount} ${gapCount === 1 ? "gap" : "gaps"}`;
       mapCounter.className = "kula-metric kula-metric--red kula-num";
     }
 

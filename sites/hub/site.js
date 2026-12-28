@@ -76,14 +76,12 @@ export class AssistantMount {
 
       const needsKey = AssistantMount.needsKey(booted.engine);
       if (status) {
-        status.textContent = needsKey
-          ? "Assistant needs your AI provider key. Add it in AI model settings below."
-          : "Assistant connected to this page.";
+        status.textContent = needsKey ? "API key needed" : "Ready";
       }
       if (!needsKey) AssistantMount.greet();
       return booted.engine;
     } catch (error) {
-      if (status) status.textContent = "The assistant could not load. You can still inspect the swap controls.";
+      if (status) status.textContent = "Offline";
       console.error("Assistant startup failed", error);
       return null;
     }

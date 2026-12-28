@@ -49,7 +49,7 @@ export function renderProposalPanel(container, state) {
   const heading = el(
     "h2",
     isComplete ? "kula-serif-title kula-serif-title--green" : "kula-serif-title",
-    isComplete ? "All members confirmed" : "Swap proposal ready"
+    isComplete ? "Swap confirmed" : "Proposal ready"
   );
   const progressPill = el(
     "span",
@@ -59,7 +59,7 @@ export function renderProposalPanel(container, state) {
   progressPill.dataset.testid = "proposal-progress";
   head.append(heading, progressPill);
 
-  const sub = el("p", "kula-rail-sub", `${proposal.meetingPlace} · ${proposal.meetingTime} · Code ${proposal.termsHash}`);
+  const sub = el("p", "kula-rail-sub", `${proposal.meetingPlace} · ${proposal.meetingTime}`);
 
   const track = el("div", "kula-progress-track");
   const fill = el("div", "kula-progress-fill");
@@ -72,11 +72,11 @@ export function renderProposalPanel(container, state) {
     const ticket = el("div", "kula-ticket");
     ticket.dataset.testid = "pickup-ticket";
     const top = el("div", "kula-ticket-top");
-    top.append(el("span", "", "Kula Handoff Pass"), el("span", "", `Code ${proposal.termsHash}`));
+    top.append(el("span", "", "Kula Handoff Pass"), el("span", "", proposal.termsHash));
     ticket.append(
       top,
       el("p", "kula-ticket-phrase", proposal.pickupPhrase),
-      el("p", "kula-ticket-note", `Meet at ${proposal.meetingPlace} (${proposal.meetingTime}). Share this 3-word phrase in person to verify everyone is in the same ring.`)
+      el("p", "kula-ticket-note", `${proposal.meetingPlace} · ${proposal.meetingTime}`)
     );
     panel.append(ticket);
   }
@@ -165,9 +165,9 @@ export function renderProposalPanel(container, state) {
 
   const dismissBar = el("div", "kula-rail-dismiss");
   dismissBar.append(
-    el("span", "", isComplete ? "Everyone confirmed on their own board." : "Share each link via that member's community board.")
+    el("span", "", isComplete ? "4 boards verified" : "Confirm on each board")
   );
-  const dismissBtn = el("button", "kula-btn kula-btn--quiet", isComplete ? "Start a new search" : "Dismiss");
+  const dismissBtn = el("button", "kula-btn kula-btn--quiet", isComplete ? "New search" : "Dismiss");
   dismissBtn.type = "button";
   dismissBtn.addEventListener("click", () => {
     state._clearActiveProposalOnly();
