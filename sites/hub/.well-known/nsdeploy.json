@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "kula_hub",
+      "front_man": "ring_broker",
+      "aliases": [
+        "kula_hub",
+        "ring_broker"
+      ],
+      "url": "kula_hub"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maple Hall Move-Out Board</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body class="kula-page">
+  <div class="kula-shell">
+    <header class="kula-header">
+      <div class="kula-brand">
+        <div class="kula-emblem" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M12 7l5-2-2 5 5 2-6 3"/><path d="M12 7L7 5l2 5-5 2 6 3"/></svg>
+        </div>
+        <div>
+          <h1 class="kula-title">Maple Hall Move-Out Board</h1>
+          <p class="kula-subtitle">North Campus Move-Out Board</p>
+        </div>
+      </div>
+      <span id="board-domain" class="kula-domain">kula-maple-hall.pages.dev</span>
+    </header>
+
+    <main>
+      <div class="kula-section-head">
+        <h2>Open listings</h2>
+        <span id="board-count" class="kula-count">Loading...</span>
+      </div>
+      <ul id="board-list" class="kula-list"></ul>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Maple Hall Move-Out Board</h2>
+        <p class="kula-note">List open swap offers and pre-screen whether a swap fits a member's published flexibility. Pre-screens never replace member confirmation.</p>
+        <p class="assistant-note kula-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" class="kula-note" role="status">Connecting the assistant... If this message stays, the assistant could not load. You can still browse listings above.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="board.js"></script>
+</body>
+</html>

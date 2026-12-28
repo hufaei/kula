@@ -1,0 +1,278 @@
+// Deterministic, domain-agnostic multi-party swap ring finder.
+import { HANDOFF_MODES, HUB_USER_ID } from "./catalog.js";
+
+export function makeYouListing(hubInput) {
+  const publicSpotOnly = Boolean(hubInput?.rules?.publicSpotOnly);
+  return {
+    id: HUB_USER_ID,
+    community: "hub",
+    communityOrigin: "",
+    member: "You",
+    offer: {
+      category: hubInput?.offer?.category || "",
+      tag: hubInput?.offer?.tag || "",
+      text: hubInput?.offer?.text || "",
+    },
+    want: {
+      category: hubInput?.want?.category || "",
+      tag: hubInput?.want?.tag || "",
+      text: hubInput?.want?.text || "",
+    },
+    concessions: [],
+    handoff: publicSpotOnly ? HANDOFF_MODES.PUBLIC_SPOT : HANDOFF_MODES.DOORSTEP,
+    rules: { publicSpotOnly },
+    contact_channel: "Organizer (You)",
+    expiresAt: "2099-12-31",
+  };
+}
+
+export function validatePrescreenRecord(record, listingsById, validYouId = HUB_USER_ID) {
+  if (!record || typeof record !== "object") {
+    return { ok: false, reason: "Pre-screen record must be an object." };
+  }
+  const { offer_id, want_id, clause_id, verdict, terms } = record;
+  if (typeof offer_id !== "string" || !listingsById.has(offer_id)) {
+    return { ok: false, reason: `Unknown offer_id: ${offer_id}` };
+  }
+  if (typeof want_id !== "string" || (want_id !== validYouId && !listingsById.has(want_id))) {
+    return { ok: false, reason: `Unknown want_id: ${want_id}` };
+  }
+  if (verdict !== "pass" && verdict !== "fail") {
+    return { ok: false, reason: `Invalid verdict: ${verdict}` };
+  }
+  const cleanTerms = typeof terms === "string" ? terms.trim() : "";
+  if (!cleanTerms || cleanTerms.length > 200) {
+    return { ok: false, reason: "Terms summary must be 1-200 characters." };
+  }
+  const offer = listingsById.get(offer_id);
+  const concessions = Array.isArray(offer?.concessions) ? offer.concessions : [];
+  if (verdict === "pass") {
+    if (typeof clause_id !== "string" || !concessions.some(c => c.id === clause_id)) {
+      return { ok: false, reason: `clause_id ${clause_id} does not belong to ${offer_id}` };
+    }
+  } else if (clause_id !== null && clause_id !== undefined && clause_id !== "") {
+    if (typeof clause_id !== "string" || !concessions.some(c => c.id === clause_id)) {
+      return { ok: false, reason: `clause_id ${clause_id} does not belong to ${offer_id}` };
+    }
+  }
+  return { ok: true };
+}
+
+function isExpired(listing, today) {
+  if (!listing?.expiresAt) return false;
+  return String(listing.expiresAt) < String(today);
+}
+
+function clampText(text, max) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return clean.slice(0, Math.max(0, max - 3)).trimEnd() + "...";
+}
+
+function buildPrescreenPrompt(from, to, kind) {
+  if (kind === "policy_gap") {
+    const base = `Can ${from.id} meet at a public spot for want ${to.id}? Check concessions and call submit_prescreen.`;
+    return clampText(base, 140);
+  }
+  const wantHint = clampText(to.want?.text || to.want?.tag || "", 34);
+  const base = `Can ${from.id} cover ${to.id} (${wantHint})? Check concessions and call submit_prescreen.`;
+  return clampText(base, 140);
+}
+
+function classifyEdge(from, to, prescreenMap) {
+  if (!from.offer?.category || !to.want?.category) return null;
+  if (from.offer.category !== to.want.category) return null;
+
+  let kind = "exact";
+  let reason = "Exact match";
+  if (from.offer.tag !== to.want.tag) {
+    kind = "semantic_gap";
+    reason = `${from.member} offers ${from.offer.tag.replace(/_/g, " ")}; ${to.member} wants ${to.want.tag.replace(/_/g, " ")}`;
+  } else {
+    const policyConflict =
+      (Boolean(to.rules?.publicSpotOnly) && from.handoff === HANDOFF_MODES.DOORSTEP) ||
+      (Boolean(from.rules?.publicSpotOnly) && to.handoff === HANDOFF_MODES.DOORSTEP);
+    if (policyConflict) {
+      kind = "policy_gap";
+      reason = `${from.member} defaults to doorstep pickup; your rule is public places only`;
+    }
+  }
+
+  // Only community offers with published concessions can be pre-screened.
+  if (kind !== "exact" && (from.community === "hub" || !from.concessions?.length)) {
+    return null;
+  }
+
+  const key = `${from.id}->${to.id}`;
+  const ps = prescreenMap.get(key) || null;
+  let status = kind === "exact" ? "exact" : "open_gap";
+  if (kind !== "exact" && ps) {
+    status = ps.verdict === "pass" ? "prescreened_pass" : "prescreened_fail";
+    if (ps.verdict === "fail") {
+      reason = `Pre-screen did not pass: ${ps.terms}`;
+    } else {
+      reason = `Pre-screen passed: ${ps.terms}`;
+    }
+  }
+
+  const edge = {
+    fromId: from.id,
+    toId: to.id,
+    fromCommunity: from.community,
+    toCommunity: to.community,
+    kind,
+    status,
+    reason,
+    prescreen: ps,
+  };
+  if (kind !== "exact") {
+    edge.prescreenPrompt = buildPrescreenPrompt(from, to, kind);
+  }
+  return edge;
+}
+
+function cycleSortKey(cycle) {
+  return cycle.nodes.map(n => n.id).join(",");
+}
+
+function compareActiveCycles(a, b) {
+  if (a.nodes.length !== b.nodes.length) return a.nodes.length - b.nodes.length;
+  if (a.communityKeys.length !== b.communityKeys.length) return b.communityKeys.length - a.communityKeys.length;
+  return cycleSortKey(a).localeCompare(cycleSortKey(b));
+}
+
+function compareCandidateCycles(a, b) {
+  if (a.openGaps.length !== b.openGaps.length) return a.openGaps.length - b.openGaps.length;
+  if (a.cycle.nodes.length !== b.cycle.nodes.length) return a.cycle.nodes.length - b.cycle.nodes.length;
+  if (a.cycle.communityKeys.length !== b.cycle.communityKeys.length) {
+    return b.cycle.communityKeys.length - a.cycle.communityKeys.length;
+  }
+  return cycleSortKey(a.cycle).localeCompare(cycleSortKey(b.cycle));
+}
+
+export function findRings({
+  youListing,
+  communityListings = [],
+  prescreens = [],
+  excludedIds = [],
+  maxCycleLen = 4,
+  maxGaps = 2,
+  today = new Date().toISOString().slice(0, 10),
+} = {}) {
+  const excluded = new Set(excludedIds);
+  const activeCommunity = [...communityListings]
+    .filter(l => l && l.id && l.id !== HUB_USER_ID && !excluded.has(l.id) && !isExpired(l, today))
+    .sort((a, b) => a.id.localeCompare(b.id));
+
+  const communities = new Set(activeCommunity.map(l => l.community).filter(Boolean));
+  if (!activeCommunity.length) {
+    return {
+      status: "empty",
+      rings: [],
+      activeRing: null,
+      gaps: [],
+      failedGaps: [],
+      stats: { nodeCount: 0, communityCount: 0, exactEdgeCount: 0, candidateEdgeCount: 0 },
+    };
+  }
+
+  const you = youListing?.id === HUB_USER_ID ? youListing : makeYouListing(youListing);
+  const allNodes = [you, ...activeCommunity];
+  const listingsById = new Map(activeCommunity.map(l => [l.id, l]));
+  const nodesById = new Map(allNodes.map(n => [n.id, n]));
+
+  const prescreenMap = new Map();
+  for (const rec of prescreens) {
+    if (validatePrescreenRecord(rec, listingsById, HUB_USER_ID).ok) {
+      prescreenMap.set(`${rec.offer_id}->${rec.want_id}`, rec);
+    }
+  }
+
+  const adj = new Map(allNodes.map(n => [n.id, []]));
+  let exactEdgeCount = 0;
+  let candidateEdgeCount = 0;
+  const failedGapMap = new Map();
+
+  for (const from of allNodes) {
+    for (const to of allNodes) {
+      if (from.id === to.id) continue;
+      const edge = classifyEdge(from, to, prescreenMap);
+      if (!edge) continue;
+      adj.get(from.id).push(edge);
+      if (edge.kind === "exact") exactEdgeCount++;
+      else candidateEdgeCount++;
+      if (edge.status === "prescreened_fail") {
+        failedGapMap.set(`${edge.fromId}->${edge.toId}`, edge);
+      }
+    }
+  }
+
+  const activeRings = [];
+  const candidateCycles = [];
+  const pathNodes = [you];
+  const pathEdges = [];
+  const visited = new Set([HUB_USER_ID]);
+
+  function dfs(currentId, openCount, hasFailed) {
+    for (const edge of adj.get(currentId)) {
+      const nextOpen = openCount + (edge.status === "open_gap" ? 1 : 0);
+      const nextFailed = hasFailed || edge.status === "prescreened_fail";
+      if (nextOpen > maxGaps || nextFailed) continue;
+
+      if (edge.toId === HUB_USER_ID) {
+        if (pathNodes.length >= 2) {
+          const edges = [...pathEdges, edge];
+          const nodes = [...pathNodes];
+          const communityKeys = [...new Set(nodes.map(n => n.community).filter(c => c && c !== "hub"))].sort();
+          const isRepaired = edges.some(e => e.status === "prescreened_pass");
+          const cycle = { nodes, edges, communityKeys, isRepaired };
+          if (nextOpen === 0) {
+            activeRings.push(cycle);
+          } else {
+            const openGaps = edges.filter(e => e.status === "open_gap");
+            candidateCycles.push({ cycle, openGaps });
+          }
+        }
+        continue;
+      }
+
+      if (pathNodes.length >= maxCycleLen) continue;
+      if (visited.has(edge.toId)) continue;
+
+      visited.add(edge.toId);
+      pathNodes.push(nodesById.get(edge.toId));
+      pathEdges.push(edge);
+      dfs(edge.toId, nextOpen, nextFailed);
+      pathEdges.pop();
+      pathNodes.pop();
+      visited.delete(edge.toId);
+    }
+  }
+
+  dfs(HUB_USER_ID, 0, false);
+
+  activeRings.sort(compareActiveCycles);
+  candidateCycles.sort(compareCandidateCycles);
+
+  const activeRing = activeRings[0] || null;
+  const gaps = activeRing ? [] : (candidateCycles[0]?.openGaps.slice(0, maxGaps) || []);
+  const failedGaps = [...failedGapMap.values()];
+
+  let status = "none";
+  if (activeRing) status = "ring";
+  else if (gaps.length) status = "gaps";
+
+  return {
+    status,
+    rings: activeRings,
+    activeRing,
+    gaps,
+    failedGaps,
+    stats: {
+      nodeCount: activeCommunity.length,
+      communityCount: communities.size,
+      exactEdgeCount,
+      candidateEdgeCount,
+    },
+  };
+}

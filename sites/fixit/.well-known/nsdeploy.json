@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "fixit_swap_desk",
+      "front_man": "swap_desk",
+      "aliases": [
+        "fixit_swap_desk",
+        "swap_desk"
+      ],
+      "url": "fixit_swap_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kula — Multi-Party Community Swap Ring</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body class="kula-hub" data-stage="idle">
+  <header class="kula-topbar">
+    <div class="kula-brand">
+      <div class="kula-logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/></svg>
+      </div>
+      <div>
+        <h1>Kula</h1>
+        <p class="kula-brand-sub">Find multi-party swaps across independent community boards</p>
+      </div>
+    </div>
+    <div class="kula-topbar-right">
+      <span class="kula-pill kula-mono">kula-hub.pages.dev</span>
+      <button id="reset-session-btn" type="button" class="kula-btn">Reset session</button>
+    </div>
+  </header>
+
+  <main class="kula-workspace">
+    <aside class="kula-rail" aria-label="My swap">
+      <h2>My swap</h2>
+      <p class="kula-muted">Pick what you have and what you need. Listings stay off the AI model.</p>
+
+      <div class="kula-field">
+        <span class="kula-label">Quick examples</span>
+        <div id="preset-buttons" class="kula-presets"></div>
+      </div>
+
+      <div class="kula-field">
+        <label class="kula-label" for="offer-select">I have</label>
+        <input id="offer-filter" class="kula-input" type="search" placeholder="Filter items..." aria-label="Filter items you have" style="margin-bottom:6px">
+        <select id="offer-select" class="kula-select"></select>
+      </div>
+
+      <div class="kula-field">
+        <label class="kula-label" for="want-select">I want</label>
+        <input id="want-filter" class="kula-input" type="search" placeholder="Filter items..." aria-label="Filter items you want" style="margin-bottom:6px">
+        <select id="want-select" class="kula-select"></select>
+      </div>
+
+      <label class="kula-toggle">
+        <input id="public-spot-toggle" type="checkbox" checked>
+        <span><strong>Only meet in public places</strong><br><span class="kula-muted">Flags doorstep-only listings as a policy gap</span></span>
+      </label>
+
+      <div id="exclusion-chips" class="kula-chips" aria-live="polite"></div>
+
+      <button id="primary-cta" type="button" class="kula-cta" data-testid="primary-cta">Find swap rings</button>
+    </aside>
+
+    <section class="kula-stage" aria-label="Swap network and results">
+      <div id="hub-notice" hidden role="status" aria-live="polite"></div>
+      <div id="result-slot" hidden></div>
+      <div id="proposal-slot" hidden></div>
+
+      <section class="kula-panel">
+        <div class="kula-panel-head">
+          <h2 id="map-heading">Community swap network</h2>
+          <span id="map-counter" class="kula-pill kula-num" data-testid="map-counter">0 listings loaded · 0 rings</span>
+        </div>
+        <div id="map-slot" class="kula-map-wrap"></div>
+        <div id="gap-list-slot"></div>
+        <div class="kula-legend">
+          <span class="kula-pill kula-pill--red"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/></svg>Gap · Needs pre-screen</span>
+          <span class="kula-pill kula-pill--amber"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" stroke-width="2.2"/><circle cx="7" cy="5" r="2.5" fill="#fef3c7" stroke="currentColor" stroke-width="1.5"/></svg>Pre-screened · Not yet confirmed</span>
+          <span class="kula-pill kula-pill--green"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" stroke-width="2.5"/><path d="M4.5 5l1.6 1.6L9.5 3.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Member confirmed</span>
+        </div>
+      </section>
+    </section>
+
+    <aside class="kula-right" aria-label="Agent activity and assistant">
+      <section class="kula-panel">
+        <div class="kula-panel-head">
+          <h2>Agent activity</h2>
+          <span class="kula-pill">Live trace</span>
+        </div>
+        <ul id="trace-feed" class="kula-feed" aria-live="polite"></ul>
+      </section>
+
+      <section id="assistant" class="kula-panel assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Kula Hub</h2>
+        <p class="kula-muted">You can also type freely (for example, switching items). Listings travel privately via sly_data.</p>
+        <p class="assistant-note kula-muted" style="margin-top:6px">Your messages and this page's summaries go to the LLM provider you choose below. You confirm anything irreversible before it runs.</p>
+        <p id="assistant-status" class="kula-muted" role="status" style="margin-top:6px">Connecting the assistant... If this stays, the assistant could not load.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

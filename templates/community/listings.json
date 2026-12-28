@@ -1,0 +1,19 @@
+{
+  "community": "community",
+  "name": "Community Swap Board",
+  "origin": "https://your-community-board.pages.dev",
+  "listings": [
+    {
+      "id": "community-01",
+      "member": "Alex",
+      "offer": { "category": "bike", "tag": "commuter_bike", "text": "7-speed commuter bike, ready to ride." },
+      "want": { "category": "camera", "tag": "film_camera", "text": "35mm film camera for a summer trip." },
+      "concessions": [
+        { "id": "c1", "text": "Happy to meet at a public library plaza on Saturday." }
+      ],
+      "handoff": "doorstep_pickup",
+      "contact_channel": "Community group @Alex",
+      "expiresAt": "2027-12-31"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "kula_hub"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

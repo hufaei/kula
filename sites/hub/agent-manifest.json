@@ -1,0 +1,68 @@
+{
+  "brand": "Kula Hub",
+  "networks": [
+    {
+      "name": "kula_hub",
+      "front_man": "ring_broker",
+      "hocon": "./kula_hub.network.json",
+      "description": "Finds multi-party swap rings across nearby community swap boards without sending listing data to the AI model.",
+      "tags": ["agentified-website", "kula"],
+      "sample_queries": [
+        "Check all four community boards and find a swap ring for my monitor.",
+        "Create a proposal for the current swap ring.",
+        "Can you mail items or process cash payments?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://kula-maple-hall.pages.dev",
+    "https://kula-riverside.pages.dev",
+    "https://kula-fixit-cafe.pages.dev",
+    "https://kula-tool-library.pages.dev"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the four community boards listed in allowed_peers, after the visitor agrees on each consent card, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "kula_hub",
+    "front_man": "ring_broker",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#1e3a5f" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "kula_hub",
+        "front_man": "ring_broker",
+        "aliases": ["kula_hub", "ring_broker"],
+        "url": "kula_hub"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["find_rings", "issue_proposal"]
+  }
+}

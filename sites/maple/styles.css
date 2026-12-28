@@ -1,0 +1,309 @@
+/* Kula community board & confirmation page stylesheet (Operate mode, warm paper palette) */
+:root {
+  --paper: #fffbf2;
+  --surface: #ffffff;
+  --surface-subtle: #f5efe3;
+  --border: #e5dfd3;
+  --ink: #1c1917;
+  --ink-muted: #57534e;
+  --brand: #b45309;
+  --brand-hover: #92400e;
+  --brand-soft: #fef3c7;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body.kula-page {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.55 var(--font-sans);
+  caret-color: var(--brand);
+}
+
+body.kula-page ::selection {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+.kula-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.kula-shell--narrow {
+  max-width: 600px;
+}
+
+.kula-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+
+.kula-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kula-emblem {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.kula-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.kula-subtitle {
+  margin: 2px 0 0;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+
+.kula-domain {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+}
+
+.kula-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.kula-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 12px;
+}
+
+.kula-section-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+}
+
+.kula-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.kula-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.kula-listing {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 20px;
+}
+
+.kula-listing:last-child { border-bottom: 0; }
+
+.kula-listing-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kula-member {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.kula-id {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-left: 8px;
+}
+
+.kula-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+}
+
+.kula-pill--brand { background: var(--brand-soft); color: var(--brand); }
+.kula-pill--ok { background: var(--ok-soft); color: var(--ok); }
+.kula-pill--danger { background: var(--danger-soft); color: var(--danger); }
+
+.kula-field-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+
+.kula-field-text {
+  margin: 0;
+  color: var(--ink);
+  max-width: 68ch;
+}
+
+.kula-concession {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.kula-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: 600 0.92rem/1 var(--font-sans);
+  padding: 11px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+
+.kula-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.kula-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.kula-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kula-btn--primary {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.kula-btn--outline {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kula-btn--primary:hover:not(:disabled) { background: var(--brand-hover); }
+  .kula-btn--outline:hover:not(:disabled) { background: var(--surface-subtle); }
+}
+
+.kula-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.kula-kv {
+  margin: 0;
+  padding: 0;
+}
+
+.kula-kv-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.kula-kv-row:last-child { border-bottom: 0; }
+
+.kula-code {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  background: var(--surface-subtle);
+  padding: 8px 12px;
+  border-radius: 8px;
+  word-break: break-all;
+  display: block;
+  margin: 10px 0;
+}
+
+.kula-note {
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  margin: 8px 0 0;
+  max-width: 65ch;
+}
+
+.kula-alert {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  margin-top: 16px;
+}
+
+.kula-alert--ok { background: var(--ok-soft); border-color: #bbf7d0; color: var(--ink); }
+.kula-alert--danger { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
+
+.kula-link {
+  color: var(--brand);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  .kula-listing { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kula-btn { transition: background-color 150ms ease, border-color 150ms ease; }
+  .kula-btn:active:not(:disabled) { transform: none; }
+}

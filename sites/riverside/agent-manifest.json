@@ -1,0 +1,76 @@
+{
+  "brand": "Riverside Buy Nothing",
+  "networks": [
+    {
+      "name": "riverside_swap_desk",
+      "front_man": "swap_desk",
+      "hocon": "./riverside_swap_desk.network.json",
+      "description": "Lists open swap offers at Riverside Buy Nothing and pre-screens swap gaps against members' published flexibility.",
+      "tags": [
+        "agentified-website",
+        "kula-community"
+      ],
+      "sample_queries": [
+        "What swap offers are open right now?",
+        "Can you ship an item by mail?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and read-only board actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "riverside_swap_desk",
+    "front_man": "swap_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0369a1"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "riverside_swap_desk",
+        "front_man": "swap_desk",
+        "aliases": [
+          "riverside_swap_desk",
+          "swap_desk"
+        ],
+        "url": "riverside_swap_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_open_offers",
+      "check_concession",
+      "submit_prescreen"
+    ]
+  }
+}
