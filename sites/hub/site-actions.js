@@ -50,7 +50,6 @@ export function createHubActionHandlers(state = hubState) {
           community: g.fromCommunity,
           kind: g.kind,
           reason: g.reason,
-          prompt: g.prescreenPrompt,
         }));
         return {
           ok: true,

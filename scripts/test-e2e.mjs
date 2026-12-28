@@ -1,0 +1,308 @@
+// Full Playwright E2E test for Kula (happy path, confirm.html cross-origin return link,
+// zero sly_data leak to LLM, and prescreen-fail -> exclude Maya -> tool-library backup ring).
+// Usage:
+//   node scripts/test-e2e.mjs --local [--shots <dir>]
+//   node scripts/test-e2e.mjs --live  [--shots <dir>]
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { attachMockLlm } from "./mock-llm-script.mjs";
+import { startServers } from "./dev-serve.mjs";
+
+const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const PW_SEARCH = [
+  process.env.PLAYWRIGHT_CORE_DIR,
+  "C:/Users/17346/.gemini/antigravity/brain/cce1c8a4-9cce-4a16-80d2-49ec868de5e0/scratch/pw/node_modules/playwright-core",
+].filter(Boolean);
+
+function loadPlaywright() {
+  const req = createRequire(import.meta.url);
+  for (const p of PW_SEARCH) {
+    if (fs.existsSync(p)) return req(p);
+  }
+  return req("playwright-core");
+}
+
+const isLive = process.argv.includes("--live");
+const shotsIdx = process.argv.indexOf("--shots");
+const shotsDir = shotsIdx >= 0 ? path.resolve(process.argv[shotsIdx + 1]) : null;
+if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function lastUserMessage(body) {
+  const msgs = (body.messages || []).filter(m => m.role === "user");
+  const last = msgs[msgs.length - 1]?.content;
+  return typeof last === "string" ? last : JSON.stringify(last || "");
+}
+
+function makeDecider({ failMaple = false } = {}) {
+  return function decide(body, _n, offered) {
+    const called = new Set();
+    for (const m of body.messages || []) {
+      for (const tc of m.tool_calls || []) called.add(tc.function?.name);
+    }
+    const sys = String((body.messages || []).find(m => m.role === "system")?.content || "");
+    const userText = lastUserMessage(body);
+
+    // Community swap_desk agent
+    if (offered.includes("website_list_open_offers")) {
+      if (/check concessions|submit_prescreen|pre-screen|fixit-01|maple-01/i.test(userText)) {
+        const isFixit = /Fixit Cafe/i.test(sys);
+        const offerId = isFixit ? "fixit-01" : "maple-01";
+        const wantId = isFixit ? "riverside-01" : "you";
+        if (!called.has("website_check_concession")) {
+          return { toolCalls: [{ name: "website_check_concession", args: { offer_id: offerId } }] };
+        }
+        if (!called.has("website_submit_prescreen")) {
+          if (!isFixit && failMaple) {
+            return {
+              toolCalls: [{
+                name: "website_submit_prescreen",
+                args: {
+                  offer_id: "maple-01",
+                  want_id: "you",
+                  clause_id: "",
+                  verdict: "fail",
+                  terms: "Maya cannot make it to Library Plaza this weekend.",
+                },
+              }],
+            };
+          }
+          return {
+            toolCalls: [{
+              name: "website_submit_prescreen",
+              args: {
+                offer_id: offerId,
+                want_id: wantId,
+                clause_id: "c1",
+                verdict: "pass",
+                terms: isFixit
+                  ? "Sam can inspect Saturday; Leo buys replacement parts."
+                  : "Maya can meet at Campus Library Plaza on Saturday swap day.",
+              },
+            }],
+          };
+        }
+        return { text: "Pre-screen recorded privately (awaiting member confirmation)." };
+      }
+      if (!called.has("website_list_open_offers")) {
+        return { toolCalls: [{ name: "website_list_open_offers", args: {} }] };
+      }
+      return { text: "Sent 15 open offers privately." };
+    }
+
+    // Hub ring_broker agent
+    if (/website_issue_proposal|create a swap proposal/i.test(userText)) {
+      if (!called.has("website_issue_proposal")) {
+        return { toolCalls: [{ name: "website_issue_proposal", args: {} }] };
+      }
+      return { text: "Proposal created." };
+    }
+
+    if (/pre-screen these swap gaps/i.test(userText)) {
+      const fixitTool = offered.find(n => /fixit_swap_desk$/.test(n));
+      const mapleTool = offered.find(n => /maple_swap_desk$/.test(n));
+      const pending = [];
+      if (fixitTool && !called.has(fixitTool)) {
+        pending.push({ name: fixitTool, args: { request: "Can fixit-01 cover riverside-01 (old stereo amp hum)? Check concessions and call submit_prescreen." } });
+      }
+      if (mapleTool && !called.has(mapleTool)) {
+        pending.push({ name: mapleTool, args: { request: "Can maple-01 meet public spot for want you? Check concessions and call submit_prescreen." } });
+      }
+      if (pending.length) return { toolCalls: pending };
+      if (!called.has("website_find_rings")) {
+        return { toolCalls: [{ name: "website_find_rings", args: {} }] };
+      }
+      return { text: "Pre-screen checks finished." };
+    }
+
+    // Default Turn 1: call all 4 communities, then website_find_rings on next step
+    const partners = offered.filter(n => /_swap_desk$/.test(n) && !called.has(n));
+    if (partners.length) {
+      return {
+        toolCalls: partners.map(name => ({ name, args: { request: "List your open swap offers." } })),
+      };
+    }
+    if (offered.includes("website_find_rings") && !called.has("website_find_rings")) {
+      return { toolCalls: [{ name: "website_find_rings", args: {} }] };
+    }
+    return { text: "Checked all boards." };
+  };
+}
+
+async function seedKey(page, hubUrl) {
+  await page.goto(hubUrl, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#ns-input", { timeout: 20000 });
+  // Open settings panel, paste stand-in Otari key, click Save and start (triggers reload)
+  await page.evaluate(() => {
+    const det = document.querySelector("#agent-app details");
+    if (det) det.open = true;
+  });
+  await page.waitForSelector("#ns-key", { timeout: 10000 });
+  await page.fill("#ns-key", "otk_e2e_standin_key_123456");
+  await sleep(350);
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 20000 }),
+    page.click("#ns-apply"),
+  ]);
+  await page.waitForSelector('#ns-input[data-agent-check="input"]', { timeout: 20000 });
+  await sleep(500);
+}
+
+async function waitForStage(page, expectedStage, { autoConfirmDialog = false, timeoutMs = 45000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const allowBtn = await page.$(".ns-consent .ns-consent-actions button:not(.ghost)");
+    if (allowBtn) {
+      await allowBtn.click().catch(() => {});
+      await sleep(150);
+    }
+    if (autoConfirmDialog) {
+      const dlgConfirm = await page.$("dialog.assistant-review button:not(.assistant-decline)");
+      if (dlgConfirm) {
+        await dlgConfirm.click().catch(() => {});
+        await sleep(150);
+      }
+    }
+    const stage = await page.evaluate(() => document.body.dataset.stage);
+    const busy = await page.evaluate(() => {
+      const btn = document.querySelector("#primary-cta");
+      return !btn || (btn.disabled && document.body.dataset.stage !== "proposed");
+    });
+    if (stage === expectedStage && !busy) {
+      await sleep(450);
+      return;
+    }
+    await sleep(250);
+  }
+  const actual = await page.evaluate(() => ({ stage: document.body.dataset.stage, notice: document.querySelector("#hub-notice")?.textContent }));
+  throw new Error(`Timed out waiting for stage '${expectedStage}', got ${JSON.stringify(actual)}`);
+}
+
+async function shot(page, name) {
+  if (!shotsDir) return;
+  await page.screenshot({ path: path.join(shotsDir, name), fullPage: true });
+}
+
+const { chromium } = loadPlaywright();
+const hubUrl = isLive ? "https://kula-hub.pages.dev/" : "http://127.0.0.1:8080/";
+let servers = null;
+
+try {
+  if (!isLive) {
+    servers = startServers({ localRewrite: true, verbose: false });
+    await sleep(1800);
+  }
+
+  const browser = await chromium.launch({ executablePath: CHROME, headless: true });
+
+  // === JOURNEY 1: Happy path (Turn 1 -> Turn 2 -> Turn 3 -> confirm.html -> 4/4 pickup ticket) ===
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 820 } });
+    const mock = await attachMockLlm(context, {
+      decide: makeDecider({ failMaple: false }),
+      leakPattern: /Olympus OM-1|Grandpa's old stereo|7-speed commuter bike/i,
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+
+    await seedKey(page, hubUrl);
+    await shot(page, "01-initial.png");
+
+    // Turn 1
+    const logBeforeT1 = mock.log.length;
+    await page.click('[data-testid="primary-cta"]');
+    await waitForStage(page, "gaps");
+
+    const t1Logs = mock.log.slice(logBeforeT1);
+    assert.equal(t1Logs.some(l => l.leaked), false, "Turn 1 leaked raw listing text to LLM!");
+    const dotCount = await page.locator("[data-listing-dot]").count();
+    assert.equal(dotCount, 60, `Expected 60 listing dots, got ${dotCount}`);
+    const gapEdgeCount = await page.locator('[data-edge-status="gap"]').count();
+    assert.equal(gapEdgeCount, 2, `Expected 2 gap edges, got ${gapEdgeCount}`);
+    await shot(page, "02-gaps-loaded.png");
+
+    // Turn 2
+    await page.click('[data-testid="primary-cta"]');
+    await waitForStage(page, "ring");
+    assert.equal(await page.locator('[data-testid="result-card"]').isVisible(), true);
+    assert.equal(await page.locator('[data-edge-status="prescreened"]').count(), 2);
+    await shot(page, "03-ring-found.png");
+
+    // Turn 3 (irreversible confirmation dialog)
+    await page.click('[data-testid="primary-cta"]');
+    await waitForStage(page, "proposed", { autoConfirmDialog: true });
+    assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "1/4 confirmed");
+
+    // Open Maya's confirm.html on Maple Hall's own origin
+    const mayaHref = await page.locator('[data-testid="confirm-link-maple-01"]').getAttribute("href");
+    assert.ok(mayaHref.includes("/confirm.html#proposal="), `Bad confirm href: ${mayaHref}`);
+    const mayaPage = await context.newPage();
+    mayaPage.on("pageerror", e => errors.push(e.message));
+    await mayaPage.goto(mayaHref, { waitUntil: "domcontentloaded" });
+    await mayaPage.waitForSelector('[data-testid="confirm-swap-btn"]', { timeout: 10000 });
+    await shot(mayaPage, "04-maple-confirm.png");
+    await mayaPage.click('[data-testid="confirm-swap-btn"]');
+    const returnHref = await mayaPage.locator('[data-testid="confirm-return-link"]').getAttribute("href");
+    const returnCode = await mayaPage.locator('[data-testid="confirm-return-code"]').textContent();
+    assert.ok(returnHref.includes("#confirm="));
+
+    // Open return link on Hub (new tab B) -> both Tab B and original Tab A reach 2/4 with green edge!
+    const tabB = await context.newPage();
+    await tabB.goto(returnHref, { waitUntil: "domcontentloaded" });
+    await tabB.waitForSelector('[data-testid="proposal-progress"]', { timeout: 10000 });
+    assert.equal(await tabB.locator('[data-testid="proposal-progress"]').textContent(), "2/4 confirmed");
+    assert.ok((await tabB.locator('[data-edge-status="confirmed"]').count()) >= 1);
+    await sleep(300);
+    assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "2/4 confirmed");
+
+    // Confirm remaining 2 members via paste-code input on original Hub tab -> 4/4 pickup ticket
+    const [proposalId, , termsHash] = returnCode.split(".");
+    for (const memberId of ["fixit-01", "riverside-01"]) {
+      await page.fill('[data-testid="paste-confirm-input"]', `${proposalId}.${memberId}.${termsHash}`);
+      await page.click('[data-testid="paste-confirm-btn"]');
+      await sleep(150);
+    }
+    assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "4/4 confirmed");
+    assert.equal(await page.locator('[data-testid="pickup-ticket"]').isVisible(), true);
+    await shot(page, "05-complete-ticket.png");
+
+    assert.deepEqual(errors, [], `Page errors during Journey 1: ${errors.join("; ")}`);
+    await context.close();
+    console.log("PASS: Journey 1 (60 listings, zero-leak sly_data, 2 gaps -> amber ring -> P4 dialog -> cross-origin confirm -> 4/4 pickup ticket)");
+  }
+
+  // === JOURNEY 2: Maya prescreen fails -> Exclude Maya -> Tool Library backup ring gaps ===
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 820 } });
+    await attachMockLlm(context, { decide: makeDecider({ failMaple: true }) });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+
+    await seedKey(page, hubUrl);
+    await page.click('[data-testid="primary-cta"]');
+    await waitForStage(page, "gaps");
+
+    await page.click('[data-testid="primary-cta"]');
+    await waitForStage(page, "failed_prescreen");
+    const ctaText = await page.locator('[data-testid="primary-cta"]').textContent();
+    assert.match(ctaText, /Exclude/i);
+
+    await page.click('[data-testid="primary-cta"]');
+    await waitForStage(page, "gaps");
+    const gapText = await page.locator("#gap-list-slot").textContent();
+    assert.match(gapText, /Nadia|Devon|drill|router/i, `Expected tool-library backup ring gap, got: ${gapText}`);
+    assert.deepEqual(errors, [], `Page errors during Journey 2: ${errors.join("; ")}`);
+    await context.close();
+    console.log("PASS: Journey 2 (Maya prescreen fail -> exclude -> tool-library backup ring gaps)");
+  }
+
+  await browser.close();
+  console.log(`\nALL E2E JOURNEYS PASSED (${isLive ? "live" : "local"}).`);
+} finally {
+  servers?.stop();
+}

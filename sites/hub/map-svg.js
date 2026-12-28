@@ -5,11 +5,11 @@ import { COMMUNITY_KEYS, COMMUNITY_META } from "./lib/catalog.js";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const NODE_POS = {
-  hub: { x: 340, y: 215 },
-  maple: { x: 150, y: 92 },
-  riverside: { x: 530, y: 92 },
-  fixit: { x: 150, y: 338 },
-  tool_library: { x: 530, y: 338 },
+  hub: { x: 340, y: 226 },
+  maple: { x: 150, y: 96 },
+  riverside: { x: 530, y: 96 },
+  fixit: { x: 150, y: 356 },
+  tool_library: { x: 530, y: 356 },
 };
 
 function svgEl(tag, attrs = {}, text) {
@@ -93,7 +93,7 @@ function buildDisplayEdges(state) {
 export function renderNetworkMap(container, state) {
   const svg = svgEl("svg", {
     class: "kula-map-svg",
-    viewBox: "0 0 680 430",
+    viewBox: "0 0 680 462",
     role: "img",
     "aria-label": "Kula multi-community swap network map",
   });
@@ -126,7 +126,7 @@ export function renderNetworkMap(container, state) {
     const n = offers.length;
     for (let i = 0; i < n; i++) {
       const angle = (i / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2;
-      const r = 52 + (i % 2) * 9;
+      const r = 46 + (i % 2) * 8;
       const dx = center.x + Math.cos(angle) * r;
       const dy = center.y + Math.sin(angle) * r;
       const inRing = activeNodeIds.has(offers[i].id);
@@ -156,7 +156,13 @@ export function renderNetworkMap(container, state) {
   edges.forEach((e, idx) => {
     const a = NODE_POS[e.fromCommunity] || NODE_POS.hub;
     const b = NODE_POS[e.toCommunity] || NODE_POS.hub;
-    const mid = edgeMidpoint(a, b, idx % 2 === 0 ? 26 : -26);
+    const isDiagonal =
+      (e.fromCommunity === "fixit" && e.toCommunity === "riverside") ||
+      (e.fromCommunity === "riverside" && e.toCommunity === "fixit") ||
+      (e.fromCommunity === "maple" && e.toCommunity === "tool_library") ||
+      (e.fromCommunity === "tool_library" && e.toCommunity === "maple");
+    const bend = isDiagonal ? 105 : (idx % 2 === 0 ? 28 : -28);
+    const mid = edgeMidpoint(a, b, bend);
     const st = styleFor[e.visualStatus] || styleFor.exact;
 
     const path = svgEl("path", {
@@ -231,10 +237,10 @@ export function renderNetworkMap(container, state) {
       fill: count ? meta.color : "#78716c",
     }, count ? `${count} offers` : "Not loaded"));
 
-    // Domain pill label below node
+    // Domain pill label clearly below orbiting dots
     g.append(svgEl("text", {
       x: p.x,
-      y: p.y + 52,
+      y: p.y + 72,
       "text-anchor": "middle",
       "font-size": "10",
       "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",

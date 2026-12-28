@@ -1,5 +1,5 @@
 // Canonical swap proposal payload, short SHA-256 termsHash, UTF-8 fragment codec, and confirm parser.
-import { COMMUNITY_META, HUB_USER_ID } from "./catalog.js";
+const HUB_USER_ID = "you";
 
 const PHRASE_WORDS_A = ["amber", "cedar", "copper", "harbor", "linden", "maple", "meadow", "pebble", "river", "saffron", "silver", "willow", "clover", "cobalt", "acorn", "breeze"];
 const PHRASE_WORDS_B = ["kettle", "lantern", "compass", "bench", "bridge", "basket", "journal", "ribbon", "ticket", "anchor", "feather", "satchel", "beacon", "mirror", "button", "sprout"];
@@ -107,11 +107,10 @@ export async function buildProposal({
       termsSummary,
     });
 
-    const meta = COMMUNITY_META[node.community];
     members.push({
       listingId: node.id,
       community: node.community,
-      communityOrigin: node.communityOrigin || meta?.origin || "",
+      communityOrigin: node.communityOrigin || "",
       member: node.member,
       contactChannel: node.contact_channel || node.contactChannel || (node.id === HUB_USER_ID ? "Organizer (You)" : ""),
       gives: { itemId: givesItemId, text: givesText },
