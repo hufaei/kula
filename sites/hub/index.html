@@ -30,11 +30,12 @@
   <section class="kula-strip" aria-label="Swap preferences">
     <div class="kula-strip-inner">
       <div class="kula-strip-controls">
-        <label class="kula-strip-label" for="offer-select">Have</label>
-        <select id="offer-select" class="kula-select"></select>
+        <label class="kula-strip-label" for="offer-input">Have</label>
+        <input id="offer-input" type="text" class="kula-combo" list="kula-catalog-list" autocomplete="off" placeholder="Anything you have to swap…">
         <span class="kula-strip-arrow" aria-hidden="true">→</span>
-        <label class="kula-strip-label" for="want-select">Want</label>
-        <select id="want-select" class="kula-select"></select>
+        <label class="kula-strip-label" for="want-input">Want</label>
+        <input id="want-input" type="text" class="kula-combo" list="kula-catalog-list" autocomplete="off" placeholder="What you want in return…">
+        <datalist id="kula-catalog-list"></datalist>
         <label class="kula-rule-toggle">
           <input id="public-spot-toggle" type="checkbox" checked>
           <span>Public meetup</span>
@@ -104,6 +105,17 @@
     </div>
 
     <div class="kula-drawer-body">
+      <div class="kula-key-guard">
+        <label class="kula-guard-toggle">
+          <input id="clear-on-exit-toggle" type="checkbox">
+          <span>Clear key on close</span>
+        </label>
+        <div class="kula-guard-right">
+          <span class="kula-mono kula-guard-ttl">3d auto-expire</span>
+          <button id="forget-key-btn" type="button" class="kula-forget-btn" hidden>Forget key</button>
+        </div>
+      </div>
+
       <details class="kula-trace-disclosure">
         <summary>
           <span>Trace</span>

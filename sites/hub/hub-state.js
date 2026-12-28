@@ -123,23 +123,41 @@ export class HubState {
     if (!args || typeof args !== "object") return false;
     let changed = false;
     const patch = {};
-    if (
-      args.offer_category && args.offer_tag
-      && isValidCategoryTag(args.offer_category, args.offer_tag)
-      && (args.offer_category !== this.youConfig.offer.category || args.offer_tag !== this.youConfig.offer.tag)
-    ) {
-      patch.offer = { category: args.offer_category, tag: args.offer_tag, text: args.offer_tag.replace(/_/g, " ") };
-      patch.presetId = "custom";
-      changed = true;
+    if (args.offer_category && args.offer_tag) {
+      if (isValidCategoryTag(args.offer_category, args.offer_tag)) {
+        if (args.offer_category !== this.youConfig.offer.category || args.offer_tag !== this.youConfig.offer.tag) {
+          const keepCustomText = this.youConfig.presetId === "custom" && this.youConfig.offer.text;
+          patch.offer = {
+            category: args.offer_category,
+            tag: args.offer_tag,
+            text: keepCustomText ? this.youConfig.offer.text : args.offer_tag.replace(/_/g, " "),
+          };
+          patch.presetId = "custom";
+          changed = true;
+        }
+      } else if (args.offer_category === "unmatched" || args.offer_tag === "unmatched") {
+        patch.offer = { category: "custom", tag: "unmatched", text: this.youConfig.offer.text };
+        patch.presetId = "custom";
+        changed = true;
+      }
     }
-    if (
-      args.want_category && args.want_tag
-      && isValidCategoryTag(args.want_category, args.want_tag)
-      && (args.want_category !== this.youConfig.want.category || args.want_tag !== this.youConfig.want.tag)
-    ) {
-      patch.want = { category: args.want_category, tag: args.want_tag, text: args.want_tag.replace(/_/g, " ") };
-      patch.presetId = "custom";
-      changed = true;
+    if (args.want_category && args.want_tag) {
+      if (isValidCategoryTag(args.want_category, args.want_tag)) {
+        if (args.want_category !== this.youConfig.want.category || args.want_tag !== this.youConfig.want.tag) {
+          const keepCustomText = this.youConfig.presetId === "custom" && this.youConfig.want.text;
+          patch.want = {
+            category: args.want_category,
+            tag: args.want_tag,
+            text: keepCustomText ? this.youConfig.want.text : args.want_tag.replace(/_/g, " "),
+          };
+          patch.presetId = "custom";
+          changed = true;
+        }
+      } else if (args.want_category === "unmatched" || args.want_tag === "unmatched") {
+        patch.want = { category: "custom", tag: "unmatched", text: this.youConfig.want.text };
+        patch.presetId = "custom";
+        changed = true;
+      }
     }
     if (typeof args.public_spot_only === "boolean" && args.public_spot_only !== this.youConfig.rules.publicSpotOnly) {
       patch.rules = { publicSpotOnly: args.public_spot_only };

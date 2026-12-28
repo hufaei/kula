@@ -1,9 +1,14 @@
-// Wires the 62/38 Modernist Folio Kula Hub + direct node inspector + slide-over Assistant drawer.
-import { CATEGORIES, COMMUNITY_KEYS, COMMUNITY_META, HUB_PRESETS, labelForTag } from "./lib/catalog.js";
+// Wires the 62/38 Modernist Folio Kula Hub:
+// - Free-text Have/Want comboboxes + AI semantic tag resolution in Turn 1
+// - De-duplicated right inspector rail (3-step guide + live community board preview links)
+// - Key TTL / Forget key / Clear-on-close drawer guard + living draggable Swap network
+import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META, HUB_PRESETS, isValidCategoryTag, labelForTag } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
 import { renderNetworkMap } from "./map-svg.js";
 import { renderProposalPanel } from "./proposal-panel.js";
 import { TraceFeed } from "./trace-feed.js";
+
+const LOCAL_PORTS = { maple: 8081, riverside: 8082, fixit: 8083, tool_library: 8084 };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -12,20 +17,24 @@ function el(tag, className, text) {
   return node;
 }
 
-function populateCatalogSelect(selectEl, selectedValue) {
-  selectEl.replaceChildren();
-  for (const cat of CATEGORIES) {
-    const group = document.createElement("optgroup");
-    group.label = cat.label;
-    for (const tag of cat.tags) {
-      const opt = document.createElement("option");
-      opt.value = `${cat.id}/${tag.id}`;
-      opt.textContent = tag.label;
-      if (opt.value === selectedValue) opt.selected = true;
-      group.append(opt);
-    }
-    selectEl.append(group);
+function boardUrlFor(key) {
+  if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
+    return `http://localhost:${LOCAL_PORTS[key]}/`;
   }
+  return `${COMMUNITY_META[key]?.origin || ""}/`;
+}
+
+const CATALOG_OPTIONS = allCatalogOptions();
+const LABEL_TO_CAT_TAG = new Map(CATALOG_OPTIONS.map(o => [o.tagLabel.toLowerCase(), o]));
+
+function resolveInputItem(rawText) {
+  const text = String(rawText || "").trim();
+  if (!text) return null;
+  const exact = LABEL_TO_CAT_TAG.get(text.toLowerCase());
+  if (exact) {
+    return { category: exact.category, tag: exact.tag, text: exact.tagLabel };
+  }
+  return { category: "custom", tag: "free_text", text };
 }
 
 function hasUsableKey(engine) {
@@ -43,7 +52,19 @@ function sendChatPrompt(text) {
   return true;
 }
 
-function buildTurn1Prompt() {
+function needsAiMapping(youConfig) {
+  return !isValidCategoryTag(youConfig.offer?.category, youConfig.offer?.tag)
+    || !isValidCategoryTag(youConfig.want?.category, youConfig.want?.tag);
+}
+
+function buildTurn1Prompt(youConfig, { boardsAlreadyLoaded = false } = {}) {
+  const customMapping = needsAiMapping(youConfig);
+  if (customMapping && boardsAlreadyLoaded) {
+    return `The visitor typed custom items: Have="${youConfig.offer.text}", Want="${youConfig.want.text}". Map each to the closest valid catalog category/tag in website_find_rings (or "unmatched"/"unmatched" if none fits) and call website_find_rings now.`;
+  }
+  if (customMapping) {
+    return `The visitor typed custom items: Have="${youConfig.offer.text}", Want="${youConfig.want.text}". Step 1: Call maple_swap_desk, riverside_swap_desk, fixit_swap_desk, and tool_library_swap_desk IN PARALLEL in one step, asking each for its open offers (under 140 chars). Step 2: After all four reply, call website_find_rings passing the closest valid catalog offer_category/offer_tag and want_category/want_tag for the visitor's items (or "unmatched"/"unmatched" if none fits).`;
+  }
   return "Step 1: Call maple_swap_desk, riverside_swap_desk, fixit_swap_desk, and tool_library_swap_desk IN PARALLEL in one step, asking each for its open offers (under 140 chars). Step 2: After all four reply, call website_find_rings with {} before answering.";
 }
 
@@ -55,17 +76,19 @@ function buildTurn2Prompt(gaps) {
   return `Step 1: Call ONLY the listed community board(s) IN PARALLEL in one step, forwarding each quoted request verbatim: ${lines.join(" ; ")}. Step 2: After they reply, call website_find_rings with {} before answering.`;
 }
 
-function displayHost(origin) {
-  return String(origin || "").replace(/^https?:\/\//, "");
+function displayValueFor(item) {
+  if (!item) return "";
+  if (item.category === "custom") return item.text || "";
+  if (item.text && item.text.length <= 42 && !item.text.includes(".")) return item.text;
+  return labelForTag(item.category, item.tag);
 }
 
-export function initHubApp({ getEngine } = {}) {
-  const hostPill = document.querySelector("#hub-host-pill");
-  const offerSelect = document.querySelector("#offer-select");
-  const wantSelect = document.querySelector("#want-select");
+export function initHubApp({ getEngine, keyStorage } = {}) {
+  const offerInput = document.querySelector("#offer-input");
+  const wantInput = document.querySelector("#want-input");
+  const datalist = document.querySelector("#kula-catalog-list");
   const publicToggle = document.querySelector("#public-spot-toggle");
   const presetBox = document.querySelector("#preset-buttons");
-  const storyCaption = document.querySelector("#preset-story");
   const exclusionBox = document.querySelector("#exclusion-chips");
   const primaryCtaWrap = document.querySelector("#primary-cta-wrap");
   const primaryCta = document.querySelector("#primary-cta");
@@ -88,14 +111,34 @@ export function initHubApp({ getEngine } = {}) {
   const tickerDot = tickerBtn?.querySelector(".kula-ticker-dot");
   const railDrawerLink = document.querySelector("#rail-drawer-link");
 
-  // Slide-over Assistant drawer controls
+  // Slide-over Assistant drawer + key security guard
   const drawer = document.querySelector("#assistant-drawer");
   const backdrop = document.querySelector("#drawer-backdrop");
   const drawerToggle = document.querySelector("#assistant-toggle");
   const drawerClose = document.querySelector("#assistant-close");
   const statusDot = document.querySelector("#assistant-dot");
+  const clearOnExitToggle = document.querySelector("#clear-on-exit-toggle");
+  const forgetKeyBtn = document.querySelector("#forget-key-btn");
 
-  if (hostPill) hostPill.textContent = location.host || "kula-hub.pages.dev";
+  if (datalist) {
+    datalist.replaceChildren();
+    for (const opt of CATALOG_OPTIONS) {
+      const o = document.createElement("option");
+      o.value = opt.tagLabel;
+      datalist.append(o);
+    }
+  }
+
+  if (clearOnExitToggle && keyStorage) {
+    clearOnExitToggle.checked = keyStorage.getClearOnExit();
+    clearOnExitToggle.addEventListener("change", () => {
+      keyStorage.setClearOnExit(clearOnExitToggle.checked);
+    });
+  }
+  forgetKeyBtn?.addEventListener("click", () => {
+    keyStorage?.clearKeys();
+    location.reload();
+  });
 
   let selectedNode = null;
   let traceEntryCount = 0;
@@ -148,7 +191,7 @@ export function initHubApp({ getEngine } = {}) {
     if (state.isTurnRunning && latestText) return latestText;
     if (state.stage === "gaps") {
       const n = state.lastRingResult?.gaps?.length || 0;
-      return `${n} ${n === 1 ? "gap" : "gaps"} ready to pre-screen${suffix}`;
+      return `${n} ${n === 1 ? "gap" : "gaps"} ready${suffix}`;
     }
     if (state.stage === "ring") {
       const len = state.lastRingResult?.activeRing?.nodes?.length || 0;
@@ -158,12 +201,10 @@ export function initHubApp({ getEngine } = {}) {
       const done = state.activeProposal.members.filter(m => m.status === "confirmed").length;
       return `${done}/${state.activeProposal.members.length} confirmed${suffix}`;
     }
-    if (state.stage === "complete") return `All members confirmed${suffix}`;
-    if (state.stage === "failed_prescreen") return `Pre-screen did not pass${suffix}`;
+    if (state.stage === "complete") return `4/4 confirmed${suffix}`;
+    if (state.stage === "failed_prescreen") return `Pre-screen failed${suffix}`;
     if (latestText && latestText !== "Done.") return latestText;
-    return traceEntryCount > 0
-      ? `Board trace (${traceEntryCount} events)`
-      : "Idle — 0 trace events";
+    return traceEntryCount > 0 ? `${traceEntryCount} events` : "0 events";
   }
 
   const traceFeed = new TraceFeed(feedList, hubState, {
@@ -175,21 +216,24 @@ export function initHubApp({ getEngine } = {}) {
     },
   });
 
-  populateCatalogSelect(offerSelect, `${hubState.youConfig.offer.category}/${hubState.youConfig.offer.tag}`);
-  populateCatalogSelect(wantSelect, `${hubState.youConfig.want.category}/${hubState.youConfig.want.tag}`);
+  if (offerInput) offerInput.value = displayValueFor(hubState.youConfig.offer);
+  if (wantInput) wantInput.value = displayValueFor(hubState.youConfig.want);
   publicToggle.checked = hubState.youConfig.rules.publicSpotOnly;
 
-  offerSelect.addEventListener("change", () => {
-    if (!offerSelect.value) return;
+  function commitFreeInput(side, inputEl) {
+    const item = resolveInputItem(inputEl.value);
+    if (!item) return;
     selectedNode = null;
-    const [category, tag] = offerSelect.value.split("/");
-    hubState.setYouConfig({ presetId: "custom", offer: { category, tag, text: labelForTag(category, tag) } });
+    hubState.setYouConfig({ presetId: "custom", [side]: item });
+  }
+
+  offerInput?.addEventListener("change", () => commitFreeInput("offer", offerInput));
+  wantInput?.addEventListener("change", () => commitFreeInput("want", wantInput));
+  offerInput?.addEventListener("keydown", evt => {
+    if (evt.key === "Enter") { commitFreeInput("offer", offerInput); offerInput.blur(); }
   });
-  wantSelect.addEventListener("change", () => {
-    if (!wantSelect.value) return;
-    selectedNode = null;
-    const [category, tag] = wantSelect.value.split("/");
-    hubState.setYouConfig({ presetId: "custom", want: { category, tag, text: labelForTag(category, tag) } });
+  wantInput?.addEventListener("keydown", evt => {
+    if (evt.key === "Enter") { commitFreeInput("want", wantInput); wantInput.blur(); }
   });
   publicToggle.addEventListener("change", () => {
     selectedNode = null;
@@ -237,12 +281,21 @@ export function initHubApp({ getEngine } = {}) {
   resetBtn?.addEventListener("click", () => fullReset({ clickNewChat: true }));
 
   function promptForKey() {
-    hubState.setNotice("info", "Add an API key (or connect with Otari / OpenRouter) in Assistant settings to query the four boards.");
+    hubState.setNotice("info", "Add an API key in Assistant settings to run the swap search.");
     openDrawer({ focusSettings: true });
   }
 
   function runStageAction() {
     if (hubState.isTurnRunning) return;
+
+    // Commit any unsaved text currently typed in Have/Want before searching
+    if (offerInput && offerInput.value.trim() && offerInput.value.trim() !== displayValueFor(hubState.youConfig.offer)) {
+      commitFreeInput("offer", offerInput);
+    }
+    if (wantInput && wantInput.value.trim() && wantInput.value.trim() !== displayValueFor(hubState.youConfig.want)) {
+      commitFreeInput("want", wantInput);
+    }
+
     const stage = hubState.stage;
 
     if (stage === "complete") {
@@ -262,7 +315,7 @@ export function initHubApp({ getEngine } = {}) {
       return;
     }
 
-    if (stage === "none" && hubState.excludedIds.size > 0) {
+    if (stage === "none" && hubState.excludedIds.size > 0 && !needsAiMapping(hubState.youConfig)) {
       hubState.clearExclusions();
       return;
     }
@@ -274,7 +327,8 @@ export function initHubApp({ getEngine } = {}) {
     }
 
     if (stage === "idle" || stage === "none") {
-      sendChatPrompt(buildTurn1Prompt());
+      const boardsAlreadyLoaded = hubState.offersByCommunity.size >= COMMUNITY_KEYS.length;
+      sendChatPrompt(buildTurn1Prompt(hubState.youConfig, { boardsAlreadyLoaded }));
     } else if (stage === "gaps") {
       const gaps = hubState.lastRingResult?.gaps || [];
       if (!gaps.length) return;
@@ -294,7 +348,6 @@ export function initHubApp({ getEngine } = {}) {
       nodeInspector.replaceChildren();
       return;
     }
-    // Clear selection if node is no longer part of current cycle
     const currentNodes = state.activeProposal?.members?.map(m => m.listingId)
       || state.lastRingResult?.activeRing?.nodes?.map(n => n.id)
       || state.lastRingResult?.candidateRing?.nodes?.map(n => n.id)
@@ -312,7 +365,7 @@ export function initHubApp({ getEngine } = {}) {
     const metaWrap = el("div", "kula-node-inspector-meta");
     metaWrap.append(
       el("strong", "", `${selectedNode.member} · ${boardName}`),
-      el("span", "kula-muted", `Offers: ${selectedNode.offer?.text || "—"}`)
+      el("span", "kula-muted", selectedNode.offer?.text || "—")
     );
     const actions = el("div", "kula-node-inspector-actions");
     const closeBtn = el("button", "kula-btn kula-btn--quiet", "Close");
@@ -339,27 +392,52 @@ export function initHubApp({ getEngine } = {}) {
 
     if (state.stage === "idle") {
       const head = el("div", "kula-rail-head");
-      head.append(el("h2", "kula-serif-title", "4 community boards"));
-      const list = el("ul", "kula-board-list");
+      head.append(el("h2", "kula-serif-title", "How it works"));
+
+      const steps = el("ol", "kula-steps-list");
+      const items = [
+        ["01", "Local ring search", "Pulls 4 boards privately into your browser; listings never go to the LLM."],
+        ["02", "AI gap check", "Understands your phrasing and checks only fuzzy flexibility gaps."],
+        ["03", "Human sign-off", "Each member confirms on their own board to unlock the pickup pass."],
+      ];
+      for (const [num, title, desc] of items) {
+        const li = el("li", "kula-step-row");
+        const body = el("div");
+        body.append(el("strong", "", title), el("span", "", desc));
+        li.append(el("span", "kula-step-num", num), body);
+        steps.append(li);
+      }
+
+      const links = el("div", "kula-board-links");
       for (const key of COMMUNITY_KEYS) {
         const meta = COMMUNITY_META[key];
-        const li = el("li", "kula-board-row");
-        li.append(
-          el("span", "kula-board-name", meta.name),
-          el("span", "kula-mono kula-muted", state.activeCommunities.has(key) ? "Querying…" : "Ready")
-        );
-        list.append(li);
+        const a = el("a", "kula-board-link");
+        a.href = boardUrlFor(key);
+        a.target = "_blank";
+        a.rel = "noopener";
+        const dot = el("span", "kula-board-link-dot");
+        dot.style.background = meta.color;
+        a.append(dot, document.createTextNode(`${meta.shortName} ↗`));
+        links.append(a);
       }
-      railPhaseSlot.append(head, list);
+
+      railPhaseSlot.append(head, steps, links);
       return;
     }
 
     if (state.stage === "none" && !state.failedGapAttempts.size && !(state.lastRingResult?.failedGaps?.length)) {
       const head = el("div", "kula-rail-head");
-      head.append(el("h2", "kula-serif-title", "No swap ring"));
-      const sub = el("p", "kula-rail-sub", state.excludedIds.size
-        ? "Clear exclusions or pick another pair."
-        : "Try another item pair above.");
+      const unmapped = needsAiMapping(state.youConfig);
+      head.append(el("h2", "kula-serif-title", unmapped ? "Custom item ready" : "No swap ring"));
+      const sub = el(
+        "p",
+        "kula-rail-sub",
+        unmapped
+          ? "Let the assistant match your description against the loaded boards."
+          : state.excludedIds.size
+            ? "Clear exclusions or try another item pair."
+            : "None of the 60 listings form a ring for this pair."
+      );
       railPhaseSlot.append(head, sub);
     }
   }
@@ -477,19 +555,18 @@ export function initHubApp({ getEngine } = {}) {
   function render(state) {
     document.body.dataset.stage = state.stage;
 
-    const curOffer = `${state.youConfig.offer.category}/${state.youConfig.offer.tag}`;
-    const curWant = `${state.youConfig.want.category}/${state.youConfig.want.tag}`;
-    if (offerSelect.value !== curOffer) offerSelect.value = curOffer;
-    if (wantSelect.value !== curWant) wantSelect.value = curWant;
-    offerSelect.disabled = state.isTurnRunning;
-    wantSelect.disabled = state.isTurnRunning;
+    const offerVal = displayValueFor(state.youConfig.offer);
+    const wantVal = displayValueFor(state.youConfig.want);
+    if (offerInput && document.activeElement !== offerInput && offerInput.value !== offerVal) {
+      offerInput.value = offerVal;
+    }
+    if (wantInput && document.activeElement !== wantInput && wantInput.value !== wantVal) {
+      wantInput.value = wantVal;
+    }
+    if (offerInput) offerInput.disabled = state.isTurnRunning;
+    if (wantInput) wantInput.disabled = state.isTurnRunning;
     publicToggle.checked = Boolean(state.youConfig.rules.publicSpotOnly);
     publicToggle.disabled = state.isTurnRunning;
-
-    const activePreset = HUB_PRESETS.find(p => p.id === state.youConfig.presetId);
-    if (storyCaption) {
-      storyCaption.textContent = activePreset?.story || "Custom swap pair — rings are computed locally across all loaded boards.";
-    }
 
     for (const btn of presetBox.querySelectorAll("button")) {
       btn.setAttribute("aria-pressed", String(btn.dataset.presetId === state.youConfig.presetId));
@@ -502,11 +579,13 @@ export function initHubApp({ getEngine } = {}) {
       resetBtn.disabled = state.isTurnRunning;
     }
 
+    const engine = getEngine?.();
+    const readyKey = hasUsableKey(engine);
     if (statusDot) {
-      const engine = getEngine?.();
-      statusDot.dataset.state = state.isTurnRunning
-        ? "busy"
-        : hasUsableKey(engine) ? "ready" : "needs-key";
+      statusDot.dataset.state = state.isTurnRunning ? "busy" : readyKey ? "ready" : "needs-key";
+    }
+    if (forgetKeyBtn) {
+      forgetKeyBtn.hidden = !readyKey;
     }
 
     exclusionBox.replaceChildren();
@@ -519,7 +598,6 @@ export function initHubApp({ getEngine } = {}) {
       exclusionBox.append(chip);
     }
 
-    // Single authoritative Primary CTA in the right inspector rail
     const hideCta = state.stage === "proposed" || state.stage === "complete";
     if (primaryCtaWrap) primaryCtaWrap.hidden = hideCta;
     primaryCta.disabled = state.isTurnRunning || state.stage === "proposed";
@@ -540,7 +618,11 @@ export function initHubApp({ getEngine } = {}) {
       const name = firstFail?.fromId ? state.memberNameForId(firstFail.fromId) : "";
       primaryCta.textContent = name ? `Exclude ${name} & reroute →` : "Exclude & reroute →";
     } else if (state.stage === "none") {
-      primaryCta.textContent = state.excludedIds.size ? "Clear exclusions" : "Find swap rings →";
+      if (needsAiMapping(state.youConfig)) {
+        primaryCta.textContent = "Match with AI & find rings →";
+      } else {
+        primaryCta.textContent = state.excludedIds.size ? "Clear exclusions" : "Find swap rings →";
+      }
     } else {
       primaryCta.textContent = "View pass";
     }
@@ -580,12 +662,12 @@ export function initHubApp({ getEngine } = {}) {
     if (mapHint) {
       mapHint.textContent = hasCycle
         ? "Click a member to inspect or exclude"
-        : "Listings stay in your browser";
+        : "Drag any board · listings stay local";
     }
 
     if (!totalOffers) {
       mapHeading.textContent = "Swap network";
-      mapCounter.textContent = "4 boards · local";
+      mapCounter.textContent = state.isTurnRunning ? "querying 4 boards…" : "4 boards · local";
       mapCounter.className = "kula-metric kula-num";
     } else if (state.stage === "complete") {
       mapHeading.textContent = "Confirmed ring";

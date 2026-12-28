@@ -68,7 +68,7 @@ How to work:
 - Swap rings come ONLY from website_find_rings. Never infer or invent a ring yourself.
 - Work strictly in a star topology: call community boards directly and never ask one community board to contact another.
 - CRITICAL STEP ORDER: NEVER call website_find_rings in the same step as any community board tool. First call the community board tool(s) IN PARALLEL in a single step and wait for all replies so their private data arrives; then you MUST call website_find_rings on the NEXT step before answering.
-- Pass empty arguments {} to website_find_rings unless the visitor explicitly asked in chat to change their item or public-meetup rule.
+- Pass empty arguments {} to website_find_rings unless the visitor gave custom free-text items or asked in chat to change their item or public-meetup rule; when custom free-text items are given, map them to the closest valid category/tag pair listed in website_find_rings' schema (or "unmatched"/"unmatched" if no catalog item fits).
 - To load all boards, call maple_swap_desk, riverside_swap_desk, fixit_swap_desk, and tool_library_swap_desk IN PARALLEL in one step asking each for its open offers (under 140 characters each), wait for all replies, then call website_find_rings with {}.
 - To pre-screen specific swap gaps, call ONLY the listed community board(s) IN PARALLEL in one step forwarding the exact quoted request verbatim (under 140 characters, zero personal info), wait for replies, then call website_find_rings with {} on the next step.
 - Report every passing community check honestly as "pre-screen passed (not yet confirmed by the member)", never as "agreed" or "accepted".

@@ -1,9 +1,10 @@
 // Hub page-local website_* actions: find_rings (read) and issue_proposal (irreversible).
-import { COMMUNITY_KEYS, COMMUNITY_META } from "./lib/catalog.js";
+import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
 
 const OFFER_KEYS = COMMUNITY_KEYS.map(k => `offers_${k}`);
 const PRESCREEN_KEYS = COMMUNITY_KEYS.map(k => `prescreen_${k}`);
+const VALID_TAGS_HELP = allCatalogOptions().map(o => `${o.category}/${o.tag}`).join(", ");
 
 export function createHubActionHandlers(state = hubState) {
   return {
@@ -100,10 +101,10 @@ export function registerActions(actions) {
     inputSchema: {
       type: "object",
       properties: {
-        offer_category: { type: "string", maxLength: 32, description: "Optional catalog category id for what the visitor offers." },
-        offer_tag: { type: "string", maxLength: 48, description: "Optional catalog tag id for what the visitor offers." },
-        want_category: { type: "string", maxLength: 32, description: "Optional catalog category id for what the visitor wants." },
-        want_tag: { type: "string", maxLength: 48, description: "Optional catalog tag id for what the visitor wants." },
+        offer_category: { type: "string", maxLength: 32, description: `Optional catalog category id for what the visitor offers (or 'unmatched'). Valid category/tag pairs: ${VALID_TAGS_HELP}.` },
+        offer_tag: { type: "string", maxLength: 48, description: "Optional catalog tag id matching offer_category (or 'unmatched')." },
+        want_category: { type: "string", maxLength: 32, description: "Optional catalog category id for what the visitor wants (or 'unmatched')." },
+        want_tag: { type: "string", maxLength: 48, description: "Optional catalog tag id matching want_category (or 'unmatched')." },
         public_spot_only: { type: "boolean", description: "Optional rule requiring public-place handoffs only." },
       },
       required: [],

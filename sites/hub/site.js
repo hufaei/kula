@@ -1,7 +1,70 @@
-// Single module entry for Kula Hub: mounts official runtime, wires HubApp, and owns P4 confirmation dialog.
+// Single module entry for Kula Hub: enforces 3-day BYOK TTL + optional clear-on-close, mounts official runtime, wires HubApp, and owns P4 confirmation dialog.
 import { hubState } from "./hub-state.js";
 import { deriveMeetingDefaults } from "./lib/proposal.js";
 import { initHubApp } from "./hub-app.js";
+
+const KEY_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
+const BYOK_STORE_KEY = "nsweb-byok-profiles-v1";
+const CLEAR_ON_EXIT_KEY = "kula:clearKeyOnExit";
+const BYOK_SESSION_KEYS = ["nsweb-byok-tab-key", "nsweb-byok-key", "nsweb-byok-router", "nsweb-byok-model"];
+
+let suppressClearOnReload = false;
+
+export function clearStoredByokKeys() {
+  try { localStorage.removeItem(BYOK_STORE_KEY); } catch {}
+  for (const k of BYOK_SESSION_KEYS) {
+    try { sessionStorage.removeItem(k); } catch {}
+  }
+  try { document.cookie = "nsweb_byok_profiles_v1=; max-age=0; path=/; SameSite=Lax"; } catch {}
+}
+
+function enforceByokTtl() {
+  try {
+    const raw = localStorage.getItem(BYOK_STORE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    const profiles = Array.isArray(parsed?.profiles) ? parsed.profiles : [];
+    const now = Date.now();
+    const fresh = profiles.filter(p => {
+      const ts = Date.parse(p?.updatedAt || parsed?.updatedAt || "");
+      return Number.isFinite(ts) && (now - ts) <= KEY_TTL_MS;
+    });
+    if (fresh.length === 0 && profiles.length > 0) {
+      clearStoredByokKeys();
+      return true;
+    }
+    if (fresh.length !== profiles.length) {
+      const next = {
+        ...parsed,
+        profiles: fresh,
+        selectedId: fresh.some(p => p.id === parsed.selectedId) ? parsed.selectedId : (fresh[0]?.id || ""),
+      };
+      localStorage.setItem(BYOK_STORE_KEY, JSON.stringify(next));
+    }
+  } catch {}
+  return false;
+}
+
+export function getClearOnExitPref() {
+  try { return localStorage.getItem(CLEAR_ON_EXIT_KEY) === "1"; } catch { return false; }
+}
+
+export function setClearOnExitPref(enabled) {
+  try { localStorage.setItem(CLEAR_ON_EXIT_KEY, enabled ? "1" : "0"); } catch {}
+}
+
+export function markInternalKeyReload() {
+  suppressClearOnReload = true;
+}
+
+if (typeof window !== "undefined") {
+  enforceByokTtl();
+  window.addEventListener("pagehide", () => {
+    if (!suppressClearOnReload && getClearOnExitPref()) {
+      clearStoredByokKeys();
+    }
+  });
+}
 
 export class AssistantMount {
   static GREETING = "I can query the four community swap boards privately, find multi-party swap rings in code, and create a swap proposal once you confirm.";
@@ -56,7 +119,14 @@ export class AssistantMount {
 
   static async start() {
     const status = document.querySelector("#assistant-status");
-    const app = initHubApp({ getEngine: () => AssistantMount.engine });
+    const app = initHubApp({
+      getEngine: () => AssistantMount.engine,
+      keyStorage: {
+        clearKeys: clearStoredByokKeys,
+        getClearOnExit: getClearOnExitPref,
+        setClearOnExit: setClearOnExitPref,
+      },
+    });
     AssistantMount.app = app;
     const siteBase = new URL("./", import.meta.url).href;
     try {
@@ -71,6 +141,9 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+
+      // Prevent Clear-on-Close from wiping a key during Save-and-start's own reload.
+      document.querySelector("#ns-apply")?.addEventListener("click", markInternalKeyReload, true);
 
       app.attachRuntime(booted);
 

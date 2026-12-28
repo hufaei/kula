@@ -210,7 +210,7 @@ body.kula-hub ::selection {
   user-select: none;
 }
 
-.kula-select, .kula-input {
+.kula-select, .kula-input, .kula-combo {
   height: 34px;
   font: 500 0.85rem/1.2 var(--font-sans);
   color: var(--ink);
@@ -221,9 +221,10 @@ body.kula-hub ::selection {
   transition: border-color 150ms ease;
 }
 
+.kula-combo { width: 215px; max-width: 100%; }
 .kula-input { width: 100%; height: 36px; }
 
-.kula-select:focus-visible, .kula-input:focus-visible {
+.kula-select:focus-visible, .kula-input:focus-visible, .kula-combo:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
   border-color: var(--ink);
@@ -517,6 +518,135 @@ body.kula-hub ::selection {
   font-size: 0.83rem;
   color: var(--ink-secondary);
   line-height: 1.5;
+}
+
+/* Right-rail 3-step guide & direct community board links */
+.kula-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.kula-step-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.83rem;
+}
+
+.kula-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-tertiary);
+  padding-top: 2px;
+}
+
+.kula-step-row strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.kula-step-row span {
+  color: var(--ink-secondary);
+  font-size: 0.8rem;
+}
+
+.kula-board-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kula-board-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 0.76rem/1 var(--font-sans);
+  padding: 6px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  text-decoration: none;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.kula-board-link-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* Drawer Key Security Bar */
+.kula-key-guard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.76rem;
+}
+
+.kula-guard-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.kula-guard-toggle input { accent-color: var(--ink); margin: 0; }
+
+.kula-guard-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kula-guard-ttl { color: var(--ink-tertiary); }
+
+.kula-forget-btn {
+  font: 600 0.73rem/1 var(--font-sans);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--gap-red-line);
+  background: var(--gap-red-soft);
+  color: var(--gap-red);
+  cursor: pointer;
+}
+
+/* Idle float & drag states for living Swap network */
+.kula-board-draggable { cursor: grab; touch-action: none; }
+.kula-board-draggable.is-dragging { cursor: grabbing; }
+.kula-float-0 { animation: kula-bob 4.4s ease-in-out infinite; }
+.kula-float-1 { animation: kula-bob 5.0s ease-in-out -1.1s infinite; }
+.kula-float-2 { animation: kula-bob 4.7s ease-in-out -2.2s infinite; }
+.kula-float-3 { animation: kula-bob 5.3s ease-in-out -3.1s infinite; }
+.kula-board-draggable.is-dragging .kula-float-inner { animation: none; }
+
+@keyframes kula-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3.5px); }
+}
+
+.kula-spoke-streaming {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 7;
+  animation: kula-stream 0.9s linear infinite;
+}
+
+@keyframes kula-stream {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 22; }
 }
 
 /* Hairline Lists (Zero Nested Cards) */
@@ -819,6 +949,8 @@ body.kula-hub ::selection {
   .kula-drawer-trigger:hover { border-color: var(--ink); }
   .kula-preset-btn:hover:not(:disabled):not([aria-pressed="true"]) { color: var(--ink); }
   .kula-ticker-btn:hover, .kula-rail-link:hover { color: var(--ink); }
+  .kula-board-link:hover { border-color: var(--ink); color: var(--ink); }
+  .kula-forget-btn:hover { background: #fee2e2; }
 }
 
 /* Slide-over Assistant Drawer */
@@ -967,7 +1099,7 @@ body.kula-hub ::selection {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kula-drawer, .kula-drawer-backdrop, .kula-btn, .kula-cta, .kula-progress-fill, .kula-edge, .kula-chip, .kula-drawer-trigger, .kula-ghost-btn, .kula-node-inspector {
+  .kula-drawer, .kula-drawer-backdrop, .kula-btn, .kula-cta, .kula-progress-fill, .kula-edge, .kula-chip, .kula-drawer-trigger, .kula-ghost-btn, .kula-node-inspector, .kula-float-0, .kula-float-1, .kula-float-2, .kula-float-3, .kula-spoke-streaming {
     transition: opacity 150ms ease, background-color 150ms ease, stroke 150ms ease;
     animation: none !important;
   }

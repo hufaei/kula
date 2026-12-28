@@ -1,8 +1,8 @@
-// Modernist Folio True Cyclic Kula Ring SVG:
-// - You stands on the ring at 12:00 with neighbors arranged clockwise (zero bowtie crossings)
-// - Turn 1 shows BOTH exact-match black arcs AND red dashed gap arcs
-// - Tufte inline arc pills label each item & status directly on the diagram
-// - Bret Victor outer browser-local privacy membrane + 60 compass listing ticks + clickable nodes
+// Living Modernist Folio Kula Ring SVG:
+// - Idle: 4 unlinked community boards that gently float and can be dragged freely around You
+// - Searching: animated data-stream spokes flowing into You (browser-local sly_data)
+// - Ring discovered: smooth Web-Animations unordered -> ordered convergence into true cyclic ring
+// - Tufte inline arc pills + 60 compass ticks + clickable member nodes
 import { COMMUNITY_KEYS, COMMUNITY_META, HUB_USER_ID, labelForTag } from "./lib/catalog.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -24,6 +24,23 @@ const PALETTE = {
   greenSoft: "#effbf3",
 };
 
+// Persistent session-level drag positions for the unlinked idle network
+const idleNodePos = {
+  hub: { x: CX, y: CY },
+  maple: { x: 146, y: 122 },
+  riverside: { x: 494, y: 122 },
+  fixit: { x: 146, y: 334 },
+  tool_library: { x: 494, y: 334 },
+};
+
+// Track last rendered layout mode & coordinates for smooth unordered -> ordered convergence
+let prevMode = "idle";
+const lastRenderedPos = new Map(Object.entries(idleNodePos).map(([k, v]) => [k, { ...v }]));
+
+function prefersReducedMotion() {
+  try { return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches; } catch { return false; }
+}
+
 function svgEl(tag, attrs = {}, text) {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -40,7 +57,11 @@ function clampText(str, max = 21) {
 
 function shortOfferLabel(node) {
   if (!node?.offer) return "Swap item";
-  const tagged = node.offer.category && node.offer.tag
+  // Preserve user's custom typed item name when concise; else use crisp catalog label
+  if (node.id === HUB_USER_ID && node.offer.text && node.offer.text.length <= 28 && !node.offer.text.includes(".")) {
+    return clampText(node.offer.text, 20);
+  }
+  const tagged = node.offer.category && node.offer.tag && node.offer.category !== "custom"
     ? labelForTag(node.offer.category, node.offer.tag)
     : "";
   const raw = tagged || node.offer.text || "Swap item";
@@ -75,7 +96,6 @@ function edgeVisualStyle(status) {
 }
 
 function resolveDisplayCycle(state) {
-  // 1. Active proposal snapshot (shows per-edge confirmed / awaiting confirmation + real item labels)
   if (state.activeProposal && state.ringSnapshot?.nodes?.length && state.ringSnapshot?.edges?.length) {
     const memberById = new Map(state.activeProposal.members.map(m => [m.listingId, m]));
     const statusMap = new Map(state.activeProposal.members.map(m => [m.listingId, m.status]));
@@ -98,7 +118,6 @@ function resolveDisplayCycle(state) {
     return { nodes, edges, mode: "proposal" };
   }
 
-  // 2. Active repaired or exact ring
   const ring = state.lastRingResult?.activeRing;
   if (ring?.nodes?.length) {
     return {
@@ -113,7 +132,6 @@ function resolveDisplayCycle(state) {
     };
   }
 
-  // 3. Candidate ring with open gaps (Turn 1: shows BOTH matched black edges + red dashed gap edges!)
   const cand = state.lastRingResult?.candidateRing;
   if (cand?.nodes?.length) {
     return {
@@ -138,17 +156,15 @@ function resolveDisplayCycle(state) {
 function pillCenterForArc(n, idx, midRad) {
   if (n === 4) {
     const corners = [
-      { x: CX + 178, y: CY - 102 }, // NE (You -> 1)
-      { x: CX + 178, y: CY + 102 }, // SE (1 -> 2)
-      { x: CX - 178, y: CY + 102 }, // SW (2 -> 3)
-      { x: CX - 178, y: CY - 102 }, // NW (3 -> You)
+      { x: CX + 178, y: CY - 102 },
+      { x: CX + 178, y: CY + 102 },
+      { x: CX - 178, y: CY + 102 },
+      { x: CX - 178, y: CY - 102 },
     ];
     return corners[idx];
   }
   if (n === 2) {
-    return idx === 0
-      ? { x: CX + R + 72, y: CY }
-      : { x: CX - R - 72, y: CY };
+    return idx === 0 ? { x: CX + R + 72, y: CY } : { x: CX - R - 72, y: CY };
   }
   const dist = R + 66;
   return {
@@ -157,15 +173,23 @@ function pillCenterForArc(n, idx, midRad) {
   };
 }
 
+function svgPointFromEvent(svg, evt) {
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width || !rect.height) return { x: CX, y: CY };
+  return {
+    x: ((evt.clientX - rect.left) / rect.width) * 640,
+    y: ((evt.clientY - rect.top) / rect.height) * 468,
+  };
+}
+
 export function renderNetworkMap(container, state, { selectedNodeId = null, onSelectNode = null } = {}) {
   const svg = svgEl("svg", {
     class: "kula-map-svg",
     viewBox: "0 0 640 468",
     role: "img",
-    "aria-label": "Kula multi-community cyclic swap ring diagram",
+    "aria-label": "Kula swap network diagram",
   });
 
-  // Arrowhead markers
   const defs = svgEl("defs");
   for (const [status, color] of [
     ["exact", PALETTE.ink],
@@ -189,11 +213,12 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
 
   const totalOffers = state.allCommunityListings().length;
   const cycle = resolveDisplayCycle(state);
+  const justConverged = Boolean(cycle) && prevMode === "idle" && !prefersReducedMotion();
 
-  // 1. Bret Victor Browser-Local Privacy Membrane (only draw outer circle when a ring/candidate exists; in idle keep it ultra-clean)
+  // 1. Browser-Local Privacy Membrane
   const privR = R + 42;
   if (cycle) {
-    svg.append(svgEl("circle", {
+    const privCircle = svgEl("circle", {
       cx: CX,
       cy: CY,
       r: privR,
@@ -201,7 +226,11 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       stroke: PALETTE.line,
       "stroke-width": 1,
       "stroke-dasharray": "3 4",
-    }));
+    });
+    svg.append(privCircle);
+    if (justConverged) {
+      privCircle.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+    }
   }
   svg.append(svgEl("text", {
     x: CX,
@@ -212,14 +241,15 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
     fill: PALETTE.subtle,
   }, totalOffers
     ? `LOCAL ONLY · ${totalOffers} OFFERS · 0 TO LLM`
-    : "LOCAL SANDBOX · 0 TO LLM"));
+    : state.isTurnRunning
+      ? "STREAMING INTO LOCAL BROWSER · 0 TO LLM"
+      : "LOCAL SANDBOX · 0 TO LLM"));
 
-  // 2. 60 Radial Compass Listing Ticks (always render 1 tick per loaded listing with data-listing-dot)
+  // 2. 60 Radial Compass Listing Ticks
   const ticksLayer = svgEl("g");
   const activeNodeIds = new Set((cycle?.nodes || []).map(n => n.id));
   const tickR1 = R + 22;
   const tickR2 = R + 29;
-  // Distribute each loaded community's 15 offers cleanly into its quadrant arc (avoiding 0/90/180/270 node pockets)
   const quadStartDeg = { maple: 196, riverside: 16, fixit: 286, tool_library: 106 };
   for (const key of COMMUNITY_KEYS) {
     const offers = state.offersByCommunity.get(key) || [];
@@ -252,20 +282,25 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
     }
   }
   svg.append(ticksLayer);
+  if (justConverged && totalOffers > 0) {
+    ticksLayer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, delay: 140, fill: "both", easing: "ease-out" });
+  }
 
-  // 3. Base Resting Ring Track (ONLY shown once a cyclic ring or candidate ring is discovered!)
+  // 3. Ordered Cyclic Ring Mode
   if (cycle) {
-    svg.append(svgEl("circle", {
+    const baseTrack = svgEl("circle", {
       cx: CX,
       cy: CY,
       r: R,
       fill: "none",
       stroke: PALETTE.line,
       "stroke-width": 1.2,
-    }));
-  }
+    });
+    svg.append(baseTrack);
+    if (justConverged) {
+      baseTrack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 120, fill: "both" });
+    }
 
-  if (cycle) {
     const n = cycle.nodes.length;
     const positions = cycle.nodes.map((node, i) => {
       const deg = -90 + (i * 360) / n;
@@ -279,7 +314,6 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       };
     });
 
-    // 4. Cyclic Arcs + Tufte Inline Arc Pills
     const edgeLayer = svgEl("g");
     const trimDeg = n === 4 ? 19 : n === 3 ? 18 : 20;
     cycle.edges.forEach((edge, i) => {
@@ -318,7 +352,6 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       path.append(svgEl("title", {}, `${aPos.node.member} → ${bPos.node.member}: ${label.title} (${label.sub})`));
       group.append(path);
 
-      // Tufte inline arc tag (item + status directly beside arc)
       const pc = pillCenterForArc(n, i, midRad);
       const pw = 128;
       const ph = 36;
@@ -350,12 +383,19 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       }, label.sub));
       group.append(pillG);
       edgeLayer.append(group);
+
+      if (justConverged) {
+        group.animate(
+          [{ opacity: 0 }, { opacity: dimmed ? 0.25 : 1 }],
+          { duration: 320, delay: 220 + i * 70, fill: "both", easing: "ease-out" }
+        );
+      }
     });
     svg.append(edgeLayer);
 
-    // 5. Center Calm Telemetry
+    // Center telemetry
     const centerG = svgEl("g");
-    const matchedCount = cycle.edges.filter(e => e.visualStatus === "exact" || e.visualStatus === "prescreened" || e.visualStatus === "confirmed").length;
+    const matchedCount = cycle.edges.filter(e => e.visualStatus !== "gap").length;
     const confirmedCount = state.activeProposal
       ? state.activeProposal.members.filter(m => m.status === "confirmed").length
       : 0;
@@ -368,16 +408,16 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       cColor = PALETTE.green;
     } else if (state.stage === "proposed" && state.activeProposal) {
       cTitle = `${confirmedCount} / ${state.activeProposal.members.length} confirmed`;
-      cSub = "Awaiting board confirmations";
+      cSub = "Awaiting confirmations";
       cColor = PALETTE.amber;
     } else if (cycle.mode === "ring") {
       cTitle = `${n}-party ring ready`;
-      cSub = state.lastRingResult?.activeRing?.isRepaired ? "Pre-screened · Not confirmed" : "Exact match · Not confirmed";
+      cSub = state.lastRingResult?.activeRing?.isRepaired ? "Pre-screened · Not confirmed" : "Exact match";
       cColor = state.lastRingResult?.activeRing?.isRepaired ? PALETTE.amber : PALETTE.ink;
     } else {
       const gapCount = cycle.edges.filter(e => e.visualStatus === "gap").length;
-      cTitle = `${matchedCount} / ${n} edges matched`;
-      cSub = `${gapCount} ${gapCount === 1 ? "gap" : "gaps"} to pre-screen`;
+      cTitle = `${matchedCount} / ${n} matched`;
+      cSub = `${gapCount} ${gapCount === 1 ? "gap" : "gaps"} to check`;
       cColor = PALETTE.red;
     }
     centerG.append(svgEl("text", {
@@ -400,26 +440,24 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
     }, cSub));
     svg.append(centerG);
 
-    // 6. Cyclic Member Nodes (You at 12:00, clickable neighbors clockwise)
+    // Ordered cyclic member nodes — animate smoothly from previous unordered coordinates!
     const nodesLayer = svgEl("g");
+    const nextPositions = new Map();
     for (const pos of positions) {
       const isYou = pos.node.id === HUB_USER_ID;
+      const commKey = isYou ? "hub" : pos.node.community;
       const isSel = selectedNodeId === pos.node.id;
       const isBusy = !isYou && state.activeCommunities.has(pos.node.community);
       const r = isYou ? 30 : 32;
       const meta = COMMUNITY_META[pos.node.community];
       const subText = isYou ? "Kula Hub" : (meta?.shortName || pos.node.community || "");
-      const strokeCol = isSel
-        ? PALETTE.red
-        : state.stage === "complete"
-          ? PALETTE.green
-          : PALETTE.ink;
+      const strokeCol = isSel ? PALETTE.red : state.stage === "complete" ? PALETTE.green : PALETTE.ink;
 
       const g = svgEl("g", {
         class: isYou ? "" : "kula-node-clickable",
-        "data-community-node": isYou ? "hub" : pos.node.community,
+        "data-community-node": commKey,
         "data-member-node": pos.node.id,
-        ...(isYou ? {} : { tabindex: "0", role: "button", "aria-label": `Inspect ${pos.node.member} from ${subText}` }),
+        ...(isYou ? {} : { tabindex: "0", role: "button", "aria-label": `Inspect ${pos.node.member}` }),
       });
 
       if (isBusy) {
@@ -473,17 +511,32 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
         const trigger = () => onSelectNode(pos.node);
         g.addEventListener("click", trigger);
         g.addEventListener("keydown", evt => {
-          if (evt.key === "Enter" || evt.key === " ") {
-            evt.preventDefault();
-            trigger();
-          }
+          if (evt.key === "Enter" || evt.key === " ") { evt.preventDefault(); trigger(); }
         });
       }
+
+      // Unordered -> Ordered spring convergence from wherever the node previously sat!
+      const prev = lastRenderedPos.get(commKey);
+      if (justConverged && prev) {
+        const dx = prev.x - pos.x;
+        const dy = prev.y - pos.y;
+        if (Math.hypot(dx, dy) > 2) {
+          g.animate(
+            [
+              { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` },
+              { transform: "translate(0px, 0px)" },
+            ],
+            { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+          );
+        }
+      }
+
+      nextPositions.set(commKey, { x: pos.x, y: pos.y });
       nodesLayer.append(g);
     }
     svg.append(nodesLayer);
 
-    // 7. Standby Spur Pill for non-ring communities (e.g., Oak Street Tool Library)
+    // Standby backup spur pill
     const activeComms = new Set(cycle.nodes.map(nd => nd.community).filter(Boolean));
     const standbyComms = COMMUNITY_KEYS.filter(k => !activeComms.has(k));
     if (standbyComms.length) {
@@ -521,39 +574,46 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       }, count ? `${count} offers · standby` : "standby"));
       svg.append(spurG);
     }
+
+    for (const [k, v] of nextPositions) lastRenderedPos.set(k, v);
+    prevMode = "ring";
   } else {
-    // Unlinked Standby Layout: You at center, 4 independent boards scattered at the 4 corners (NO pre-drawn ring!)
-    const restPositions = [
-      { key: "hub", title: "You", sub: "Browser", x: CX, y: CY, solid: true },
-      { key: "maple", title: "Maple Hall", x: 148, y: 122, accent: "#9a4a06" },
-      { key: "riverside", title: "Riverside", x: 492, y: 122, accent: "#0369a1" },
-      { key: "fixit", title: "Fixit Cafe", x: 148, y: 334, accent: "#1b3b2b" },
-      { key: "tool_library", title: "Tool Library", x: 492, y: 334, accent: "#3730a3" },
+    // 4. Living Unlinked Idle Layout — draggable boards + gentle bob + streaming search spokes!
+    const boardMeta = [
+      { key: "maple", title: "Maple Hall", accent: "#9a4a06", floatIdx: 0 },
+      { key: "riverside", title: "Riverside", accent: "#0369a1", floatIdx: 1 },
+      { key: "fixit", title: "Fixit Cafe", accent: "#1b3b2b", floatIdx: 2 },
+      { key: "tool_library", title: "Tool Library", accent: "#3730a3", floatIdx: 3 },
     ];
-    const posByKey = new Map(restPositions.map(p => [p.key, p]));
 
-    // Faint radial query spokes from You to each independent board (not connected in a ring yet)
-    const spokes = svgEl("g");
-    for (const p of restPositions) {
-      if (p.solid) continue;
-      spokes.append(svgEl("line", {
-        x1: CX,
-        y1: CY,
-        x2: p.x,
-        y2: p.y,
-        stroke: PALETTE.line,
-        "stroke-width": 1,
-        "stroke-dasharray": "3 5",
-      }));
+    const spokeEls = new Map();
+    const spokesLayer = svgEl("g");
+    const hubPos = idleNodePos.hub;
+
+    for (const b of boardMeta) {
+      const p = idleNodePos[b.key];
+      const streaming = state.isTurnRunning || state.activeCommunities.has(b.key);
+      const line = svgEl("line", {
+        class: streaming ? "kula-spoke-streaming" : "",
+        x1: p.x.toFixed(1),
+        y1: p.y.toFixed(1),
+        x2: hubPos.x.toFixed(1),
+        y2: hubPos.y.toFixed(1),
+        stroke: streaming ? PALETTE.ink : PALETTE.line,
+        "stroke-width": streaming ? 1.5 : 1,
+        "stroke-dasharray": streaming ? "4 7" : "3 5",
+      });
+      spokeEls.set(b.key, line);
+      spokesLayer.append(line);
     }
-    svg.append(spokes);
+    svg.append(spokesLayer);
 
-    // If failedGapAttempts exist (Journey 2), show the failed red dashed edge(s)
+    // Failed prescreen edge highlight (Journey 2)
     if (state.failedGapAttempts.size > 0) {
       const failLayer = svgEl("g");
       for (const item of state.failedGapAttempts.values()) {
-        const a = posByKey.get(item.gap.fromCommunity) || posByKey.get("hub");
-        const b = posByKey.get(item.gap.toCommunity || "hub") || posByKey.get("hub");
+        const a = idleNodePos[item.gap.fromCommunity] || hubPos;
+        const b = idleNodePos[item.gap.toCommunity || "hub"] || hubPos;
         const mx = (a.x + b.x) / 2;
         const my = (a.y + b.y) / 2;
         failLayer.append(svgEl("line", {
@@ -573,93 +633,155 @@ export function renderNetworkMap(container, state, { selectedNodeId = null, onSe
       svg.append(failLayer);
     }
 
-    // Quiet status caption below You
     svg.append(svgEl("text", {
       x: CX,
-      y: 422,
+      y: 432,
       "text-anchor": "middle",
       "font-size": "11.5",
       fill: state.stage === "failed_prescreen" ? PALETTE.red : PALETTE.muted,
-    }, state.stage === "failed_prescreen"
-      ? "Pre-screen failed — exclude member to reroute"
-      : totalOffers
-        ? "No swap ring for this pair"
-        : "4 separate boards · ring forms dynamically after search"));
+    }, state.isTurnRunning
+      ? "Pulling open offers from 4 boards into your browser…"
+      : state.stage === "failed_prescreen"
+        ? "Pre-screen failed — exclude member to reroute"
+        : totalOffers
+          ? "No swap ring for this pair"
+          : "4 separate boards · ring forms dynamically after search"));
 
-    for (const p of restPositions) {
-      const isBusy = p.key !== "hub" && state.activeCommunities.has(p.key);
-      const count = p.key === "hub" ? 0 : (state.offersByCommunity.get(p.key)?.length || 0);
-      const g = svgEl("g", { "data-community-node": p.key });
+    // Draggable Hub node ("You")
+    const hubG = svgEl("g", {
+      class: "kula-board-draggable",
+      transform: `translate(${hubPos.x.toFixed(1)}, ${hubPos.y.toFixed(1)})`,
+      "data-community-node": "hub",
+    });
+    if (state.isTurnRunning) {
+      hubG.append(svgEl("circle", {
+        class: "kula-node-pulse",
+        cx: 0,
+        cy: 0,
+        r: 40,
+        fill: "#f1efe9",
+        stroke: PALETTE.ink,
+        "stroke-width": 1.4,
+      }));
+    }
+    hubG.append(svgEl("circle", { cx: 0, cy: 0, r: 32, fill: PALETTE.ink }));
+    hubG.append(svgEl("text", { x: 0, y: -2, "text-anchor": "middle", "font-size": "12.5", "font-weight": "700", fill: "#ffffff" }, "You"));
+    hubG.append(svgEl("text", { x: 0, y: 13, "text-anchor": "middle", "font-size": "10", fill: "#b9b5ac" }, "Browser"));
+
+    // Wire drag for hub node
+    hubG.addEventListener("pointerdown", evt => {
+      evt.preventDefault();
+      hubG.classList.add("is-dragging");
+      hubG.setPointerCapture?.(evt.pointerId);
+      const startPt = svgPointFromEvent(svg, evt);
+      const origX = idleNodePos.hub.x;
+      const origY = idleNodePos.hub.y;
+      const onMove = e => {
+        const pt = svgPointFromEvent(svg, e);
+        const nx = Math.max(60, Math.min(580, origX + (pt.x - startPt.x)));
+        const ny = Math.max(76, Math.min(392, origY + (pt.y - startPt.y)));
+        idleNodePos.hub.x = nx;
+        idleNodePos.hub.y = ny;
+        lastRenderedPos.set("hub", { x: nx, y: ny });
+        hubG.setAttribute("transform", `translate(${nx.toFixed(1)}, ${ny.toFixed(1)})`);
+        for (const line of spokeEls.values()) {
+          line.setAttribute("x2", nx.toFixed(1));
+          line.setAttribute("y2", ny.toFixed(1));
+        }
+      };
+      const onUp = () => {
+        hubG.classList.remove("is-dragging");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+    svg.append(hubG);
+
+    // 4 Draggable + gently floating community board nodes
+    for (const b of boardMeta) {
+      const p = idleNodePos[b.key];
+      const isBusy = state.activeCommunities.has(b.key);
+      const count = state.offersByCommunity.get(b.key)?.length || 0;
+
+      const outerG = svgEl("g", {
+        class: "kula-board-draggable",
+        transform: `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`,
+        "data-community-node": b.key,
+      });
+      const innerG = svgEl("g", { class: `kula-float-inner kula-float-${b.floatIdx}` });
+
       if (isBusy) {
-        g.append(svgEl("circle", {
+        innerG.append(svgEl("rect", {
           class: "kula-node-pulse",
-          cx: p.x,
-          cy: p.y,
-          r: 40,
-          fill: "#f1efe9",
+          x: -66,
+          y: -30,
+          width: 132,
+          height: 60,
+          rx: 12,
+          fill: "none",
           stroke: PALETTE.ink,
           "stroke-width": 1.4,
         }));
       }
-      if (p.solid) {
-        g.append(svgEl("circle", {
-          cx: p.x,
-          cy: p.y,
-          r: 32,
-          fill: PALETTE.ink,
-        }));
-        g.append(svgEl("text", {
-          x: p.x,
-          y: p.y - 2,
-          "text-anchor": "middle",
-          "font-size": "12.5",
-          "font-weight": "700",
-          fill: "#ffffff",
-        }, p.title));
-        g.append(svgEl("text", {
-          x: p.x,
-          y: p.y + 13,
-          "text-anchor": "middle",
-          "font-size": "10",
-          fill: "#b9b5ac",
-        }, p.sub));
-      } else {
-        // Distinct unlinked board pill-node (clearly NOT a pre-formed ring!)
-        g.append(svgEl("rect", {
-          x: p.x - 62,
-          y: p.y - 26,
-          width: 124,
-          height: 52,
-          rx: 10,
-          fill: PALETTE.surface,
-          stroke: isBusy ? PALETTE.ink : count ? "#7b7870" : PALETTE.line,
-          "stroke-width": isBusy ? 1.8 : 1.25,
-        }));
-        g.append(svgEl("circle", {
-          cx: p.x - 45,
-          cy: p.y - 6,
-          r: 3.5,
-          fill: p.accent,
-        }));
-        g.append(svgEl("text", {
-          x: p.x - 36,
-          y: p.y - 2,
-          "text-anchor": "start",
-          "font-size": "12",
-          "font-weight": "700",
-          fill: PALETTE.ink,
-        }, p.title));
-        g.append(svgEl("text", {
-          x: p.x - 36,
-          y: p.y + 14,
-          "text-anchor": "start",
-          "font-size": "10",
-          "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-          fill: PALETTE.subtle,
-        }, isBusy ? "querying..." : count ? `${count} offers` : "standby"));
-      }
-      svg.append(g);
+      innerG.append(svgEl("rect", {
+        x: -62,
+        y: -26,
+        width: 124,
+        height: 52,
+        rx: 10,
+        fill: PALETTE.surface,
+        stroke: isBusy ? PALETTE.ink : count ? "#7b7870" : PALETTE.line,
+        "stroke-width": isBusy ? 1.8 : 1.25,
+      }));
+      innerG.append(svgEl("circle", { cx: -45, cy: -6, r: 3.5, fill: b.accent }));
+      innerG.append(svgEl("text", { x: -36, y: -2, "text-anchor": "start", "font-size": "12", "font-weight": "700", fill: PALETTE.ink }, b.title));
+      innerG.append(svgEl("text", {
+        x: -36,
+        y: 14,
+        "text-anchor": "start",
+        "font-size": "10",
+        "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        fill: PALETTE.subtle,
+      }, isBusy ? "querying…" : count ? `${count} offers` : "standby"));
+      outerG.append(innerG);
+
+      outerG.addEventListener("pointerdown", evt => {
+        evt.preventDefault();
+        outerG.classList.add("is-dragging");
+        outerG.setPointerCapture?.(evt.pointerId);
+        const startPt = svgPointFromEvent(svg, evt);
+        const origX = idleNodePos[b.key].x;
+        const origY = idleNodePos[b.key].y;
+        const spoke = spokeEls.get(b.key);
+        const onMove = e => {
+          const pt = svgPointFromEvent(svg, e);
+          const nx = Math.max(76, Math.min(564, origX + (pt.x - startPt.x)));
+          const ny = Math.max(76, Math.min(392, origY + (pt.y - startPt.y)));
+          idleNodePos[b.key].x = nx;
+          idleNodePos[b.key].y = ny;
+          lastRenderedPos.set(b.key, { x: nx, y: ny });
+          outerG.setAttribute("transform", `translate(${nx.toFixed(1)}, ${ny.toFixed(1)})`);
+          if (spoke) {
+            spoke.setAttribute("x1", nx.toFixed(1));
+            spoke.setAttribute("y1", ny.toFixed(1));
+          }
+        };
+        const onUp = () => {
+          outerG.classList.remove("is-dragging");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+
+      svg.append(outerG);
+      lastRenderedPos.set(b.key, { x: p.x, y: p.y });
     }
+    lastRenderedPos.set("hub", { x: hubPos.x, y: hubPos.y });
+    prevMode = "idle";
   }
 
   container.replaceChildren(svg);
