@@ -9,12 +9,12 @@
       "offer": {
         "category": "tools",
         "tag": "woodworking_router",
-        "text": "Compact trim router with 3 collet bits, retired duplicate from our shelf."
+        "text": "Compact trim router + 3 collet bits. Retired duplicate from our checkout shelf, runs great."
       },
       "want": {
         "category": "repair",
         "tag": "cordless_drill_repair",
-        "text": "Library cordless drill trigger cuts out randomly — anyone good with switches or wiring?"
+        "text": "Our shop cordless drill trigger cuts out randomly — anyone good with switches or wiring?"
       },
       "concessions": [
         {
@@ -32,17 +32,17 @@
       "offer": {
         "category": "tools",
         "tag": "socket_set",
-        "text": "38-piece metric socket wrench set in hard case, all pieces intact."
+        "text": "38-piece metric socket wrench set in hard case — somehow still has the 10mm."
       },
       "want": {
         "category": "audio",
         "tag": "studio_headphones",
-        "text": "Looking for wired studio headphones for editing our shop podcast."
+        "text": "Wired studio headphones for editing our tiny shop podcast."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Available for pickup at the library counter or Campus Library Plaza."
+          "text": "Grab it at the Oak Street counter or Campus Library Plaza."
         }
       ],
       "handoff": "public_spot",
@@ -55,17 +55,17 @@
       "offer": {
         "category": "tools",
         "tag": "pressure_washer",
-        "text": "1800 PSI electric pressure washer, spare hose."
+        "text": "1800 PSI electric pressure washer + spare hose (retired library spare)."
       },
       "want": {
         "category": "kitchen",
         "tag": "cast_iron",
-        "text": "12-inch cast iron pan for weekend cabin trips."
+        "text": "12-inch cast iron pan for cabin weekends."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Retired library spare; comes with a quick demo at our Oak Street checkout counter."
+          "text": "Happy to do a quick 2-min demo at our Oak Street counter when you pick it up."
         }
       ],
       "handoff": "public_spot",
@@ -78,12 +78,12 @@
       "offer": {
         "category": "tools",
         "tag": "stud_finder",
-        "text": "Deep-scan stud finder and torpedo level."
+        "text": "Deep-scan stud finder + torpedo level."
       },
       "want": {
         "category": "books",
         "tag": "design_books",
-        "text": "Furniture making or shop design books."
+        "text": "Furniture making or shop-layout books."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -96,7 +96,7 @@
       "offer": {
         "category": "furniture",
         "tag": "bookshelf",
-        "text": "Sturdy pine wall shelf built during our beginner class."
+        "text": "Sturdy pine wall shelf we built during last month's beginner woodworking class."
       },
       "want": {
         "category": "bike",
@@ -114,7 +114,7 @@
       "offer": {
         "category": "camera",
         "tag": "instant_camera",
-        "text": "Instant camera we used for member badges, works great."
+        "text": "Instant camera we used for member cards before switching to digital, still works fine."
       },
       "want": {
         "category": "kitchen",
@@ -124,7 +124,7 @@
       "concessions": [
         {
           "id": "c1",
-          "text": "Donated volunteer camera; happy to hand off at Oak Street counter or library plaza."
+          "text": "Can hand off at the Oak Street desk or Library Plaza."
         }
       ],
       "handoff": "public_spot",
@@ -137,12 +137,12 @@
       "offer": {
         "category": "outdoors",
         "tag": "sleeping_pad",
-        "text": "Self-inflating sleeping pad, patched once, airtight."
+        "text": "Self-inflating sleeping pad — patched one pinhole last summer, completely airtight since."
       },
       "want": {
         "category": "furniture",
         "tag": "desk_lamp",
-        "text": "Gooseneck lamp for the sharpening station."
+        "text": "Gooseneck lamp for the chisel sharpening station."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -155,12 +155,12 @@
       "offer": {
         "category": "books",
         "tag": "cookbooks",
-        "text": "Three baking and preserving books from a swap box."
+        "text": "Three baking & preserving books from our lobby swap box."
       },
       "want": {
         "category": "outdoors",
         "tag": "camp_stove",
-        "text": "Two-burner stove for a summer group trip."
+        "text": "2-burner stove for a summer group campout."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -173,7 +173,7 @@
       "offer": {
         "category": "bike",
         "tag": "bike_rack",
-        "text": "Heavy-duty touring bike rack, mounting bolts included."
+        "text": "Heavy-duty touring bike rack, bagged up all the mounting bolts."
       },
       "want": {
         "category": "books",
@@ -191,7 +191,7 @@
       "offer": {
         "category": "kitchen",
         "tag": "cast_iron",
-        "text": "Heavy skillet left from a community chili cook-off."
+        "text": "Heavy skillet left behind after the community chili cook-off (nobody claimed it for 6 months)."
       },
       "want": {
         "category": "audio",
@@ -209,12 +209,12 @@
       "offer": {
         "category": "books",
         "tag": "board_games",
-        "text": "Catan and Pandemic, complete sets."
+        "text": "Catan + Pandemic, all pieces accounted for."
       },
       "want": {
         "category": "camera",
         "tag": "tripod",
-        "text": "Tripod for cataloging donated tools."
+        "text": "Tripod for photographing donated tools for the catalog."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -227,12 +227,12 @@
       "offer": {
         "category": "furniture",
         "tag": "desk_lamp",
-        "text": "Metal articulating lamp with long cord."
+        "text": "Metal articulating lamp with an extra-long cord."
       },
       "want": {
         "category": "kitchen",
         "tag": "stand_mixer",
-        "text": "Stand mixer for baking with my kids."
+        "text": "Stand mixer for weekend baking with the kids."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -245,17 +245,17 @@
       "offer": {
         "category": "audio",
         "tag": "bookshelf_speakers",
-        "text": "Clean pair of bookshelf speakers, crisp midrange."
+        "text": "Pair of bookshelf speakers from our woodshop lounge, clean sound."
       },
       "want": {
         "category": "tools",
         "tag": "stud_finder",
-        "text": "Need a digital stud finder for hanging pegboard."
+        "text": "Need a digital stud finder for hanging new pegboard."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Used in our woodshop lounge; can include speaker wire if you need it."
+          "text": "Happy to snip off a length of spare speaker wire if you need it."
         }
       ],
       "handoff": "public_spot",
@@ -268,12 +268,12 @@
       "offer": {
         "category": "kitchen",
         "tag": "rice_cooker",
-        "text": "Tidy 3-cup rice cooker with measuring cup."
+        "text": "Simple 3-cup rice cooker with measuring cup."
       },
       "want": {
         "category": "books",
         "tag": "cookbooks",
-        "text": "Vegetarian cookbooks for meal prep."
+        "text": "Vegetarian cookbooks for weekday meal prep."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -286,7 +286,7 @@
       "offer": {
         "category": "camera",
         "tag": "tripod",
-        "text": "Lightweight folding tripod with phone clip."
+        "text": "Light folding tripod + phone clamp."
       },
       "want": {
         "category": "monitor",

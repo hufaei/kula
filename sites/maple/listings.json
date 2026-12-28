@@ -9,17 +9,17 @@
       "offer": {
         "category": "bike",
         "tag": "commuter_bike",
-        "text": "7-speed commuter bike, rides smooth, new tires last fall."
+        "text": "My 7-speed commuter bike — moving out Friday and can't fit it in the car. Rides fine, put new tires on last Oct."
       },
       "want": {
         "category": "camera",
         "tag": "film_camera",
-        "text": "Looking for an old 35mm film camera for a summer trip."
+        "text": "ISO an old 35mm film camera before my summer trip."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Usually doorstep pickup by Maple Hall, but I can roll it to Campus Library Plaza on Saturday swap day."
+          "text": "Usually easier if you grab it outside Maple Hall, though I can wheel it over to Campus Library Plaza on Saturday swap day."
         }
       ],
       "handoff": "doorstep_pickup",
@@ -32,17 +32,17 @@
       "offer": {
         "category": "furniture",
         "tag": "standing_desk",
-        "text": "Adjustable standing desk converter, fits laptop and monitor."
+        "text": "Standing desk converter (fits a laptop + monitor). Saved my back during finals, too heavy to fly home with."
       },
       "want": {
         "category": "outdoors",
         "tag": "two_person_tent",
-        "text": "Need a light 2-person tent for a graduation road trip."
+        "text": "Need a light 2-person tent for a grad road trip."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Happy to meet outside the library with it folded flat."
+          "text": "Folds flat — happy to meet outside the library."
         }
       ],
       "handoff": "public_spot",
@@ -55,17 +55,17 @@
       "offer": {
         "category": "audio",
         "tag": "turntable",
-        "text": "Belt-drive turntable with dust cover, fresh needle."
+        "text": "Belt-drive turntable w/ dust cover, put a new stylus on in March."
       },
       "want": {
         "category": "tools",
         "tag": "socket_set",
-        "text": "Trying to get a basic metric socket set for my first apartment."
+        "text": "Basic metric socket set so I can actually put IKEA stuff together at my new place."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Can carry it over to Campus Library Plaza on Saturday afternoon."
+          "text": "Can carry it over to Campus Library Plaza Saturday afternoon if dorm pickup doesn't work."
         }
       ],
       "handoff": "doorstep_pickup",
@@ -78,7 +78,7 @@
       "offer": {
         "category": "furniture",
         "tag": "desk_lamp",
-        "text": "Clamp-on architect desk lamp with warm LED bulb."
+        "text": "Clamp-on architect lamp (warm LED bulb already in it). Clips onto dorm desks."
       },
       "want": {
         "category": "kitchen",
@@ -96,12 +96,12 @@
       "offer": {
         "category": "books",
         "tag": "design_books",
-        "text": "Stack of 6 industrial design and typography books."
+        "text": "6 industrial design & type books I don't want to ship back — some pencil notes in margins."
       },
       "want": {
         "category": "furniture",
         "tag": "desk_lamp",
-        "text": "Any sturdy reading lamp for late nights."
+        "text": "Any solid reading lamp, my overhead light is brutal."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -114,12 +114,12 @@
       "offer": {
         "category": "kitchen",
         "tag": "rice_cooker",
-        "text": "Compact 3-cup rice cooker, nonstick pot still clean."
+        "text": "Little 3-cup rice cooker, inner pot isn't scratched at all."
       },
       "want": {
         "category": "books",
         "tag": "board_games",
-        "text": "Good two-player strategy board games for rainy weekends."
+        "text": "Decent 2-player board games for rainy weekends."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -132,12 +132,12 @@
       "offer": {
         "category": "camera",
         "tag": "instant_camera",
-        "text": "Mini instant camera plus one unopened pack of film."
+        "text": "Mini instant camera + one sealed pack of film I never opened."
       },
       "want": {
         "category": "outdoors",
         "tag": "sleeping_pad",
-        "text": "Foam or inflatable sleeping pad for car camping."
+        "text": "Sleeping pad (foam or inflatable) for car camping."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -150,17 +150,17 @@
       "offer": {
         "category": "furniture",
         "tag": "bookshelf",
-        "text": "Narrow 4-tier pine bookshelf, breaks down flat."
+        "text": "Skinny 4-tier pine bookshelf. Already unscrewed it once so it comes apart quick."
       },
       "want": {
         "category": "kitchen",
         "tag": "cast_iron",
-        "text": "Seasoned cast iron pan I can take to my new place."
+        "text": "Good seasoned cast iron skillet I can pack for my new apartment."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Can break the shelf flat and bring it down to Campus Library Plaza on Sunday."
+          "text": "Can break it down flat and haul it over to Campus Library Plaza on Sunday."
         }
       ],
       "handoff": "doorstep_pickup",
@@ -173,12 +173,12 @@
       "offer": {
         "category": "books",
         "tag": "cookbooks",
-        "text": "Four easy vegetarian weeknight cookbooks."
+        "text": "4 weeknight veg cookbooks — actually used them, not pristine, still totally clean."
       },
       "want": {
         "category": "camera",
         "tag": "tripod",
-        "text": "Light tabletop or travel tripod for phone and mirrorless."
+        "text": "Small travel tripod for phone/mirrorless."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -191,17 +191,17 @@
       "offer": {
         "category": "outdoors",
         "tag": "camp_stove",
-        "text": "Two-burner propane camp stove, igniter works."
+        "text": "2-burner propane camp stove. Igniter still clicks right on."
       },
       "want": {
         "category": "furniture",
         "tag": "bookshelf",
-        "text": "Slim wooden shelf that fits in a hatchback."
+        "text": "Narrow wooden shelf that'll fit in a hatchback."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Happy to toss in a half-full propane canister if you meet on campus."
+          "text": "I'll throw in a half-full propane canister if we meet on campus."
         }
       ],
       "handoff": "public_spot",
@@ -214,12 +214,12 @@
       "offer": {
         "category": "camera",
         "tag": "tripod",
-        "text": "Aluminum travel tripod with carry pouch."
+        "text": "Aluminum travel tripod w/ zip pouch, weighs almost nothing."
       },
       "want": {
         "category": "books",
         "tag": "design_books",
-        "text": "Graphic or product design books before I pack."
+        "text": "Graphic or product design books before I pack up."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -232,12 +232,12 @@
       "offer": {
         "category": "bike",
         "tag": "bike_rack",
-        "text": "Rear aluminum bike rack with clip-on canvas pannier."
+        "text": "Rear aluminum bike rack + clip-on canvas pannier (a bit dusty from winter riding)."
       },
       "want": {
         "category": "outdoors",
         "tag": "camp_stove",
-        "text": "Camp stove for a weekend trip after finals."
+        "text": "Camp stove for a weekend trip right after finals."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -250,17 +250,17 @@
       "offer": {
         "category": "audio",
         "tag": "bookshelf_speakers",
-        "text": "Pair of compact powered desk speakers, warm sound."
+        "text": "Small powered desk speakers, surprisingly warm sound for dorm size."
       },
       "want": {
         "category": "kitchen",
         "tag": "stand_mixer",
-        "text": "Small mixer for baking bread with roommates."
+        "text": "Countertop mixer — trying to bake bread with my roommates next semester."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Includes 3.5mm audio cable; can test them together at the student union."
+          "text": "Aux cable included, happy to plug them in at the student union so you can hear them."
         }
       ],
       "handoff": "public_spot",
@@ -273,12 +273,12 @@
       "offer": {
         "category": "outdoors",
         "tag": "sleeping_pad",
-        "text": "Insulated backpacking pad, holds air all night."
+        "text": "Insulated backpacking pad — no slow leaks, held air fine in April."
       },
       "want": {
         "category": "books",
         "tag": "cookbooks",
-        "text": "Budget-friendly cooking books for post-grad life."
+        "text": "Cheap/easy cookbooks for post-grad cooking."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -291,12 +291,12 @@
       "offer": {
         "category": "books",
         "tag": "board_games",
-        "text": "Wingspan and Azul, all pieces counted."
+        "text": "Wingspan + Azul. Double-checked the pieces last night, nothing missing."
       },
       "want": {
         "category": "audio",
         "tag": "bookshelf_speakers",
-        "text": "Decent desk speakers for my room."
+        "text": "Decent pair of desk speakers for my room."
       },
       "concessions": [],
       "handoff": "public_spot",

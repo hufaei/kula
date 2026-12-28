@@ -9,17 +9,17 @@
       "offer": {
         "category": "repair",
         "tag": "soldering",
-        "text": "I fix small electronics and do circuit soldering at the cafe on Saturdays."
+        "text": "I run the Saturday soldering bench — happy to troubleshoot small electronics, amps, switches, or circuit boards."
       },
       "want": {
         "category": "monitor",
         "tag": "monitor_24",
-        "text": "Need an extra 24-inch monitor for reading schematics at my bench."
+        "text": "Could really use an extra 24-inch monitor at my bench so I'm not squinting at schematics on a phone."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "I'll take a look first on Saturday and solder or replace bad components; if it needs parts, you buy them."
+          "text": "Bring it by Saturday and I'll open it up, diagnose, and solder any bad joints/parts; you just cover replacement components if it needs any."
         }
       ],
       "handoff": "public_spot",
@@ -32,17 +32,17 @@
       "offer": {
         "category": "repair",
         "tag": "bike_tuneup",
-        "text": "Full bike brake, cable, and derailleur tune-up on Saturday mornings."
+        "text": "Full Saturday morning bike tune-up — brakes, cables, and getting stubborn derailleurs shifting cleanly again."
       },
       "want": {
         "category": "kitchen",
         "tag": "cast_iron",
-        "text": "Heavy cast iron skillet for camp cooking."
+        "text": "Heavy cast iron skillet for camping."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Labor only; owner brings replacement brake pads or cables if worn."
+          "text": "My labor's covered; bring new brake pads or cables if yours are shot."
         }
       ],
       "handoff": "public_spot",
@@ -55,7 +55,7 @@
       "offer": {
         "category": "tools",
         "tag": "stud_finder",
-        "text": "Digital stud finder plus 24-inch magnetic level."
+        "text": "Digital stud finder + 24-inch magnetic level from my spare tool bag."
       },
       "want": {
         "category": "books",
@@ -73,7 +73,7 @@
       "offer": {
         "category": "repair",
         "tag": "bike_tuneup",
-        "text": "Wheel truing and flat-tire overhaul at the Saturday bike table."
+        "text": "Wheel truing & flat-tire overhaul at the Saturday bike stand."
       },
       "want": {
         "category": "furniture",
@@ -83,7 +83,7 @@
       "concessions": [
         {
           "id": "c1",
-          "text": "Can work on any commuter or hybrid bike; bring spare tube if needed."
+          "text": "Works for any commuter or hybrid bike — bring a spare inner tube if yours is torn."
         }
       ],
       "handoff": "public_spot",
@@ -96,7 +96,7 @@
       "offer": {
         "category": "furniture",
         "tag": "desk_lamp",
-        "text": "Heavy metal shop lamp with fresh daylight bulb."
+        "text": "Heavy metal shop lamp, just put a bright daylight LED bulb in it."
       },
       "want": {
         "category": "books",
@@ -114,7 +114,7 @@
       "offer": {
         "category": "kitchen",
         "tag": "cast_iron",
-        "text": "Restored 12-inch cast iron pan, freshly re-seasoned."
+        "text": "Rescued a rusty 12-inch cast iron pan, stripped and re-seasoned it twice."
       },
       "want": {
         "category": "outdoors",
@@ -132,12 +132,12 @@
       "offer": {
         "category": "audio",
         "tag": "bookshelf_speakers",
-        "text": "Refurbished pair of compact studio monitors, clean wiring."
+        "text": "Fixed-up pair of small studio monitors, redid the loose input jacks."
       },
       "want": {
         "category": "tools",
         "tag": "pressure_washer",
-        "text": "Pressure washer to clean grease off shop mats."
+        "text": "Pressure washer to blast grease off our shop mats."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -150,12 +150,12 @@
       "offer": {
         "category": "books",
         "tag": "design_books",
-        "text": "Industrial design and repair-culture book bundle."
+        "text": "Small stack of industrial design & right-to-repair books."
       },
       "want": {
         "category": "kitchen",
         "tag": "rice_cooker",
-        "text": "Small rice cooker for cafe lunch shifts."
+        "text": "Little rice cooker for Saturday cafe lunch shifts."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -168,12 +168,12 @@
       "offer": {
         "category": "bike",
         "tag": "bike_rack",
-        "text": "Sturdy steel rear rack salvaged and repainted matte black."
+        "text": "Salvaged steel rear bike rack, sanded the rust off and hit it with matte black."
       },
       "want": {
         "category": "camera",
         "tag": "tripod",
-        "text": "Tripod for filming repair tutorials."
+        "text": "Tripod for shooting short repair how-to clips."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -186,12 +186,12 @@
       "offer": {
         "category": "camera",
         "tag": "tripod",
-        "text": "Vintage metal tripod, rock solid for bench macro shots."
+        "text": "Old all-metal tripod, zero wobble for overhead bench photos."
       },
       "want": {
         "category": "kitchen",
         "tag": "stand_mixer",
-        "text": "Countertop mixer for Saturday cafe scones."
+        "text": "Countertop mixer for baking Saturday cafe scones."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -204,17 +204,17 @@
       "offer": {
         "category": "tools",
         "tag": "pressure_washer",
-        "text": "Repaired electric pressure washer with 25-degree nozzle."
+        "text": "Rebuilt electric pressure washer w/ 25-degree tip, holds full pressure again."
       },
       "want": {
         "category": "furniture",
         "tag": "bookshelf",
-        "text": "Narrow wooden shelf for parts bins."
+        "text": "Narrow wooden shelf for organizing parts bins."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Can bring the washer to Saturday Fixit Cafe so you can test the spray wand there."
+          "text": "I can throw it in the trunk for Saturday Fixit Cafe so you can test the wand there."
         }
       ],
       "handoff": "doorstep_pickup",
@@ -227,7 +227,7 @@
       "offer": {
         "category": "outdoors",
         "tag": "camp_stove",
-        "text": "Refurbished twin-burner camp stove with new regulator."
+        "text": "Refurbished twin-burner camp stove with a brand-new regulator."
       },
       "want": {
         "category": "books",
@@ -245,7 +245,7 @@
       "offer": {
         "category": "books",
         "tag": "board_games",
-        "text": "Carcassonne plus expansion, box slightly scuffed."
+        "text": "Carcassonne + expansion, box corners are scuffed from moves, all tiles there."
       },
       "want": {
         "category": "outdoors",
@@ -263,12 +263,12 @@
       "offer": {
         "category": "kitchen",
         "tag": "stand_mixer",
-        "text": "Rewired classic stand mixer, quiet gears."
+        "text": "Rewired an older stand mixer and packed fresh food-grade grease in the gears."
       },
       "want": {
         "category": "camera",
         "tag": "instant_camera",
-        "text": "Instant camera to snap fixed-item wall photos."
+        "text": "Instant camera for our 'fixed it!' bulletin wall."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -291,7 +291,7 @@
       "concessions": [
         {
           "id": "c1",
-          "text": "Usually workshop pickup, or I can meet outside the library on Saturday afternoon."
+          "text": "Usually workshop pickup, or I can meet outside the library Saturday afternoon."
         }
       ],
       "handoff": "doorstep_pickup",

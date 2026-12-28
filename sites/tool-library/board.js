@@ -36,16 +36,16 @@ async function renderBoard() {
       head.append(left, right);
 
       const offerBox = el("div");
-      offerBox.append(el("span", "kula-field-label", "Offering"), el("p", "kula-field-text", item.offer?.text || ""));
+      offerBox.append(el("span", "kula-field-label", "Available to swap"), el("p", "kula-field-text", item.offer?.text || ""));
 
       const wantBox = el("div");
-      wantBox.append(el("span", "kula-field-label", "Looking for"), el("p", "kula-field-text", item.want?.text || ""));
+      wantBox.append(el("span", "kula-field-label", "Wanted"), el("p", "kula-field-text", item.want?.text || ""));
 
       li.append(head, offerBox, wantBox);
 
       if (item.concessions?.length) {
-        const notes = item.concessions.map(c => `[${c.id}] ${c.text}`).join(" ");
-        li.append(el("p", "kula-concession", `Published flexibility: ${notes}`));
+        const notes = item.concessions.map(c => c.text).join(" ");
+        li.append(el("p", "kula-concession", `Counter note: ${notes}`));
       }
       listEl.append(li);
     }

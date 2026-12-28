@@ -9,17 +9,17 @@
       "offer": {
         "category": "camera",
         "tag": "film_camera",
-        "text": "Olympus OM-1 35mm film camera with 50mm lens, shutter snaps clean."
+        "text": "Olympus OM-1 35mm film camera with 50mm lens — shutter still snaps clean, just sitting in my closet."
       },
       "want": {
         "category": "repair",
         "tag": "stereo_amp_repair",
-        "text": "Grandpa's old stereo amp has this loud hum now. Anyone handy with old electronics?"
+        "text": "Grandpa's old stereo amp started making a loud hum. Anyone in the neighborhood handy with old audio gear?"
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Happy to pay for capacitors or small parts if someone can diagnose and fix it."
+          "text": "Totally fine paying for capacitors or whatever small parts it needs if someone can figure out what's wrong and fix it."
         }
       ],
       "handoff": "public_spot",
@@ -32,17 +32,17 @@
       "offer": {
         "category": "bike",
         "tag": "commuter_bike",
-        "text": "Steel-frame 7-speed city commuter bike with fenders and bell."
+        "text": "Steel-frame 7-speed city commuter bike with fenders and a brass bell — kids outgrew riding with me on it."
       },
       "want": {
         "category": "tools",
         "tag": "woodworking_router",
-        "text": "Hoping to find a compact woodworking router for porch shelf trim."
+        "text": "ISO a small trim router to finish the edges on our porch shelves."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Usually porch pickup, but I can meet at Library Front Steps on Sunday afternoon."
+          "text": "Normally porch pickup, or I can bring it by Library Front Steps Sunday afternoon."
         }
       ],
       "handoff": "doorstep_pickup",
@@ -55,17 +55,17 @@
       "offer": {
         "category": "kitchen",
         "tag": "espresso_machine",
-        "text": "Manual lever espresso maker with tamper, makes solid shots."
+        "text": "Manual lever espresso maker + tamper. Pulls a great shot once you dial it in, we just switched to pour-over."
       },
       "want": {
         "category": "furniture",
         "tag": "standing_desk",
-        "text": "Looking for a tabletop standing desk riser for home office days."
+        "text": "Looking for a tabletop standing desk riser for WFH days."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Can meet at the library steps Saturday morning."
+          "text": "I'm usually at the library steps Saturday morning anyway."
         }
       ],
       "handoff": "public_spot",
@@ -78,12 +78,12 @@
       "offer": {
         "category": "kitchen",
         "tag": "cast_iron",
-        "text": "12-inch seasoned cast iron skillet, barely used."
+        "text": "12-inch cast iron skillet, barely used — too heavy for my wrist."
       },
       "want": {
         "category": "outdoors",
         "tag": "camp_stove",
-        "text": "Simple camp stove for family park picnics."
+        "text": "Simple camp stove for park picnics with the family."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -96,17 +96,17 @@
       "offer": {
         "category": "kitchen",
         "tag": "stand_mixer",
-        "text": "Older countertop stand mixer with dough hook and whisk."
+        "text": "Older countertop stand mixer with dough hook & whisk. Loud like a tractor, still mixes bread dough fine."
       },
       "want": {
         "category": "tools",
         "tag": "pressure_washer",
-        "text": "Would love an electric pressure washer for the back patio."
+        "text": "Hoping to swap for an electric pressure washer — back patio is green with moss."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Heavy to carry, but I can drive it to Library Front Steps on Saturday morning."
+          "text": "Bit of a brick to carry, happy to drive it over to Library Front Steps Saturday morning."
         }
       ],
       "handoff": "doorstep_pickup",
@@ -119,7 +119,7 @@
       "offer": {
         "category": "books",
         "tag": "cookbooks",
-        "text": "Sourdough and Mediterranean cooking books, great condition."
+        "text": "Sourdough + Mediterranean cookbooks, basically like new."
       },
       "want": {
         "category": "furniture",
@@ -137,12 +137,12 @@
       "offer": {
         "category": "outdoors",
         "tag": "sleeping_pad",
-        "text": "Wide foam camp pad, clean and rolled with straps."
+        "text": "Wide foam camp pad, wiped down and rolled with its straps."
       },
       "want": {
         "category": "bike",
         "tag": "bike_rack",
-        "text": "Rear rack so I can haul groceries by bike."
+        "text": "Rear bike rack so I stop strapping groceries to my handlebars."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -155,17 +155,17 @@
       "offer": {
         "category": "furniture",
         "tag": "bookshelf",
-        "text": "Solid pine 3-shelf bookcase, sturdy."
+        "text": "Solid pine 3-shelf bookcase, super sturdy, few scuffs on the bottom edge."
       },
       "want": {
         "category": "kitchen",
         "tag": "rice_cooker",
-        "text": "Reliable small rice cooker for quick dinners."
+        "text": "Small no-fuss rice cooker for weeknight dinners."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Fits in a hatchback; happy to meet at the library parking lot if doorstep pickup is tricky."
+          "text": "Fits in my hatchback — can meet in the library parking lot if porch pickup is awkward."
         }
       ],
       "handoff": "doorstep_pickup",
@@ -178,12 +178,12 @@
       "offer": {
         "category": "camera",
         "tag": "tripod",
-        "text": "Compact tripod with quick-release plate."
+        "text": "Compact tripod with quick-release plate, left over from when I sold my DSLR."
       },
       "want": {
         "category": "books",
         "tag": "board_games",
-        "text": "Board games for neighborhood game night."
+        "text": "Board games for our Friday neighborhood game night."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -196,12 +196,12 @@
       "offer": {
         "category": "furniture",
         "tag": "desk_lamp",
-        "text": "Brass-finish swing-arm reading lamp."
+        "text": "Brass swing-arm reading lamp, works great."
       },
       "want": {
         "category": "tools",
         "tag": "stud_finder",
-        "text": "Need a stud finder and level to hang kitchen shelves."
+        "text": "Need a stud finder & level so I don't punch five extra holes hanging kitchen shelves."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -214,7 +214,7 @@
       "offer": {
         "category": "books",
         "tag": "board_games",
-        "text": "Ticket to Ride and Codenames, lightly played."
+        "text": "Ticket to Ride + Codenames, played maybe three times."
       },
       "want": {
         "category": "kitchen",
@@ -232,12 +232,12 @@
       "offer": {
         "category": "audio",
         "tag": "bookshelf_speakers",
-        "text": "Vintage wood-grain passive bookshelf speakers."
+        "text": "Old wood-grain passive bookshelf speakers from our living room setup."
       },
       "want": {
         "category": "outdoors",
         "tag": "sleeping_pad",
-        "text": "Spare camping pad for guests."
+        "text": "Spare camp pad for when friends visit."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -250,17 +250,17 @@
       "offer": {
         "category": "bike",
         "tag": "folding_bike",
-        "text": "Older single-speed folding bike, needs mild brake tweak."
+        "text": "Older single-speed folding bike — rides okay, rear brake could use a quick tweak."
       },
       "want": {
         "category": "books",
         "tag": "design_books",
-        "text": "Industrial design or bike-frame building books."
+        "text": "Industrial design or bike-building books."
       },
       "concessions": [
         {
           "id": "c1",
-          "text": "Can fold it into the trunk and bring it to Campus Library Plaza on Saturday."
+          "text": "Folds right into my trunk, happy to drop by Campus Library Plaza on Saturday."
         }
       ],
       "handoff": "doorstep_pickup",
@@ -273,12 +273,12 @@
       "offer": {
         "category": "kitchen",
         "tag": "rice_cooker",
-        "text": "Simple one-button rice cooker with steamer tray."
+        "text": "Basic one-button rice cooker with steamer basket, super reliable."
       },
       "want": {
         "category": "camera",
         "tag": "instant_camera",
-        "text": "Instant camera for a birthday scrapbook."
+        "text": "Instant camera for my daughter's birthday scrapbook."
       },
       "concessions": [],
       "handoff": "public_spot",
@@ -291,12 +291,12 @@
       "offer": {
         "category": "outdoors",
         "tag": "camp_stove",
-        "text": "Foldable camp stove with wind guard."
+        "text": "Folding camp stove with wind guard, still in its stuff sack."
       },
       "want": {
         "category": "books",
         "tag": "design_books",
-        "text": "Architecture or woodworking design books."
+        "text": "Architecture or woodworking books."
       },
       "concessions": [],
       "handoff": "public_spot",
