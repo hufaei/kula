@@ -1,4 +1,5 @@
 // Single module entry for Kula Hub: enforces 3-day BYOK TTL + optional clear-on-close, mounts official runtime, wires HubApp, and owns P4 confirmation dialog.
+import { COMMUNITY_META } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
 import { deriveMeetingDefaults } from "./lib/proposal.js";
 import { initHubApp } from "./hub-app.js";
@@ -67,12 +68,12 @@ if (typeof window !== "undefined") {
 }
 
 export class AssistantMount {
-  static GREETING = "I can query the four community swap boards privately, find multi-party swap rings in code, and create a swap proposal once you confirm.";
+  static GREETING = "I can ask community boards for listings, check specific conditions with AI and help you invite each person.";
 
   static DIALOGS = {
     issue_proposal: {
       title: "Create this swap proposal?",
-      sentence: "We will generate a shareable confirmation link for each member in the swap ring below. Nothing is emailed automatically; you copy each link into that community's board.",
+      sentence: "Kula creates one link per person. You choose when to share each invitation in the member’s board chat.",
       confirm: "Create the proposal",
       decline: "Don't create it",
     },
@@ -85,20 +86,26 @@ export class AssistantMount {
     if (!ring) {
       return {
         Status: "No active swap ring yet — confirming will make no proposal.",
-        Privacy: "No personal details are collected or sent.",
+        Privacy: "No invitation will be created.",
       };
     }
     const meeting = deriveMeetingDefaults(ring);
-    const route = ring.nodes.map(n => n.member).join(" -> ") + " -> You";
+    const route = ring.nodes.map(n => n.member).join(" → ") + " → You";
     return {
+      "You give": ring.nodes[0].offer.text,
+      "You receive": ring.nodes.at(-1).offer.text,
       "Swap route": route,
-      "Communities": ring.communityKeys.join(", "),
-      "Meeting place": meeting.meetingPlace,
-      "Meeting time": meeting.meetingTime,
+      "Communities": ring.communityKeys.map(key => COMMUNITY_META[key].shortName).join(", "),
+      "Proposed handoff": meeting.meetingPlace,
+      "Proposed time": meeting.meetingTime,
+      ...(meeting.serviceTime ? { "Separate service": meeting.serviceTime } : {}),
+      ...Object.fromEntries(ring.edges.flatMap((edge, i) => edge.prescreen?.terms
+        ? [[`${ring.nodes[i].member} → ${ring.nodes[(i + 1) % ring.nodes.length].member}`, edge.prescreen.terms]]
+        : [])),
       "Confirmation status": ring.isRepaired
         ? "Pre-screen passed only — every member must confirm on their own board."
         : "Exact match — every member must confirm on their own board.",
-      "Privacy": "No email, phone number, or home address is included.",
+      "Privacy": "Each invitation contains the group’s names, items and terms. Only share it with participants.",
     };
   }
 
@@ -193,7 +200,7 @@ export class AssistantMount {
 
   static async consent(info) {
     // Open the assistant drawer automatically so the visitor can approve/decline the partner card.
-    AssistantMount.app?.openDrawer();
+    AssistantMount.app?.openDrawer({ consent: true });
     const answer = AssistantMount.defaultConsent(info);
     AssistantMount.focusConsentCard();
     const decision = await answer;
@@ -225,7 +232,9 @@ export class AssistantMount {
     heading.autofocus = true;
     const sentence = document.createElement("p");
     sentence.textContent = content.sentence;
-    dialog.append(heading, sentence);
+    const details = document.createElement("div");
+    details.className = "review-body";
+    details.append(sentence);
 
     const exact = document.createElement("details");
     const exactLabel = document.createElement("summary");
@@ -244,7 +253,7 @@ export class AssistantMount {
         dd.textContent = String(value);
         list.append(dt, dd);
       }
-      dialog.append(list);
+      details.append(list);
     } else {
       exact.open = true;
     }
@@ -257,7 +266,11 @@ export class AssistantMount {
     declineButton.textContent = content.decline;
     declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
     dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
-    dialog.append(exact, confirmButton, declineButton);
+    details.append(exact);
+    const actions = document.createElement("div");
+    actions.className = "review-actions";
+    actions.append(confirmButton, declineButton);
+    dialog.append(heading, details, actions);
     document.body.append(dialog);
     dialog.showModal();
   }

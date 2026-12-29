@@ -15,9 +15,16 @@
 
 .assistant-panels {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 6px;
+}
+
+.show-settings .assistant-panels [data-ns-slot="settings"] { order: -1; }
+.assistant-panels > * { min-width: 0; overflow-wrap: anywhere; }
+#agent-app .ns-settings-body :is(select, input) { max-width: 100%; min-width: 0; }
+@media (max-width: 600px) {
+  #agent-app :is(input, select, textarea) { font-size: 16px; }
 }
 
 #agent-app.ns-composed-app [data-ns-slot="chat"] {
@@ -246,7 +253,22 @@
 #agent-app .ns-devtoggle:not(.on):hover,
 #agent-app .ns-modal-close:hover { background: transparent; }
 #agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
-#agent-app .ns-consent { background: #fffbeb; }
+/* Give the board name, exact request and decisions room to appear together. */
+.show-consent #assistant { order: -1; }
+.show-consent #agent-app.ns-composed-app [data-ns-slot="chat"] {
+  height: clamp(420px, 100dvh - 240px, 520px);
+}
+#agent-app .ns-consent { background: #fffbeb; max-width: 100%; }
+#agent-app .ns-consent-actions button { min-height: 36px; }
+@media (max-width: 480px) {
+  .kula-drawer-body { padding: 10px 12px 20px; }
+  .show-settings #assistant { order: -1; }
+  #agent-app .ns-consent-actions { gap: 5px; }
+  #agent-app .ns-consent-actions button { padding: 6px 8px; min-height: 42px; }
+  #agent-app .ns-key-providers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #agent-app .ns-key-providers a { padding: 6px; gap: 4px; min-height: 42px; }
+  #agent-app #ns-apply { min-height: 42px; }
+}
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
 #agent-app .ns-msg { overflow-wrap: break-word; }
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
@@ -257,9 +279,9 @@ body > dialog h2 { margin: 0 0 10px; font: 400 1.24rem/1.3 Georgia, "Times New R
 body > dialog button { margin-right: 8px; }
 
 .assistant-review {
-  max-width: 540px;
+  max-width: 620px;
   width: 88%;
-  max-height: 85vh;
+  max-height: 90dvh;
   overflow: auto;
   border: 1px solid #cfcbc0;
   border-radius: 10px;
@@ -283,6 +305,14 @@ body > dialog button { margin-right: 8px; }
   background: rgba(20, 20, 19, 0.36);
 }
 
+.assistant-review[open] { display: flex; flex-direction: column; }
+.assistant-review h2 { margin: 0 0 12px; line-height: 1.2; }
+.assistant-review .review-body { overflow: auto; overscroll-behavior: contain; min-height: 0; }
+.assistant-review .review-body p { margin-top: 0; }
+.assistant-review .review-actions {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  border-top: 1px solid #e4e1d6; padding-top: 16px;
+}
 .assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 6px 16px; margin: 14px 0; }
 .assistant-review dt { font-weight: 600; color: #5d5b54; }
 .assistant-review dd { margin: 0; overflow-wrap: anywhere; }
@@ -306,6 +336,8 @@ body > dialog button { margin-right: 8px; }
 }
 
 @media (max-width: 760px) {
+  .assistant-review { width: calc(100% - 24px); padding: 18px; max-height: 94dvh; }
+  .assistant-review button { min-height: 44px; padding: 10px 12px; flex: 1 1 auto; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }

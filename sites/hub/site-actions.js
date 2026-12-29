@@ -1,89 +1,109 @@
-// Hub page-local website_* actions: find_rings (read) and issue_proposal (irreversible).
+// Hub actions expose counts, exact check IDs and outcomes. Listings stay in the browser.
 import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
 
 const OFFER_KEYS = COMMUNITY_KEYS.map(k => `offers_${k}`);
 const PRESCREEN_KEYS = COMMUNITY_KEYS.map(k => `prescreen_${k}`);
-const VALID_TAGS_HELP = allCatalogOptions().map(o => `${o.category}/${o.tag}`).join(", ");
+const catalog = allCatalogOptions();
+const text = { type: "string" };
+const count = { type: "integer", minimum: 0 };
+const object = (properties, required = Object.keys(properties)) =>
+  ({ type: "object", properties, required, additionalProperties: false });
+const list = items => ({ type: "array", items });
+const receipt = fields => object({ ok: { type: "boolean" }, reason: text, summary: text, ...fields }, ["ok"]);
+const matchOutput = receipt({
+  status: { type: "string", enum: ["ring", "empty", "gaps", "incomplete", "failed", "none", "unmatched"] },
+  rings: count, loadedListings: count, loadedCommunities: count,
+  isRepaired: { type: "boolean" }, people: count, communities: list(text),
+  checks: list(object({ offer_id: text, want_id: text, status: { type: "string", enum: ["pass", "fail", "missing"] } })),
+  gaps: list(object({ fromId: text, toId: text, community: text, network: text, kind: text, request: text })),
+});
+
+function mappingFields(side) {
+  return {
+    [`${side}_category`]: {
+      type: "string", enum: [...new Set(catalog.map(o => o.category)), "unmatched"],
+      description: `Only when mapping free text. Supply with ${side}_tag.`,
+    },
+    [`${side}_tag`]: {
+      type: "string", enum: [...catalog.map(o => o.tag), "unmatched"],
+      description: `Catalog tag for ${side}_category. If unknown, set both fields to unmatched.`,
+    },
+  };
+}
+
+// Report the current check *before* the model replies. A successful tool call
+// alone establishes neither a valid pre-screen nor a member's agreement.
+export function matchReport(state, requested) {
+  const result = state.lastRingResult;
+  const checks = state.checkResults(requested);
+  const report = {
+    ok: true, status: result.status, rings: result.rings.length, checks,
+    loadedListings: result.stats.nodeCount, loadedCommunities: result.stats.communityCount,
+  };
+  if ([state.youConfig.offer, state.youConfig.want].some(item => item.tag === "unmatched")) {
+    return { ...report, status: "unmatched", summary: "An item is outside the catalog. Edit the item and try again." };
+  }
+  if (result.activeRing) {
+    const { nodes, isRepaired, communityKeys } = result.activeRing;
+    return {
+      ...report, people: nodes.length, isRepaired, communities: communityKeys,
+      summary: isRepaired
+        ? `A ${nodes.length}-person swap passed its checks. Members still need to confirm.`
+        : `Found an exact ${nodes.length}-person swap. Members still need to confirm.`,
+    };
+  }
+  const failed = checks.some(c => c.status === "fail");
+  const changed = result.status === "gaps" && (failed ||
+    checks.some((c, i) => c.status === "missing" && !state.currentGap(requested[i])));
+  if (!changed && (failed || (result.status === "none" && result.failedGaps.length))) {
+    return { ...report, status: "failed", summary: "A published condition didn’t match. You can try another route." };
+  }
+  if (!changed && (checks.some(c => c.status === "missing") || state.retryGaps.length)) {
+    return { ...report, status: "incomplete", summary: "Some checks are still open. Retry only the missing checks when you’re ready." };
+  }
+  if (result.status === "gaps") {
+    const gaps = result.gaps.map(g => ({
+      fromId: g.fromId, toId: g.toId, community: g.fromCommunity,
+      network: COMMUNITY_META[g.fromCommunity].networkName, kind: g.kind, request: g.prescreenPrompt,
+    }));
+    if (changed) {
+      const reason = failed ? "A condition on the previous route didn’t match." : "The available swap has changed.";
+      return { ...report, gaps, summary: `${reason} Review the new route before asking the boards to check it.` };
+    }
+    return { ...report, gaps, summary: `Found a possible swap across ${report.loadedListings} listings. ${gaps.length === 1 ? "One condition needs" : gaps.length + " conditions need"} checking before a proposal.` };
+  }
+  if (result.status === "empty") {
+    return { ...report, summary: state.offersByCommunity.size ? "No eligible listings on the boards checked." : "No community data loaded yet." };
+  }
+  return { ...report, summary: `No swap found among the ${report.loadedListings} eligible listings checked.` };
+}
 
 export function createHubActionHandlers(state = hubState) {
   return {
     findRings(args, context) {
-      state.applyOptionalFindArgs(args);
-      state.ingestSlyData(context?.slyData || {});
-      const result = state.computeRings();
-
-      if (result.status === "empty") {
-        return {
-          ok: true,
-          rings: 0,
-          summary: "0 rings; no community data loaded yet.",
-        };
+      if (state.activeProposal) {
+        return { ok: false, reason: "Finish or dismiss the open proposal before searching again." };
       }
-      if (result.status === "ring") {
-        const route = result.activeRing.nodes.map(n => n.member).join(" -> ") + " -> You";
-        return {
-          ok: true,
-          rings: result.rings.length,
-          isRepaired: result.activeRing.isRepaired,
-          route,
-          communities: result.activeRing.communityKeys,
-          summary: result.activeRing.isRepaired
-            ? `1 swap ring found (${route}). Gap checks are pre-screens only, not final member confirmation.`
-            : `1 exact swap ring found (${route}). Members still need to confirm.`,
-        };
-      }
-      if (state.failedGapAttempts.size > 0 || (result.status === "none" && result.failedGaps.length > 0)) {
-        const reasons = [
-          ...[...state.failedGapAttempts.values()].map(f => `${f.gap.fromId}->${f.gap.toId}: ${f.reason}`),
-          ...(result.status === "none" ? result.failedGaps.map(g => `${g.fromId}->${g.toId}: ${g.reason}`) : []),
-        ];
-        return {
-          ok: true,
-          rings: 0,
-          failedGaps: reasons,
-          summary: `0 rings; pre-screen did not pass (${reasons.join("; ")}). Offer to exclude that member and search again.`,
-        };
-      }
-      if (result.status === "gaps") {
-        const gapList = result.gaps.map(g => ({
-          fromId: g.fromId,
-          toId: g.toId,
-          community: g.fromCommunity,
-          network: COMMUNITY_META[g.fromCommunity]?.networkName || g.fromCommunity,
-          kind: g.kind,
-          reason: g.reason,
-        }));
-        return {
-          ok: true,
-          rings: 0,
-          loadedListings: result.stats.nodeCount,
-          loadedCommunities: result.stats.communityCount,
-          gaps: gapList,
-          summary: `0 rings across ${result.stats.nodeCount} listings (${result.stats.communityCount} boards); ${gapList.length} repairable gap(s) found. Boards are already cached — to pre-screen, call ONLY the listed gap network(s) with offer_id=fromId and want_id=toId; do NOT re-query all 4 boards.`,
-        };
-      }
-      return {
-        ok: true,
-        rings: 0,
-        loadedListings: result.stats.nodeCount,
-        summary: `0 rings and no repairable swap gaps across ${result.stats.nodeCount} listings.`,
-      };
+      const input = state.validateOptionalFindArgs(args);
+      if (!input.ok) return input;
+      if (input.patch) state.setYouConfig(input.patch);
+      const data = context?.slyData || {};
+      const requested = state.pendingGapChecks.size
+        ? [...state.pendingGapChecks.values()]
+        : (state.lastRingResult?.gaps || []).filter(g => data[`prescreen_${g.fromCommunity}`]);
+      state.ingestSlyData(data);
+      state.computeRings();
+      return matchReport(state, requested);
     },
 
     async issueProposal() {
       const created = await state.createProposalFromActiveRing();
-      if (!created.ok) {
-        return { ok: false, reason: created.reason };
-      }
+      if (!created.ok) return { ok: false, reason: created.reason };
       const p = created.proposal;
       return {
-        ok: true,
-        proposalId: p.id,
-        memberCount: p.members.length,
-        meetingPlace: p.meetingPlace,
-        meetingTime: p.meetingTime,
-        summary: `Proposal ${p.id} ready for ${p.members.length} members (${p.meetingPlace}, ${p.meetingTime}). Share each member's link via their community board.`,
+        ok: true, proposalId: p.id, memberCount: p.members.length,
+        summary: `Proposal ready for ${p.members.length} members. Share each invitation in the member’s board chat.`,
         sly_data: { proposal_id: p.id },
       };
     },
@@ -92,33 +112,23 @@ export function createHubActionHandlers(state = hubState) {
 
 export function registerActions(actions) {
   const h = createHubActionHandlers(hubState);
-
+  const pairs = catalog.map(o => `${o.category}/${o.tag}`).join(", ");
   actions.register({
     name: "find_rings",
-    description: "Find multi-party swap rings and repairable gaps from community offers and pre-screens. Changes nothing. Call with {} after community boards reply, never in the same step as partner calls.",
+    description: `Match the current form after all boards reply. Omit every field unless the form requests free-text mapping. For mapping use these category/tag pairs: ${pairs}.`,
     effect: "read",
     slyData: { reads: [...OFFER_KEYS, ...PRESCREEN_KEYS], writes: [] },
-    inputSchema: {
-      type: "object",
-      properties: {
-        offer_category: { type: "string", maxLength: 32, description: `Optional catalog category id for what the visitor offers (or 'unmatched'). Valid category/tag pairs: ${VALID_TAGS_HELP}.` },
-        offer_tag: { type: "string", maxLength: 48, description: "Optional catalog tag id matching offer_category (or 'unmatched')." },
-        want_category: { type: "string", maxLength: 32, description: "Optional catalog category id for what the visitor wants (or 'unmatched')." },
-        want_tag: { type: "string", maxLength: 48, description: "Optional catalog tag id matching want_category (or 'unmatched')." },
-        public_spot_only: { type: "boolean", description: "Optional rule requiring public-place handoffs only." },
-      },
-      required: [],
-      additionalProperties: false,
-    },
+    inputSchema: object({ ...mappingFields("offer"), ...mappingFields("want") }, []),
+    outputSchema: matchOutput,
     execute: h.findRings,
   });
-
   actions.register({
     name: "issue_proposal",
-    description: "Create a swap proposal for the current active swap ring. Call only when the visitor asks to create a proposal. The browser always asks the visitor to confirm first.",
+    description: "Create a proposal for the active ring only on explicit request. Takes no arguments. The browser asks for confirmation.",
     effect: "irreversible",
     slyData: { reads: [], writes: ["proposal_id"] },
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    inputSchema: object({}),
+    outputSchema: receipt({ proposalId: text, memberCount: count }),
     execute: h.issueProposal,
   });
 }

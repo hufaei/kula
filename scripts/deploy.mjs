@@ -10,7 +10,9 @@ import { SITES } from "./build.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WRANGLER_PKG = "wrangler@4";
 const filter = new Set(process.argv.slice(2));
-const targets = filter.size ? SITES.filter(s => filter.has(s.dir)) : SITES;
+// Publish backward-compatible invitation readers before the Hub starts writing new links.
+const targets = SITES.filter(site => !filter.size || filter.has(site.dir))
+  .sort((a, b) => Number(a.key === "hub") - Number(b.key === "hub"));
 
 if (!targets.length) {
   console.error("No matching sites. Choices:", SITES.map(s => s.dir).join(", "));

@@ -14,6 +14,8 @@ const SHARED_DIR = path.join(ROOT, "shared");
 const RUNTIME_SRC = path.join(SHARED_DIR, "runtime");
 const HEADERS_TPL = path.join(SHARED_DIR, "headers-template.txt");
 
+const BOARD_LIBS = ["community-actions.js", "proposal.js", "catalog.js", "board.js", "board.css", "confirm.js", "confirm.css"];
+
 export const SITES = [
   {
     dir: "hub",
@@ -35,7 +37,7 @@ export const SITES = [
     localOrigin: "http://localhost:8081",
     host: "localhost",
     port: 8081,
-    sharedLibs: ["community-actions.js", "proposal.js"],
+    sharedLibs: BOARD_LIBS,
   },
   {
     dir: "riverside",
@@ -46,7 +48,7 @@ export const SITES = [
     localOrigin: "http://localhost:8082",
     host: "localhost",
     port: 8082,
-    sharedLibs: ["community-actions.js", "proposal.js"],
+    sharedLibs: BOARD_LIBS,
   },
   {
     dir: "fixit",
@@ -57,7 +59,7 @@ export const SITES = [
     localOrigin: "http://localhost:8083",
     host: "localhost",
     port: 8083,
-    sharedLibs: ["community-actions.js", "proposal.js"],
+    sharedLibs: BOARD_LIBS,
   },
   {
     dir: "tool-library",
@@ -68,7 +70,7 @@ export const SITES = [
     localOrigin: "http://localhost:8084",
     host: "localhost",
     port: 8084,
-    sharedLibs: ["community-actions.js", "proposal.js"],
+    sharedLibs: BOARD_LIBS,
   },
 ];
 
@@ -118,7 +120,7 @@ function syncSharedLibsFor(siteDir, libs, checkOnly) {
   const libDir = path.join(siteDir, "lib");
   for (const file of libs) {
     const src = path.join(SHARED_DIR, file);
-    if (!fs.existsSync(src)) continue;
+    if (!fs.existsSync(src)) throw new Error(`Missing shared library: ${file}`);
     const dst = path.join(libDir, file);
     if (checkOnly) {
       if (!fs.existsSync(dst) || !fs.readFileSync(src).equals(fs.readFileSync(dst))) {
@@ -134,7 +136,7 @@ function syncSharedLibsFor(siteDir, libs, checkOnly) {
 function syncTemplate(checkOnly) {
   const tplDir = path.join(ROOT, "templates", "community");
   if (!fs.existsSync(tplDir)) return;
-  syncSharedLibsFor(tplDir, ["community-actions.js", "proposal.js"], checkOnly);
+  syncSharedLibsFor(tplDir, BOARD_LIBS, checkOnly);
   const expectedHeaders = renderHeaders("community_swap_desk");
   const headersPath = path.join(tplDir, "_headers");
   if (checkOnly) {
@@ -194,6 +196,7 @@ export function buildAll({ syncSharedOnly = false, checkOnly = false, localStage
         `${s.network}.hocon`,
         `${s.network}.network.json`,
         "agent-manifest.json",
+        "index.html",
         "listings.json",
         "lib/catalog.js",
         ".well-known/nsdeploy.json",

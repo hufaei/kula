@@ -6,6 +6,7 @@
   <title>Kula — Community Swap Ring</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='16' fill='%23141413'/%3E%3Cg transform='rotate(-24 32 32)'%3E%3Ccircle cx='39' cy='32' r='13.5' stroke='%23E87A35' stroke-width='5.2'/%3E%3Cpath d='M28 19A13.5 13.5 0 0 1 38.4 28.2' stroke='%23141413' stroke-width='9.6'/%3E%3Ccircle cx='25' cy='32' r='13.5' stroke='%23F8F7F4' stroke-width='5.2'/%3E%3Cpath d='M27.6 40.4A13.5 13.5 0 0 0 35.6 45' stroke='%23141413' stroke-width='9.6'/%3E%3Cpath d='M25.5 35A13.5 13.5 0 0 0 39 45.5' stroke='%23E87A35' stroke-width='5.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="map.css">
   <link rel="stylesheet" href="assistant.css">
   <script type="module" src="site.js"></script>
 </head>
@@ -34,8 +35,11 @@
           </svg>
         </span>
         <span class="kula-wordmark">Kula</span>
+        <span class="kula-divider"></span>
+        <span class="kula-tagline">Community swaps</span>
       </div>
       <div class="kula-topbar-actions">
+        <span class="kula-demo">Sample listings</span>
         <button id="reset-session-btn" type="button" class="kula-ghost-btn" hidden>Reset</button>
         <button id="assistant-toggle" type="button" class="kula-drawer-trigger" aria-controls="assistant-drawer" aria-expanded="false" data-testid="assistant-toggle">
           <span id="assistant-dot" class="kula-status-dot" aria-hidden="true"></span>
@@ -45,39 +49,14 @@
     </div>
   </header>
 
-  <section class="kula-strip" aria-label="Swap preferences">
-    <div class="kula-strip-inner">
-      <div class="kula-strip-controls">
-        <label class="kula-strip-label" for="offer-input">Have</label>
-        <input id="offer-input" type="text" class="kula-combo" list="kula-catalog-list" autocomplete="off" placeholder="Anything you have to swap…">
-        <span class="kula-strip-arrow" aria-hidden="true">→</span>
-        <label class="kula-strip-label" for="want-input">Want</label>
-        <input id="want-input" type="text" class="kula-combo" list="kula-catalog-list" autocomplete="off" placeholder="What you want in return…">
-        <datalist id="kula-catalog-list"></datalist>
-        <label class="kula-rule-toggle">
-          <input id="public-spot-toggle" type="checkbox" checked>
-          <span>Public meetup</span>
-        </label>
-      </div>
-      <details id="examples-menu" class="kula-examples">
-        <summary class="kula-examples-trigger">
-          <span>Examples</span>
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
-        </summary>
-        <div id="preset-buttons" class="kula-examples-popover" role="group" aria-label="Example swaps"></div>
-      </details>
-    </div>
-    <div id="exclusion-chips" class="kula-chips-bar" aria-live="polite"></div>
-  </section>
-
   <div id="hub-notice" hidden role="status" aria-live="polite"></div>
 
   <main class="kula-workspace">
-    <!-- Left 62%: Permanent Topology Canvas -->
+
     <section class="kula-stage" aria-label="Swap network">
       <div class="kula-stage-head">
         <h1 id="map-heading" class="kula-serif-title">Swap network</h1>
-        <span id="map-counter" class="kula-metric kula-num" data-testid="map-counter">4 boards · local</span>
+        <span id="map-counter" class="kula-metric kula-num" data-testid="map-counter" role="status" aria-atomic="true"></span>
       </div>
 
       <div id="map-slot" class="kula-map-wrap"></div>
@@ -86,33 +65,65 @@
       <footer class="kula-stage-foot">
         <div id="map-legend" class="kula-legend" aria-label="Legend" hidden>
           <span class="kula-legend-item"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" y1="5" x2="13" y2="5" stroke="#141413" stroke-width="1.8"/></svg>Exact</span>
-          <span class="kula-legend-item"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" y1="5" x2="13" y2="5" stroke="#c92a2a" stroke-width="2" stroke-dasharray="3.5 2.5"/></svg>Gap</span>
+          <span class="kula-legend-item"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" y1="5" x2="13" y2="5" stroke="#af500d" stroke-width="2" stroke-dasharray="3.5 2.5"/></svg>To check</span>
           <span class="kula-legend-item"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" y1="5" x2="13" y2="5" stroke="#b85000" stroke-width="2.2"/></svg>Pre-screened</span>
           <span class="kula-legend-item"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" y1="5" x2="13" y2="5" stroke="#157a3e" stroke-width="2.4"/></svg>Confirmed</span>
         </div>
-        <span id="map-hint" class="kula-hint kula-mono">Listings stay in your browser</span>
+        <nav id="board-links" class="kula-board-links" aria-label="Visit community boards"></nav>
+        <span id="map-hint" class="kula-hint"></span>
       </footer>
     </section>
 
-    <!-- Right 38%: Minimalist Action & Inspector Rail -->
+
     <aside class="kula-rail" aria-label="Swap inspector">
       <div class="kula-rail-body">
         <div id="rail-phase-slot"></div>
+        <section class="kula-strip" id="preferences" aria-label="Swap preferences">
+          <div class="kula-swap-fields">
+            <label class="kula-swap-field">
+              <span id="offer-icon" aria-hidden="true"></span>
+              <span>I have</span>
+              <input id="offer-input" required maxlength="120" list="kula-catalog-list" autocomplete="off" placeholder="What can you offer?">
+            </label>
+            <label class="kula-swap-field">
+              <span id="want-icon" aria-hidden="true"></span>
+              <span>I want</span>
+              <input id="want-input" required maxlength="120" list="kula-catalog-list" autocomplete="off" placeholder="What do you need?">
+            </label>
+          </div>
+          <datalist id="kula-catalog-list"></datalist>
+          <div class="kula-options">
+            <label class="kula-rule-toggle">
+              <input id="public-spot-toggle" type="checkbox" checked>
+              <span>Public meetup only</span>
+            </label>
+            <details id="examples-menu" class="kula-examples">
+              <summary class="kula-examples-trigger">
+                <span>Examples</span>
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+              </summary>
+              <div id="preset-buttons" class="kula-examples-popover" role="group" aria-label="Example swaps"></div>
+            </details>
+          </div>
+        </section>
+        <div id="exclusion-chips" class="kula-chips-bar" aria-live="polite"></div>
+        <div id="board-status" role="status"></div>
         <div id="gap-list-slot"></div>
         <div id="result-slot" hidden></div>
         <div id="proposal-slot" hidden></div>
 
+        <div id="data-scope"></div>
         <div id="primary-cta-wrap" class="kula-rail-cta-wrap">
-          <button id="primary-cta" type="button" class="kula-cta" data-testid="primary-cta">Find swap rings →</button>
+          <button id="primary-cta" type="button" class="kula-cta" data-testid="primary-cta">Find a swap ring</button>
         </div>
       </div>
 
       <footer class="kula-rail-foot">
         <button id="live-ticker-btn" type="button" class="kula-ticker-btn" aria-controls="assistant-drawer">
           <span class="kula-ticker-dot" aria-hidden="true"></span>
-          <span id="live-ticker-text">0 events</span>
+          <span id="live-ticker-text">Activity</span>
         </button>
-        <button id="rail-drawer-link" type="button" class="kula-rail-link" aria-controls="assistant-drawer">Assistant ↗</button>
+        <button id="rail-drawer-link" type="button" class="kula-rail-link" aria-controls="assistant-drawer">Model settings</button>
       </footer>
     </aside>
   </main>
@@ -120,7 +131,7 @@
   <!-- Slide-over Assistant Drawer (fluid responsive + resizable left edge) -->
   <div id="drawer-backdrop" class="kula-drawer-backdrop" hidden></div>
   <aside id="assistant-drawer" class="kula-drawer" hidden aria-label="Kula Assistant">
-    <div id="drawer-resize" class="kula-drawer-resize" role="separator" aria-orientation="vertical" aria-label="Resize assistant panel" title="Drag to resize"></div>
+    <div id="drawer-resize" class="kula-drawer-resize" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="340" aria-valuemax="740" aria-valuenow="440" aria-label="Resize assistant panel" title="Drag to resize"></div>
     <div class="kula-drawer-head">
       <div class="kula-drawer-title-row">
         <h2 id="assistant-heading">Assistant</h2>

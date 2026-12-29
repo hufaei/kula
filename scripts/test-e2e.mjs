@@ -1,5 +1,5 @@
 // Full Playwright E2E test for Kula (happy path, confirm.html cross-origin return link,
-// zero sly_data leak to LLM, and prescreen-fail -> exclude Maya -> tool-library backup ring).
+// zero sly_data leak to LLM, and prescreen-fail -> tool-library backup ring).
 // Usage:
 //   node scripts/test-e2e.mjs --local [--shots <dir>]
 //   node scripts/test-e2e.mjs --live  [--shots <dir>]
@@ -85,8 +85,8 @@ function makeDecider({ failMaple = false } = {}) {
                 clause_id: "c1",
                 verdict: "pass",
                 terms: isFixit
-                  ? "Sam can inspect Saturday; Leo buys replacement parts."
-                  : "Maya can meet at Campus Library Plaza on Saturday swap day.",
+                  ? "Saturday diagnosis. The owner covers any replacement parts."
+                  : "Meet at Campus Library Plaza on Saturday.",
               },
             }],
           };
@@ -112,7 +112,7 @@ function makeDecider({ failMaple = false } = {}) {
       const mapleTool = offered.find(n => /maple_swap_desk$/.test(n));
       const pending = [];
       if (fixitTool && !called.has(fixitTool)) {
-        pending.push({ name: fixitTool, args: { request: "Pre-screen offer_id=fixit-01 want_id=riverside-01: Grandpa's old stereo amp has this loud hum now. Anyone handy with old electronics?" } });
+        pending.push({ name: fixitTool, args: { request: "Pre-screen offer_id=fixit-01 want_id=riverside-01: Vintage stereo amp repair" } });
       }
       if (mapleTool && !called.has(mapleTool)) {
         pending.push({ name: mapleTool, args: { request: "Pre-screen offer_id=maple-01 want_id=you: can member meet at a public place instead of doorstep pickup?" } });
@@ -246,13 +246,15 @@ try {
     await shot(page, "03-ring-found.png");
 
     // Turn 3 (irreversible confirmation dialog)
+    const beforeProposal = mock.log.length;
     await page.click('[data-testid="primary-cta"]');
     await waitForStage(page, "proposed", { autoConfirmDialog: true });
+    assert.equal(mock.log.length, beforeProposal, "Creating the proposal should only need browser confirmation");
     assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "1/4 confirmed");
 
     // Open Maya's confirm.html on Maple Hall's own origin
     const mayaHref = await page.locator('[data-testid="confirm-link-maple-01"]').getAttribute("href");
-    assert.ok(mayaHref.includes("/confirm.html#proposal="), `Bad confirm href: ${mayaHref}`);
+    assert.ok(mayaHref.includes("/confirm.html?demo=1#proposal="), `Bad confirm href: ${mayaHref}`);
     const mayaPage = await context.newPage();
     mayaPage.on("pageerror", e => errors.push(e.message));
     await mayaPage.goto(mayaHref, { waitUntil: "domcontentloaded" });
@@ -293,10 +295,10 @@ try {
 
     assert.deepEqual(errors, [], `Page errors during Journey 1: ${errors.join("; ")}`);
     await context.close();
-    console.log("PASS: Journey 1 (60 listings, zero-leak sly_data, 2 gaps -> amber ring -> P4 dialog -> cross-origin confirm -> 4/4 pickup ticket)");
+    console.log("PASS: Journey 1 (60 listings via sly_data, 2 gaps -> amber ring -> P4 dialog -> cross-origin confirm -> 4/4 pickup ticket)");
   }
 
-  // === JOURNEY 2: Maya prescreen fails -> Exclude Maya -> Tool Library backup ring gaps ===
+  // === JOURNEY 2: A failed condition reveals a new route for review ===
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 820 } });
     await attachMockLlm(context, { decide: makeDecider({ failMaple: true }) });
@@ -309,17 +311,12 @@ try {
     await waitForStage(page, "gaps");
 
     await page.click('[data-testid="primary-cta"]');
-    await waitForStage(page, "failed_prescreen");
-    const ctaText = await page.locator('[data-testid="primary-cta"]').textContent();
-    assert.match(ctaText, /Exclude/i);
-
-    await page.click('[data-testid="primary-cta"]');
     await waitForStage(page, "gaps");
     const gapText = await page.locator("#gap-list-slot").textContent();
     assert.match(gapText, /Nadia|Devon|drill|router/i, `Expected tool-library backup ring gap, got: ${gapText}`);
     assert.deepEqual(errors, [], `Page errors during Journey 2: ${errors.join("; ")}`);
     await context.close();
-    console.log("PASS: Journey 2 (Maya prescreen fail -> exclude -> tool-library backup ring gaps)");
+    console.log("PASS: Journey 2 (Maya prescreen fail -> tool-library backup ring gaps)");
   }
 
   await browser.close();

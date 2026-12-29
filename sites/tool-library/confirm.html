@@ -3,27 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Confirm Swap — Oak Street Tool Library</title>
+  <title>Swap invitation · Oak Street Tool Library</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%233730a3'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linejoin='round'%3E%3Cpolygon points='12 4 19 8 19 16 12 20 5 16 5 8 12 4'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="lib/confirm.css">
 </head>
 <body class="kula-page">
-  <div class="kula-shell kula-shell--narrow">
+  <div class="kula-shell kula-reply">
     <header class="kula-header">
-      <div class="kula-brand">
+      <a class="kula-brand" href="./">
         <div class="kula-emblem" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg>
         </div>
-        <div>
-          <h1 class="kula-title">Oak Street Tool Library</h1>
-          <p class="kula-subtitle">Oak Street Lending Shelf · Swap confirmation</p>
-        </div>
-      </div>
+        <span class="kula-title">Oak Street Tool Library</span>
+      </a>
       <span id="board-domain" class="kula-domain">kula-tool-library.pages.dev</span>
     </header>
-    <main id="confirm-root" aria-live="polite">
-      <div class="kula-card">Loading proposal details...</div>
-    </main>
+    <main id="confirm-root">Checking the invitation…</main>
   </div>
   <script type="module" src="confirm.js"></script>
 </body>

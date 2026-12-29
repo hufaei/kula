@@ -5,10 +5,10 @@
       "name": "kula_hub",
       "front_man": "ring_broker",
       "hocon": "./kula_hub.network.json",
-      "description": "Finds multi-party swap rings across nearby community swap boards without sending listing data to the AI model.",
+      "description": "Matches community listings in your browser. AI checks selected swap conditions with your approval.",
       "tags": ["agentified-website", "kula"],
       "sample_queries": [
-        "Check all four community boards and find a swap ring for my monitor.",
+        "Check the community boards and find a swap ring for my monitor.",
         "Create a proposal for the current swap ring.",
         "Can you mail items or process cash payments?"
       ]
@@ -28,7 +28,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the four community boards listed in allowed_peers, after the visitor agrees on each consent card, plus page-local actions."
+    "note": "Calls only the community boards listed in allowed_peers, after the visitor agrees on each consent card, plus page-local actions."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

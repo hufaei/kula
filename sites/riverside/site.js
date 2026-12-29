@@ -1,4 +1,4 @@
-// Mounts the official browser runtime on Riverside Buy Nothing with 3-day BYOK TTL and key-guard controls.
+// Mounts the official browser runtime on Riverside Exchange with 3-day BYOK TTL and key-guard controls.
 const KEY_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 const BYOK_STORE_KEY = "nsweb-byok-profiles-v1";
 const CLEAR_ON_EXIT_KEY = "kula:clearKeyOnExit";
@@ -53,7 +53,7 @@ if (typeof window !== "undefined") {
 }
 
 export class AssistantMount {
-  static GREETING = "I can list Riverside Buy Nothing's open swap offers and pre-screen requests against members' published flexibility.";
+  static GREETING = "I can list Riverside Exchange's open swap offers and pre-screen requests against members' published flexibility.";
 
   static DIALOGS = {};
 

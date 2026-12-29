@@ -1,10 +1,9 @@
-// Renders the borderless Right-Rail Proposal Inspector, member invite links, paste-code fallback, and Perforated Kula Handoff Pass.
+// Organizer view. Real invitations and clearly marked role previews share one terms payload.
+import { itemLabel } from "./item-icons.js";
 import { COMMUNITY_META, HUB_USER_ID } from "./lib/catalog.js";
 import { encodeProposalFragment, formatInviteMessage } from "./lib/proposal.js";
 
 const FORTY_EIGHT_HOURS_MS = 48 * 3600 * 1000;
-const LOCAL_PORTS = { maple: 8081, riverside: 8082, fixit: 8083, tool_library: 8084 };
-
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -13,10 +12,6 @@ function el(tag, className, text) {
 }
 
 function resolveMemberOrigin(member) {
-  if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
-    const port = LOCAL_PORTS[member.community];
-    if (port) return `http://localhost:${port}`;
-  }
   const authoritative = COMMUNITY_META[member.community]?.origin || "";
   try {
     const parsed = new URL(authoritative);
@@ -34,7 +29,9 @@ export function renderProposalPanel(container, state) {
   }
 
   const prevPasteEl = container.querySelector('[data-testid="paste-confirm-input"]');
-  const prevPasteValue = prevPasteEl ? prevPasteEl.value : "";
+  const prevPasteValue = container.dataset.proposalId === proposal.id ? prevPasteEl?.value || "" : "";
+  container.dataset.proposalId = proposal.id;
+  const declined = proposal.members.filter(m => m.status === "declined");
 
   container.hidden = false;
   const total = proposal.members.length;
@@ -49,7 +46,7 @@ export function renderProposalPanel(container, state) {
   const heading = el(
     "h2",
     isComplete ? "kula-serif-title kula-serif-title--green" : "kula-serif-title",
-    isComplete ? "Swap confirmed" : "Proposal ready"
+    isComplete ? "Swap confirmed" : declined.length ? "Route interrupted" : "Invite your group"
   );
   const progressPill = el(
     "span",
@@ -59,14 +56,31 @@ export function renderProposalPanel(container, state) {
   progressPill.dataset.testid = "proposal-progress";
   head.append(heading, progressPill);
 
-  const sub = el("p", "kula-rail-sub", `${proposal.meetingPlace} · ${proposal.meetingTime}`);
+  const sub = el("p", "kula-rail-sub", `Proposed handoff · ${proposal.meetingPlace} · ${proposal.meetingTime}`);
 
   const track = el("div", "kula-progress-track");
   const fill = el("div", "kula-progress-fill");
   fill.style.transform = `scaleX(${confirmedCount / total})`;
   track.append(fill);
 
-  panel.append(head, sub, track);
+  panel.append(head, track);
+  if (!isComplete) panel.append(sub);
+  if (proposal.serviceTime) panel.append(el("p", "kula-rail-sub", `Separate service · ${proposal.serviceTime}`));
+  if (declined.length) {
+    const names = declined.map(m => m.member).join(", ");
+    const reroute = el("button", "kula-cta", "Find another route");
+    reroute.dataset.testid = "reroute";
+    reroute.addEventListener("click", () => {
+      for (const member of declined) state.excludeMember(member.listingId);
+    });
+    panel.append(el("p", "kula-story", `${names} declined. A new route needs fresh replies.`));
+    if (!state.offersByCommunity.size) {
+      panel.append(el("p", "kula-muted", "Return to your original Hub tab to use the listings there, or search the boards again here."));
+    }
+    panel.append(reroute);
+  } else if (!isComplete) {
+    panel.append(el("p", "kula-rail-sub", "Send each invite in the member’s board chat. To try both roles in one browser, open a demo link."));
+  }
 
   if (isComplete) {
     const ticket = el("div", "kula-ticket");
@@ -104,18 +118,21 @@ export function renderProposalPanel(container, state) {
         : isOver48h ? "Pending (48h+)" : "Pending";
     topLine.append(nameWrap, el("span", pillClass, statusText));
 
-    const detail = el("p", "kula-muted", `${member.contactChannel} · Bringing: ${member.gives.text}`);
-    row.append(topLine, detail);
-
-    if (!isComplete && member.listingId !== HUB_USER_ID) {
+    const detail = el("p", "kula-muted", `${itemLabel(member.gives)} → ${itemLabel(member.receives)}`);
+    nameWrap.append(detail);
+    row.append(topLine);
+    if (member.listingId !== HUB_USER_ID && member.contactChannel) {
+      row.append(el("p", "kula-muted", member.contactChannel));
+    }
+    if (!isComplete && !declined.length && member.status === "pending") {
       const actions = el("div", "kula-member-actions");
       const origin = resolveMemberOrigin(member);
       const frag = encodeProposalFragment(proposal, member.listingId);
       const confirmUrl = `${origin}/confirm.html#proposal=${frag}`;
       const inviteText = formatInviteMessage({ member, confirmUrl, proposal });
 
-      const openLink = el("a", "kula-btn", "Open confirm page");
-      openLink.href = confirmUrl;
+      const openLink = el("a", "kula-btn kula-btn--quiet", `Demo as ${member.member}`);
+      openLink.href = `${origin}/confirm.html?demo=1#proposal=${frag}`;
       openLink.target = "_blank";
       openLink.rel = "noopener";
       openLink.dataset.testid = `confirm-link-${member.listingId}`;
@@ -128,7 +145,12 @@ export function renderProposalPanel(container, state) {
           copyBtn.textContent = "Copied";
           setTimeout(() => { copyBtn.textContent = "Copy invite"; }, 1800);
         } catch {
-          copyBtn.textContent = "Copy failed";
+          const field = el("textarea", "kula-input");
+          field.readOnly = true;
+          field.value = inviteText;
+          field.setAttribute("aria-label", "Copy this invitation");
+          row.append(field);
+          field.select();
         }
       });
 
@@ -138,30 +160,45 @@ export function renderProposalPanel(container, state) {
       excludeBtn.dataset.testid = `exclude-member-${member.listingId}`;
       excludeBtn.addEventListener("click", () => state.excludeMember(member.listingId));
 
-      actions.append(openLink, copyBtn, excludeBtn);
+      copyBtn.setAttribute("aria-label", `Copy invite for ${member.contactChannel}`);
+      excludeBtn.setAttribute("aria-label", `Exclude ${member.member}`);
+      actions.append(copyBtn, openLink, excludeBtn);
       row.append(actions);
     }
 
     list.append(row);
   }
   panel.append(list);
+  const terms = new Set(proposal.members.flatMap(m => (m.termsSummary || "").split("\n")).filter(Boolean));
+  if (terms.size) {
+    const details = el("details", "kula-disclosure kula-muted");
+    details.open = Boolean(container.querySelector("details")?.open);
+    details.append(el("summary", "", "Swap conditions"));
+    for (const term of terms) details.append(el("p", "", term));
+    panel.append(details);
+  }
 
-  if (!isComplete) {
-    const pasteRow = el("div", "kula-paste-row");
+  if (!isComplete && !declined.length) {
+    const pasteRow = el("form", "kula-paste-row");
     const input = el("input", "kula-input");
     input.type = "text";
     input.value = prevPasteValue;
-    input.placeholder = "Paste return link or code (id.member.hash)";
-    input.setAttribute("aria-label", "Paste confirmation code");
+    input.placeholder = "Paste a reply code or link";
+    input.setAttribute("aria-label", "Paste confirmation or decline code");
     input.dataset.testid = "paste-confirm-input";
 
     const applyBtn = el("button", "kula-btn", "Record");
-    applyBtn.type = "button";
+    applyBtn.type = "submit";
     applyBtn.dataset.testid = "paste-confirm-btn";
-    applyBtn.addEventListener("click", () => {
-      if (!input.value.trim()) return;
-      const res = state.handleReturnCode(input.value.trim());
-      if (res.ok) input.value = "";
+    pasteRow.addEventListener("submit", event => {
+      event.preventDefault();
+      const code = input.value.trim();
+      if (!code) return input.focus();
+      input.value = "";
+      if (!state.handleReturnCode(code).ok) {
+        const current = container.querySelector("input");
+        if (current) { current.value = code; current.select(); }
+      }
     });
     pasteRow.append(input, applyBtn);
     panel.append(pasteRow);
@@ -169,14 +206,12 @@ export function renderProposalPanel(container, state) {
 
   const dismissBar = el("div", "kula-rail-dismiss");
   dismissBar.append(
-    el("span", "", isComplete ? "4 boards verified" : "Confirm on each board")
+    el("span", "", isComplete ? `${new Set(proposal.members.filter(m => m.listingId !== HUB_USER_ID).map(m => m.community)).size} community boards` : "Verify replies in board chat")
   );
   const dismissBtn = el("button", "kula-btn kula-btn--quiet", isComplete ? "New search" : "Dismiss");
   dismissBtn.type = "button";
   dismissBtn.addEventListener("click", () => {
-    state._clearActiveProposalOnly();
-    state._recomputeStage();
-    state._emit();
+    document.querySelector("#reset-session-btn").click();
   });
   dismissBar.append(dismissBtn);
   panel.append(dismissBar);
