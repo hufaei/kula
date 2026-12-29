@@ -1,0 +1,44 @@
+.kula-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.kula-map-svg text { letter-spacing: -.015em; }
+.kula-map-svg .kula-board-draggable { cursor: grab; touch-action: none; }
+.kula-map-svg .is-dragging { cursor: grabbing; }
+.kula-map-svg .kula-node-clickable { cursor: pointer; touch-action: manipulation; }
+.kula-map-svg [tabindex] { outline: none; -webkit-tap-highlight-color: transparent; }
+.kula-map-svg .kula-outline { stroke: transparent; stroke-width: 2; }
+.kula-map-svg .kula-node-pulse { stroke-width: 2; opacity: .75; }
+.kula-map-svg [aria-pressed=true] .kula-outline { stroke: #bd4b20; stroke-width: 2.5; }
+.kula-map-svg [tabindex]:focus-visible .kula-outline { stroke: var(--ink, #201f1b); stroke-dasharray: 4 3; }
+
+@media (hover: hover) and (pointer: fine) {
+  .kula-map-svg [tabindex]:hover .kula-outline { stroke: #bd4b20; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kula-map-svg [tabindex]:not(:focus-visible) .kula-outline { transition: stroke 130ms ease; }
+  .kula-map-svg .kula-disc { transition: transform 160ms var(--ease-out, ease-out); }
+  .kula-map-svg .kula-node-clickable:active .kula-disc { transform: scale(.96); }
+  .kula-map-svg .is-dragging .kula-disc { transform: scale(1.035); }
+  .kula-map-svg .kula-spoke-streaming { animation: kula-stream 800ms linear infinite; }
+  .kula-map-svg .kula-node-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kula-pulse 1.65s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes kula-stream {
+  to { stroke-dashoffset: -26; }
+}
+
+@keyframes kula-pulse {
+  0% { transform: scale(1); opacity: .7; }
+  100% { transform: scale(1.095); opacity: .13; }
+}

@@ -121,6 +121,43 @@ describe("Hub actions & HubState behavior", () => {
     assert.equal(state.stage, "proposed");
   });
 
+  it("uses a decline from another tab to find and pre-screen a fresh route", async () => {
+    const storage = makeMemoryStorage();
+    const organizer = new HubState({ storage, getToday: () => "2026-12-28" });
+    const actions = createHubActionHandlers(organizer);
+    actions.findRings({}, { slyData: loadOffersSlyData() });
+
+    async function checkAndPropose() {
+      const { gaps } = organizer.lastRingResult;
+      organizer.beginGapChecks(gaps);
+      const slyData = {};
+      for (const gap of gaps) {
+        const board = organizer.offersByCommunity.get(gap.fromCommunity);
+        const clause = board.find(item => item.id === gap.fromId).concessions[0];
+        slyData[`prescreen_${gap.fromCommunity}`] = [{
+          offer_id: gap.fromId, want_id: gap.toId, verdict: "pass", clause_id: clause.id, terms: clause.text,
+        }];
+      }
+      actions.findRings({}, { slyData });
+      organizer.onTurnEnd();
+      assert.equal((await actions.issueProposal()).ok, true);
+      return organizer.activeProposal;
+    }
+
+    const first = await checkAndPropose();
+    const reply = buildConfirmReturnLink("https://kula-hub.pages.dev", first.id, "maple-01", first.termsHash, "declined");
+    const otherTab = new HubState({ storage });
+    assert.equal(otherTab.handleReturnCode(reply.url).ok, true);
+    organizer.syncFromStorage();
+    organizer.excludeMember("maple-01");
+    assert.equal(organizer.lastRingResult.gaps.length, 2);
+    const replacement = await checkAndPropose();
+    assert.deepEqual(replacement.members.map(m => m.member), ["You", "Sam", "Nadia", "Devon"]);
+    assert.deepEqual(replacement.members.map(m => m.status), ["confirmed", "pending", "pending", "pending"]);
+    assert.match(replacement.meetingTime, /Sunday/);
+    assert.match(replacement.serviceTime, /Saturday/);
+  });
+
   it("persists proposal + ringSnapshot across tabs, validates return links, is idempotent, and handles cold-tab exclude", async () => {
     const storage = makeMemoryStorage();
     const tabA = new HubState({ storage, getToday: () => "2026-12-28" });

@@ -23,7 +23,7 @@ export const COMMUNITY_META = {
   riverside: {
     key: "riverside",
     dir: "riverside",
-    name: "Riverside Buy Nothing",
+    name: "Riverside Exchange",
     shortName: "Riverside",
     subtitle: "Riverside Neighbors Mutual Aid",
     origin: "https://kula-riverside.pages.dev",

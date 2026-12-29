@@ -1,6 +1,6 @@
 {
   "community": "riverside",
-  "name": "Riverside Buy Nothing",
+  "name": "Riverside Exchange",
   "origin": "https://kula-riverside.pages.dev",
   "listings": [
     {
@@ -23,7 +23,7 @@
         }
       ],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Leo",
+      "contact_channel": "Riverside Exchange @Leo",
       "expiresAt": "2027-12-31"
     },
     {
@@ -46,7 +46,7 @@
         }
       ],
       "handoff": "doorstep_pickup",
-      "contact_channel": "Riverside Buy Nothing @Devon",
+      "contact_channel": "Riverside Exchange @Devon",
       "expiresAt": "2027-12-31"
     },
     {
@@ -69,7 +69,7 @@
         }
       ],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Tariq",
+      "contact_channel": "Riverside Exchange @Tariq",
       "expiresAt": "2027-12-31"
     },
     {
@@ -87,7 +87,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Marta",
+      "contact_channel": "Riverside Exchange @Marta",
       "expiresAt": "2027-12-31"
     },
     {
@@ -110,7 +110,7 @@
         }
       ],
       "handoff": "doorstep_pickup",
-      "contact_channel": "Riverside Buy Nothing @Ben",
+      "contact_channel": "Riverside Exchange @Ben",
       "expiresAt": "2027-12-31"
     },
     {
@@ -128,7 +128,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Clara",
+      "contact_channel": "Riverside Exchange @Clara",
       "expiresAt": "2027-12-31"
     },
     {
@@ -146,7 +146,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Gavin",
+      "contact_channel": "Riverside Exchange @Gavin",
       "expiresAt": "2027-12-31"
     },
     {
@@ -169,7 +169,7 @@
         }
       ],
       "handoff": "doorstep_pickup",
-      "contact_channel": "Riverside Buy Nothing @Aisha",
+      "contact_channel": "Riverside Exchange @Aisha",
       "expiresAt": "2027-12-31"
     },
     {
@@ -187,7 +187,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Kenji",
+      "contact_channel": "Riverside Exchange @Kenji",
       "expiresAt": "2027-12-31"
     },
     {
@@ -205,7 +205,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Rosa",
+      "contact_channel": "Riverside Exchange @Rosa",
       "expiresAt": "2027-12-31"
     },
     {
@@ -223,7 +223,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Paul",
+      "contact_channel": "Riverside Exchange @Paul",
       "expiresAt": "2027-12-31"
     },
     {
@@ -241,7 +241,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Nora",
+      "contact_channel": "Riverside Exchange @Nora",
       "expiresAt": "2027-12-31"
     },
     {
@@ -264,7 +264,7 @@
         }
       ],
       "handoff": "doorstep_pickup",
-      "contact_channel": "Riverside Buy Nothing @Eli",
+      "contact_channel": "Riverside Exchange @Eli",
       "expiresAt": "2027-12-31"
     },
     {
@@ -282,7 +282,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Tessa",
+      "contact_channel": "Riverside Exchange @Tessa",
       "expiresAt": "2027-12-31"
     },
     {
@@ -300,7 +300,7 @@
       },
       "concessions": [],
       "handoff": "public_spot",
-      "contact_channel": "Riverside Buy Nothing @Victor",
+      "contact_channel": "Riverside Exchange @Victor",
       "expiresAt": "2027-12-31"
     }
   ]

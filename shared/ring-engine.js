@@ -1,5 +1,5 @@
 // Deterministic, domain-agnostic multi-party swap ring finder.
-import { HANDOFF_MODES, HUB_USER_ID } from "./catalog.js";
+import { HANDOFF_MODES, HUB_USER_ID, labelForTag } from "./catalog.js";
 
 export function makeYouListing(hubInput) {
   const publicSpotOnly = Boolean(hubInput?.rules?.publicSpotOnly);
@@ -40,22 +40,26 @@ export function validatePrescreenRecord(record, listingsById, validYouId = HUB_U
   if (verdict !== "pass" && verdict !== "fail") {
     return { ok: false, reason: `Invalid verdict: ${verdict}` };
   }
-  const cleanTerms = typeof terms === "string" ? terms.trim() : "";
-  if (!cleanTerms || cleanTerms.length > 200) {
-    return { ok: false, reason: "Terms summary must be 1-200 characters." };
-  }
   const offer = listingsById.get(offer_id);
   const concessions = Array.isArray(offer?.concessions) ? offer.concessions : [];
+  const clause = typeof clause_id === "string" && clause_id && concessions.find(c => c.id === clause_id);
   if (verdict === "pass") {
-    if (typeof clause_id !== "string" || !concessions.some(c => c.id === clause_id)) {
+    if (!clause || typeof clause.text !== "string" || !clause.text.trim()) {
       return { ok: false, reason: `clause_id ${clause_id} does not belong to ${offer_id}` };
     }
-  } else if (clause_id !== null && clause_id !== undefined && clause_id !== "") {
-    if (typeof clause_id !== "string" || !concessions.some(c => c.id === clause_id)) {
-      return { ok: false, reason: `clause_id ${clause_id} does not belong to ${offer_id}` };
+    if (record.clause_text != null && record.clause_text !== clause.text) {
+      return { ok: false, reason: "The published clause changed. Refresh the listing before checking again." };
     }
+    return { ok: true, record: { ...record, clause_text: clause.text, terms: clause.text } };
   }
-  return { ok: true };
+  const cleanTerms = typeof terms === "string" ? terms.trim() : "";
+  if (!cleanTerms || cleanTerms.length > 200) {
+    return { ok: false, reason: "A failed check requires a 1–200 character reason." };
+  }
+  if (clause_id != null && clause_id !== "" && !clause) {
+    return { ok: false, reason: `clause_id ${clause_id} does not belong to ${offer_id}` };
+  }
+  return { ok: true, record: { ...record, terms: cleanTerms } };
 }
 
 function isExpired(listing, today) {
@@ -81,7 +85,7 @@ function buildPrescreenPrompt(from, to, kind, policyConflict) {
   }
   const suffix = policyConflict ? " (public meetup required)" : "";
   const prefix = `Pre-screen offer_id=${from.id} want_id=${to.id}: `;
-  const wantHint = clampWords(to.want?.text || to.want?.tag || "", 140 - prefix.length - suffix.length);
+  const wantHint = clampWords(labelForTag(to.want.category, to.want.tag), 140 - prefix.length - suffix.length);
   return `${prefix}${wantHint}${suffix}`;
 }
 
@@ -109,7 +113,7 @@ function classifyEdge(from, to, prescreenMap) {
   }
 
   const key = `${from.id}->${to.id}`;
-  const ps = prescreenMap.get(key) || null;
+  const ps = kind === "exact" ? null : prescreenMap.get(key) || null;
   let status = kind === "exact" ? "exact" : "open_gap";
   if (kind !== "exact" && ps) {
     status = ps.verdict === "pass" ? "prescreened_pass" : "prescreened_fail";
@@ -186,8 +190,9 @@ export function findRings({
 
   const prescreenMap = new Map();
   for (const rec of prescreens) {
-    if (validatePrescreenRecord(rec, listingsById, HUB_USER_ID).ok) {
-      prescreenMap.set(`${rec.offer_id}->${rec.want_id}`, rec);
+    const check = validatePrescreenRecord(rec, listingsById, HUB_USER_ID);
+    if (check.ok) {
+      prescreenMap.set(`${rec.offer_id}->${rec.want_id}`, check.record);
     }
   }
 

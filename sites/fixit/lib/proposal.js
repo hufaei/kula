@@ -6,15 +6,6 @@ const PHRASE_WORDS_A = ["amber", "cedar", "copper", "harbor", "linden", "maple",
 const PHRASE_WORDS_B = ["kettle", "lantern", "compass", "bench", "bridge", "basket", "journal", "ribbon", "ticket", "anchor", "feather", "satchel", "beacon", "mirror", "button", "sprout"];
 const PHRASE_WORDS_C = ["plaza", "corner", "market", "garden", "courtyard", "library", "station", "terrace", "landing", "porch", "walkway", "commons", "arbor", "hollow", "overlook", "square"];
 
-function clampWords(str, max) {
-  const clean = String(str || "").replace(/\s+/g, " ").trim();
-  if (clean.length <= max) return clean;
-  const slice = clean.slice(0, Math.max(0, max - 3));
-  const lastSpace = slice.lastIndexOf(" ");
-  const cut = lastSpace > max * 0.6 ? slice.slice(0, lastSpace) : slice;
-  return cut.replace(/[,;:\s-]+$/, "") + "...";
-}
-
 function canonicalStringify(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(",")}]`;
@@ -51,17 +42,60 @@ function phraseFromHash(hex) {
   return `${PHRASE_WORDS_A[a]}-${PHRASE_WORDS_B[b]}-${PHRASE_WORDS_C[c]}`;
 }
 
-export function deriveMeetingDefaults(cycle) {
-  const policyEdge = (cycle?.edges || []).find(e => e.kind === "policy_gap" && e.prescreen);
-  const combined = `${policyEdge?.prescreen?.terms || ""} ${policyEdge?.prescreen?.clause_text || ""}`;
-  if (/sunday|front steps/i.test(combined)) {
-    return { meetingPlace: "Library Front Steps", meetingTime: "Sunday Swap Meetup, 2:00 PM" };
+function publishedTerms(cycle, edge) {
+  if (!edge || edge.kind === "exact") return "";
+  const check = edge.prescreen;
+  const listing = cycle.nodes.find(node => node.id === edge.fromId);
+  const clause = listing?.concessions?.find(c => c.id === check?.clause_id);
+  if (check?.verdict !== "pass" || check.offer_id !== edge.fromId || check.want_id !== edge.toId
+      || typeof clause?.text !== "string" || !clause.text.trim()
+      || (check.clause_text != null && check.clause_text !== clause.text)) {
+    throw new Error("The published condition is no longer available. Check this swap again.");
   }
-  return { meetingPlace: "Campus Library Plaza", meetingTime: "Saturday Swap Day, 2:00 PM" };
+  return clause.text;
 }
 
-async function computeTermsHash({ id, meetingPlace, meetingTime, legs }) {
-  const canonical = canonicalStringify({ id, meetingPlace, meetingTime, legs });
+const DAY_AND_PERIOD = /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?: (morning|afternoon|evening))?\b/i;
+
+function proposedTime(terms) {
+  const day = terms.match(DAY_AND_PERIOD)?.[1] || "Saturday";
+  const clock = terms.match(/\b(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\b/i);
+  const time = clock ? `${clock[1]}:${clock[2] || "00"} ${clock[3].toUpperCase()}`
+    : /\bmorning\b/i.test(terms) ? "10:00 AM"
+    : /\bevening\b/i.test(terms) ? "6:00 PM" : "2:00 PM";
+  return `${day[0].toUpperCase()}${day.slice(1).toLowerCase()}, ${time}`;
+}
+
+function proposedPlace(terms) {
+  if (/\b(?:front|library) steps\b/i.test(terms)) return "Library Front Steps";
+  if (/\blibrary parking lot\b/i.test(terms)) return "Library Parking Lot";
+  if (/\bfixit cafe\b/i.test(terms)) return "Fixit Cafe";
+  if (/\bstudent union\b/i.test(terms)) return "Student Union";
+  return "Campus Library Plaza";
+}
+
+export function deriveMeetingDefaults(cycle) {
+  const repairs = (cycle?.nodes || []).filter(node => node.offer?.category === "repair");
+  // A tag mismatch can also carry the organizer's public handoff requirement.
+  // Repair windows belong to a separate appointment.
+  const handoffs = (cycle?.edges || []).filter(edge =>
+    edge.prescreen && !repairs.some(node => node.id === edge.fromId));
+  const handoff = publishedTerms(cycle,
+    handoffs.find(edge => edge.toId === HUB_USER_ID) || handoffs.find(edge => edge.kind === "policy_gap"));
+  const serviceTime = repairs.map(node => {
+    const day = node.offer.text?.match(DAY_AND_PERIOD)?.[0];
+    return day ? `${node.member} · ${day} (arrange the time separately)` : `${node.member} · Arrange separately`;
+  }).join(" / ");
+  return {
+    meetingPlace: proposedPlace(handoff),
+    meetingTime: proposedTime(handoff),
+    ...(serviceTime && { serviceTime }),
+  };
+}
+
+async function computeTermsHash({ id, meetingPlace, meetingTime, serviceTime, legs }) {
+  // Legacy proposals did not include a separate repair time.
+  const canonical = canonicalStringify({ id, meetingPlace, meetingTime, ...(serviceTime && { serviceTime }), legs });
   return (await sha256Hex(canonical)).slice(0, 12);
 }
 
@@ -76,9 +110,9 @@ export async function buildProposal({
     throw new Error("Cannot build proposal without an active cycle.");
   }
   const defaults = deriveMeetingDefaults(cycle);
-  const place = clampWords(meetingPlace || defaults.meetingPlace, 80);
-  const time = clampWords(meetingTime || defaults.meetingTime, 80);
-  const proposalId = id || `kula-${createdAt.toString(36).slice(-6)}`;
+  const place = meetingPlace?.trim() || defaults.meetingPlace;
+  const time = meetingTime?.trim() || defaults.meetingTime;
+  const proposalId = id || `kula-${globalThis.crypto.randomUUID().slice(0, 8)}`;
 
   const n = cycle.nodes.length;
   const canonicalLegs = [];
@@ -92,13 +126,10 @@ export async function buildProposal({
 
     const givesItemId = node.offer?.tag || node.id;
     const receivesItemId = giverNode.offer?.tag || giverNode.id;
-    const givesText = clampWords(node.offer?.text || givesItemId, 110);
-    const receivesText = clampWords(giverNode.offer?.text || receivesItemId, 110);
+    const givesText = node.offer?.text?.trim() || givesItemId;
+    const receivesText = giverNode.offer?.text?.trim() || receivesItemId;
 
-    const notes = [];
-    if (outEdge?.prescreen?.terms) notes.push(`Handoff/terms: ${outEdge.prescreen.terms}`);
-    if (inEdge?.prescreen?.terms) notes.push(`Incoming terms: ${inEdge.prescreen.terms}`);
-    const termsSummary = clampWords(notes.join(" | ") || "Standard public swap, as-is.", 120);
+    const termsSummary = [publishedTerms(cycle, outEdge), publishedTerms(cycle, inEdge)].filter(Boolean).join("\n");
 
     canonicalLegs.push({
       listingId: node.id,
@@ -125,14 +156,14 @@ export async function buildProposal({
     });
   }
 
-  const termsHash = await computeTermsHash({ id: proposalId, meetingPlace: place, meetingTime: time, legs: canonicalLegs });
+  const meeting = { ...defaults, meetingPlace: place, meetingTime: time };
+  const termsHash = await computeTermsHash({ id: proposalId, ...meeting, legs: canonicalLegs });
   const pickupPhrase = phraseFromHash(termsHash);
 
   return {
     id: proposalId,
     createdAt,
-    meetingPlace: place,
-    meetingTime: time,
+    ...meeting,
     pickupPhrase,
     termsHash,
     canonicalLegs,
@@ -149,7 +180,9 @@ export function encodeProposalFragment(proposal, forListingId) {
     forListingId,
     meetingPlace: proposal.meetingPlace,
     meetingTime: proposal.meetingTime,
-    legs: proposal.canonicalLegs,
+    serviceTime: proposal.serviceTime,
+    // Each member receives exactly what the previous member gives. Send it once.
+    legs: proposal.canonicalLegs.map(({ receivesItemId, receivesText, ...leg }) => leg),
     termsHash: proposal.termsHash,
   };
   return utf8ToBase64Url(JSON.stringify(payload));
@@ -167,20 +200,30 @@ export async function decodeProposalFragment(hashOrFragment) {
       || typeof parsed.id !== "string" || !SAFE_ID_RE.test(parsed.id)
       || typeof parsed.forListingId !== "string" || !SAFE_ID_RE.test(parsed.forListingId)
       || typeof parsed.meetingPlace !== "string" || typeof parsed.meetingTime !== "string"
+      || (parsed.serviceTime !== undefined && typeof parsed.serviceTime !== "string")
       || !Array.isArray(parsed.legs) || typeof parsed.termsHash !== "string"
     ) {
       return { ok: false, reason: "Proposal link is incomplete or malformed." };
     }
-    const leg = parsed.legs.find(l => l && l.listingId === parsed.forListingId);
-    if (!leg || typeof leg.givesText !== "string" || typeof leg.receivesText !== "string") {
+    const { legs } = parsed;
+    for (const [i, item] of legs.entries()) {
+      if (!item || typeof item.listingId !== "string" || !SAFE_ID_RE.test(item.listingId)
+        || typeof item.member !== "string" || typeof item.community !== "string"
+        || typeof item.givesText !== "string") {
+        return { ok: false, reason: "The invitation is missing part of the swap." };
+      }
+      // Old links already contain both sides. Check either format against the same full terms.
+      if (!("receivesItemId" in item) && !("receivesText" in item)) {
+        const previous = legs[(i - 1 + legs.length) % legs.length];
+        item.receivesItemId = previous.givesItemId;
+        item.receivesText = previous.givesText;
+      }
+    }
+    const leg = legs.find(l => l.listingId === parsed.forListingId);
+    if (!leg || typeof leg.receivesText !== "string") {
       return { ok: false, reason: "Invited member was not found in this proposal." };
     }
-    const expected = await computeTermsHash({
-      id: parsed.id,
-      meetingPlace: parsed.meetingPlace,
-      meetingTime: parsed.meetingTime,
-      legs: parsed.legs,
-    });
+    const expected = await computeTermsHash(parsed);
     if (expected !== parsed.termsHash) {
       return { ok: false, reason: "Proposal link failed integrity check (terms were modified)." };
     }
@@ -190,9 +233,10 @@ export async function decodeProposalFragment(hashOrFragment) {
   }
 }
 
-export function buildConfirmReturnLink(hubOrigin, proposalId, listingId, termsHash) {
+export function buildConfirmReturnLink(hubOrigin, proposalId, listingId, termsHash, decision = "confirmed") {
+  if (decision !== "confirmed" && decision !== "declined") throw new Error("Unknown response.");
   const cleanOrigin = String(hubOrigin || "https://kula-hub.pages.dev").replace(/\/$/, "");
-  const code = `${proposalId}.${listingId}.${termsHash}`;
+  const code = `${proposalId}.${listingId}.${termsHash}${decision === "declined" ? ".decline" : ""}`;
   return { url: `${cleanOrigin}/#confirm=${code}`, code };
 }
 
@@ -202,8 +246,9 @@ export function parseConfirmReturnCode(input) {
   if (idx >= 0) raw = raw.slice(idx + "confirm=".length).split("&")[0];
   raw = raw.replace(/^#/, "").trim();
   const parts = raw.split(".");
-  if (parts.length !== 3 || parts.some(p => !p)) {
-    return { ok: false, reason: "Confirmation code must have format <proposalId>.<listingId>.<termsHash>." };
+  const declined = parts.length === 4 && parts[3] === "decline";
+  if (parts.length !== 3 && !declined) {
+    return { ok: false, reason: "Paste the complete response code or return link from the member." };
   }
   const [proposalId, listingId, termsHash] = parts;
   if (!SAFE_ID_RE.test(proposalId) || !SAFE_ID_RE.test(listingId)) {
@@ -212,12 +257,12 @@ export function parseConfirmReturnCode(input) {
   if (!/^[a-f0-9]{12}$/.test(termsHash)) {
     return { ok: false, reason: "Invalid terms verification code format." };
   }
-  return { ok: true, proposalId, listingId, termsHash };
+  return { ok: true, proposalId, listingId, termsHash, decision: declined ? "declined" : "confirmed" };
 }
 
-export function applyConfirmation(proposal, { proposalId, listingId, termsHash, now = Date.now() }) {
+export function applyConfirmation(proposal, { proposalId, listingId, termsHash, decision = "confirmed", now = Date.now() }) {
   if (!proposal || proposal.id !== proposalId) {
-    return { ok: false, reason: "Confirmation does not match this proposal." };
+    return { ok: false, reason: "This response belongs to a different proposal." };
   }
   if (proposal.termsHash !== termsHash) {
     return { ok: false, reason: "Terms code mismatch — link may be stale or modified." };
@@ -225,37 +270,46 @@ export function applyConfirmation(proposal, { proposalId, listingId, termsHash, 
   if (listingId === HUB_USER_ID) {
     return { ok: false, reason: "Organizer is already counted as confirmed." };
   }
+  if (decision !== "confirmed" && decision !== "declined") {
+    return { ok: false, reason: "Unknown response." };
+  }
   const idx = proposal.members.findIndex(m => m.listingId === listingId);
   if (idx < 0) {
     return { ok: false, reason: `Member ${listingId} is not part of this proposal.` };
   }
   const current = proposal.members[idx];
-  if (current.status === "confirmed") {
+  if (current.status === decision) {
     return { ok: true, proposal, changed: false };
   }
-  const nextMembers = proposal.members.map((m, i) =>
-    i === idx ? { ...m, status: "confirmed", confirmedAt: now } : m
-  );
+  if (proposal.members.every(m => m.status === "confirmed")) {
+    return { ok: false, reason: "This swap is complete. Contact the group directly about any changes." };
+  }
+  if (current.status === "declined") {
+    return { ok: false, reason: "This member already declined. Start a new proposal to invite them again." };
+  }
+  const nextMembers = proposal.members.slice();
+  const member = { ...current, status: decision };
+  if (decision === "confirmed") member.confirmedAt = now;
+  else delete member.confirmedAt;
+  nextMembers[idx] = member;
   return { ok: true, proposal: { ...proposal, members: nextMembers }, changed: true };
 }
 
 export function applyDecline(proposal, listingId) {
   if (!proposal) return { ok: false, reason: "No active proposal." };
-  if (listingId === HUB_USER_ID) return { ok: false, reason: "Cannot decline organizer." };
-  const idx = proposal.members.findIndex(m => m.listingId === listingId);
-  if (idx < 0) return { ok: false, reason: `Member ${listingId} is not part of this proposal.` };
-  const nextMembers = proposal.members.map((m, i) =>
-    i === idx ? { ...m, status: "declined" } : m
-  );
-  return { ok: true, proposal: { ...proposal, members: nextMembers } };
+  return applyConfirmation(proposal, {
+    proposalId: proposal.id, listingId, termsHash: proposal.termsHash, decision: "declined",
+  });
 }
 
 export function formatInviteMessage({ member, confirmUrl, proposal }) {
   return [
-    `Hi ${member.member} — a multi-party swap ring matched your listing.`,
-    `You give: ${member.gives.text}`,
-    `You receive: ${member.receives.text}`,
-    `Proposed meetup: ${proposal.meetingPlace} (${proposal.meetingTime}).`,
-    `Pre-screen passed only — nothing is final until everyone confirms here: ${confirmUrl}`,
+    `Hi ${member.member}, would you join this ${proposal.members.length}-person swap?`,
+    `You give — ${member.gives.text}`,
+    `You receive — ${member.receives.text}`,
+    `Proposed item handoff — ${proposal.meetingPlace} · ${proposal.meetingTime}`,
+    ...(proposal.serviceTime ? [`Repair — ${proposal.serviceTime}`] : []),
+    "Please review the terms, confirm or decline, then send me your response code here. The swap needs everyone’s confirmation.",
+    confirmUrl,
   ].join("\n");
 }

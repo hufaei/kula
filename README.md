@@ -11,7 +11,7 @@
 
   <p>
     <strong>Browser-native multi-party barter on the Open Agentic Web.</strong><br />
-    Deterministic swap-ring matching in your browser, bounded LLM pre-screening across independent community boards, zero backend, zero currency.
+    Trade a monitor for a bike, even when the bike owner wants a film camera.
   </p>
 
   <p>
@@ -44,9 +44,9 @@
 
 ## Why Kula
 
-Local swap liquidity breaks down when listings are scattered across separate dorm boards, neighborhood Buy Nothing groups, and community repair clinics — and two-way trades rarely match. Like paired kidney exchange and the anthropological **Kula Ring**, multi-party cycles unlock trades that no single person can spot by hand.
+Maya has a bike. She wants a film camera. Leo has a camera and needs his amplifier fixed. Sam can inspect the amplifier and needs a monitor. If you have the monitor, the four of you might have a swap.
 
-Kula extends the design philosophy of `babakatwork/agent-commerce-demo` (deterministic math paired with bounded agent negotiation) to **decentralized, browser-edge multi-party barter**: deterministic code computes cycles across independent static websites, while each community's own LLM handles only semantic judgment and conditional terms. The listing schema and cycle solver are domain-agnostic — the same protocol works for time banks, dorm room swaps, and shift trades.
+Kula finds that route across independent boards in your browser. Each board can check a specific condition, like whether Maya can meet at a public place. Each person still decides whether to participate. Kula uses static HTML, CSS and JavaScript with the [Open Agentic Web runtime](https://github.com/cognizant-ai-labs/agentic-web). The sample network has 60 fictional listings across four boards.
 
 ## Live Network
 
@@ -56,31 +56,37 @@ All five sites are deployed as independent static origins on Cloudflare Pages. E
 | --- | --- | --- | --- |
 | **Kula Hub** | [kula-hub.pages.dev](https://kula-hub.pages.dev) | `kula_hub` (`ring_broker`) | Organizer UI, interactive swap-network map, deterministic ring solver, proposal panel |
 | **Maple Hall Move-Out Board** | [kula-maple-hall.pages.dev](https://kula-maple-hall.pages.dev) | `maple_swap_desk` (`swap_desk`) | North Campus student move-out listings + member `confirm.html` |
-| **Riverside Buy Nothing** | [kula-riverside.pages.dev](https://kula-riverside.pages.dev) | `riverside_swap_desk` (`swap_desk`) | Neighborhood mutual-aid listings + member `confirm.html` |
+| **Riverside Exchange** | [kula-riverside.pages.dev](https://kula-riverside.pages.dev) | `riverside_swap_desk` (`swap_desk`) | Neighborhood mutual-aid listings + member `confirm.html` |
 | **Fixit Cafe Repair Volunteers** | [kula-fixit-cafe.pages.dev](https://kula-fixit-cafe.pages.dev) | `fixit_swap_desk` (`swap_desk`) | Saturday repair clinic volunteers + member `confirm.html` |
 | **Oak Street Tool Library** | [kula-tool-library.pages.dev](https://kula-tool-library.pages.dev) | `tool_library_swap_desk` (`swap_desk`) | Shared tool lending shelf + backup ring node |
 
 ## Try It Live
 
-1. **Add a BYOK key** — Open [kula-hub.pages.dev](https://kula-hub.pages.dev), click **Assistant → ⚙ AI model settings**, enter your API key (default router: Mozilla Otari `https://api.otari.ai/api/v1`, model `alibaba/qwen3.8-flash`), and click **Save and start**.
-2. **Pull 60 listings locally (Turn 1)** — Keep the default **Have / Want** (`24-inch desktop monitor → Commuter bike`), pick another case under **Examples ▾**, or type any custom free-text pair, then click **Find swap rings →**. Approve the four board consent cards: 60 listings load into your browser via `sly_data` with **0 listings sent to the LLM**, surfacing `2` repairable gaps (`Sam → Leo` flexibility gap and `Maya → You` public-meetup policy gap).
-3. **Pre-screen only the gaps (Turn 2)** — Click **Ask 2 boards →**. Only Fixit Cafe and Maple Hall evaluate their published flexibility clauses via `submit_prescreen`, turning the candidate ring amber (**Pre-screened · Not confirmed**).
-4. **Confirm across origins (Turn 3)** — Click **Create proposal →** and approve the browser's irreversible confirmation dialog. Open any invited member's link on their own community origin (such as `kula-maple-hall.pages.dev/confirm.html`), click **Confirm swap**, and return to the Hub to watch the ring turn green (`4/4 confirmed` unlocks the 3-word **Kula Handoff Pass**). You can also click any member node on the map and choose **Exclude** to reroute through Oak Street Tool Library.
+1. Open the [Hub](https://kula-hub.pages.dev) and select **Set up AI to search** if prompted. Use your own provider key and **Save and start**. The default router is Mozilla Otari with `alibaba/qwen3.8-flash`. Browsing a board requires no key.
+2. Keep the monitor and bike. Select **Find a swap ring** and review the board requests. With all four available, the sample data gives two open questions. **What will AI see?** previews the checks.
+3. Select **Ask 2 boards to check**. Fixit Cafe checks the repair and Maple Hall checks the meetup. If both pass, select **Create proposal** and review the route and times. Creating links counts the organizer as confirmed.
+4. For a single-browser demo, open **Demo as Maya** on Maple Hall. Choose **Confirm my part** or **Decline**, then **Record this reply in Kula Hub**. Return to the original Hub tab. If Maya declined, **Find another route** uses Sam, Nadia and Devon. Review the new checks and create a fresh proposal. Sam's Saturday repair visit is separate from the proposed Sunday handoff.
+5. Repeat for the remaining participants. The **Kula Handoff Pass** appears when everyone confirms. Choose **New search** and open **Examples** to try the three-person tent swap or the turntable swap with a meetup check.
+
+For separate devices, use **Copy invite** and send it in the member's usual community chat. The member returns a response code in that chat. Paste the code in the original Hub and select **Record**. The Hub stores the open proposal in that browser. Kula has no message delivery service or cross-device sync.
+
+The screenshots show a local run with scripted model replies. A live provider may reach a different verdict.
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/gaps-local.png" alt="Turn 1 local-only ring detection showing 60 offers and 2 repairable gaps" />
-      <br /><sub><strong>Turn 1:</strong> 60 offers loaded privately via <code>sly_data</code>; 2 dashed red gaps</sub>
+      <img src="docs/assets/gaps-local.png" alt="The Hub marks two checks on a four-person route" />
+      <br /><sub>60 listings matched locally, with two conditions to check</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/confirm-cross-origin.png" alt="Cross-origin member confirmation page hosted on kula-maple-hall.pages.dev" />
-      <br /><sub><strong>Cross-Origin Sign-Off:</strong> Member confirms on their own board's <code>confirm.html</code></sub>
+      <img src="docs/assets/confirm-cross-origin.png" alt="Maya reviews the swap on the Maple Hall site" />
+      <br /><sub>Maya can confirm or decline on her board</sub>
     </td>
   </tr>
 </table>
 
-> **BYOK key safety**: Your API key is sent only to the LLM router selected in **AI model settings**. Both the Hub and all four community sites enforce a **3-day automatic expiry**, an optional **Clear key on close** toggle, and a one-click **Forget key** button in the Assistant drawer.
+> **Key storage**
+> The model provider you select receives your requests. Use **Forget key** on a shared browser. Each site has its own saved settings.
 
 ## How It Works
 
@@ -92,67 +98,71 @@ flowchart LR
     B3["Independent confirm.html<br/>human sign-off on member's own origin"]
   end
 
-  subgraph Hub["Kula Hub (Visitor Browser — kula-hub.pages.dev)"]
-    S["Private sly_data plane<br/>offers_* · prescreen_* (0 listings to LLM)"]
+  subgraph Hub["Kula Hub (Visitor Browser)"]
+    S["Local matching inputs<br/>offers_* · prescreen_*"]
     R["shared/ring-engine.js<br/>deterministic cycles (len <= 4) + gaps"]
-    A["ring_broker LLM<br/>gap prompts (<140 chars) + free-text mapping"]
-    P["issue_proposal (P4 dialog)<br/>#proposal= links + 4/4 Handoff Pass"]
+    A["ring_broker<br/>board selection and free-text mapping"]
+    P["issue_proposal (P4 dialog)<br/>#proposal= links + all-member Handoff Pass"]
   end
 
   B1 -- "sly_data (private)" --> S --> R
-  R -- "at most 2 gaps" --> A
-  A -- "consent-gated (<140 chars)" --> B2
+  A -- "request offers with consent" --> B2
+  R -- "ask boards to check approved gaps" --> B2
   B2 -- "code-validated submit_prescreen" --> S
   R -- "active ring" --> P
   P -- "star-topology #proposal=" --> B3
-  B3 -- "#confirm= return link" --> P
+  B3 -- "reply code or same-browser return link" --> P
 ```
 
-### Architecture & Honest Trust Boundaries
+### What leaves the browser
 
-- **Zero backend, zero bundler, zero runtime npm dependencies** — Pure static HTML/CSS/ESM bundles using the unmodified official `runtime/` from [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web).
-- **Private data plane (`sly_data`)** — Community bridges return `offers_<community>` and validated `prescreen_<community>` directly to the Hub's `find_rings` action via explicit allowlists in `kula_hub.hocon`, keeping raw listing text out of LLM request bodies.
-- **Deterministic matching, code-validated pre-screens** — `shared/ring-engine.js` computes all simple cycles (`length <= 4`) through the visitor. Community agents must call `submit_prescreen`, which validates `offer_id`, `clause_id`, and `want_id` in code before any edge changes state.
-- **Pre-screened is never "agreed"** — Passing community checks are rendered in amber (**Pre-screened · Not confirmed**); green edges and the 3-word pickup pass appear only after human sign-off on each member's own `confirm.html`.
-- **Integrity vs. identity** — `termsHash` (12-char SHA-256 over canonical swap legs) detects accidental edits to proposal terms only; it does not prove identity. Real-world verification relies on existing community channels and the 3-word pickup phrase.
-- **Closed peer policy & call budget** — Kula Hub uses `peer_policy.mode: "closed"` with an explicit HTTPS `allowed_peers` list and caps partner calls at 4 per visitor turn (at most 1 per board).
+- **Matching** runs in [ring-engine.js](shared/ring-engine.js). Boards publish public JSON. The board actions pass bulk listings and validated checks through allowlisted `sly_data` fields. The solver looks for cycles through you with up to four participants.
+- **AI requests** include chat, custom item descriptions when mapping them to catalog tags, and ordinary tool results. Checks use listing IDs and short catalog or meetup questions. A board's AI sees the offer tag, handoff method and published concessions. A passing check requires a valid clause on that offer. The Hub also checks board ownership and the requested listing ID.
+- **Invitations** include participants' display names, items and terms in the URL fragment. Share them only with the group. The 12-character terms reference detects accidental edits. Anyone holding the invitation can generate a reply, so verify the sender in your community chat.
+- **Replies** apply to the current proposal. Dismissing it, resetting or changing routes closes it. A replacement proposal needs fresh replies. If browser storage is unavailable, keep the original tab open.
+
+## How checks become proposals
+
+The form owns the selected items and meetup rule. A search can classify an unresolved description using a valid category and tag pair. Change an existing item or meetup rule with **Edit**. Each website action declares its input and public result schemas. The four partner tools use the runtime’s single text request field.
+
+The Hub matches each pre-screen to the requested board, offer and recipient. A passing check identifies a published clause. The route and invitation use the original wording. Meeting times are suggestions, and repair appointments are listed separately.
+
+For catalog items, the [Hub workflow](sites/hub/workflow-runner.js) asks the broker to select board tools once. Each approved board runs its own agent. The map counts replies as they arrive, then the browser matches the listings. **Ask boards to check** sends the displayed questions directly to the relevant board agents. **Retry open checks** requests only missing checks for the current route. Chat and searches that need free-text mapping use the ordinary agent loop.
+
+**Create proposal** opens a browser review without another model request. The Hub releases invitations after the organizer approves the route and the action returns a matching proposal ID. Each participant still needs to confirm.
 
 ## Add Your Own Community Board
 
-Any dorm board, neighborhood swap group, repair cafe, or tool library can join the network as a static site in 4 steps — copy `templates/community/`, fill in `listings.json`, deploy to any HTTPS static host, and open a PR registering your origin in Kula Hub's allowlist.
-
-See the full walkthrough in **[templates/community/README.md](templates/community/README.md)**.
+Follow the [community template guide](templates/community/README.md) to build a static board and register its origin, network and data keys. The Hub keeps a closed peer list. With more than four registered boards, choose up to four for a search. Each visitor message allows up to four partner calls and one call per board.
 
 ## Local Development & Verification
 
-Requires **Node.js 22+** and Chrome/Chromium (for Stage 1 conformance and Playwright E2E tests).
+Use **Node.js 22+**. Run `npm test` offline. For builds and conformance checks, set `AGENTIC_WEB_DIR` to a local [agentic-web](https://github.com/cognizant-ai-labs/agentic-web) checkout. Browser checks also require Chrome or Chromium. Run these commands from the Kula repository root.
 
 ```bash
-# Unit & dataset invariant tests (16 tests, offline, zero cost)
 npm test
-
-# Serve all 5 sites locally on distinct loopback origins (127.0.0.1:8080 + localhost:8081..8084)
-npm run dev
-
-# Sync runtime/shared libs/headers and verify zero drift (requires AGENTIC_WEB_DIR)
+export AGENTIC_WEB_DIR="../agentic-web"
 npm run build
 npm run build:check
-
-# Local Stage 1 conformance (4x check_partner.mjs + Hub check_site.mjs)
 npm run verify
+npm run dev
 ```
+
+Open [the local Hub](http://127.0.0.1:8080). The boards run on `localhost:8081` through `8084`. Stop the dev server before running `npm run verify` again. It uses those ports for four partner checks and the Hub's scripted site check.
+
+Edit reusable code in `shared/` and network definitions in `.hocon`. Run `npm run build` to regenerate the site copies and network files. The official runtime is vendored unchanged. Deploy the board readers before the Hub when updating the invitation format. The deploy script uses this order.
 
 <details>
 <summary><strong>Live verification, Playwright E2E &amp; Cloudflare Pages deployment</strong></summary>
 
-Set `AGENTIC_WEB_DIR` to your local clone of `cognizant-ai-labs/agentic-web` for conformance scripts, and install `playwright-core` (or set `PLAYWRIGHT_CORE_DIR`) for browser E2E runs:
+The optional browser suite also needs `playwright-core` or `PLAYWRIGHT_CORE_DIR`.
 
 ```bash
 # Full Stage 1 conformance against live Cloudflare Pages
 # (set CONFORMANCE_OTARI_API_KEY to also exercise live P2 real-model check)
 node scripts/verify-all.mjs --live
 
-# Zero-cost Playwright E2E (happy path, zero-leak assertion, cross-origin confirm, fail -> exclude -> backup ring)
+# Playwright E2E with scripted replies and sample listing checks
 node scripts/test-e2e.mjs --local
 node scripts/test-e2e.mjs --live
 
@@ -175,8 +185,9 @@ shared/
   ring-engine.js          # Pure deterministic cycle & gap finder
   proposal.js             # Canonical proposal payload, SHA-256 termsHash, UTF-8 fragment codec
   community-actions.js    # Shared community board read & pre-screen validation handlers
+  board.js, confirm.js    # Board browsing and member replies shared across communities
 templates/
-  community/              # Reusable 4-step static community site template
+  community/              # Reusable static community site template
 sites/
   hub/                    # Kula Hub (kula-hub.pages.dev) — hub-app.js, map-svg.js, proposal-panel.js
   maple/                  # Maple Hall (kula-maple-hall.pages.dev) + confirm.html
@@ -191,7 +202,7 @@ scripts/
   deploy.mjs              # Deploys all 5 sites to Cloudflare Pages via pinned Wrangler v4
 tests/                    # Node 22+ built-in behavioral & invariant test suite
 docs/
-  assets/                 # Light/dark brand SVGs & live product screenshots
+  assets/                 # Light/dark brand SVGs & local product screenshots
   superpowers/specs/      # System design specification
 ```
 
@@ -199,6 +210,6 @@ docs/
 
 ## Documentation & License
 
-- **Design Specification**: [docs/superpowers/specs/2026-12-25-kula-design.md](docs/superpowers/specs/2026-12-25-kula-design.md)
-- **Community Node Template**: [templates/community/README.md](templates/community/README.md)
-- **License**: [MIT](LICENSE)
+- [Original design specification](docs/superpowers/specs/2026-12-25-kula-design.md)
+- [Community node template](templates/community/README.md)
+- [MIT license](LICENSE)

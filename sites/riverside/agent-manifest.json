@@ -1,11 +1,11 @@
 {
-  "brand": "Riverside Buy Nothing",
+  "brand": "Riverside Exchange",
   "networks": [
     {
       "name": "riverside_swap_desk",
       "front_man": "swap_desk",
       "hocon": "./riverside_swap_desk.network.json",
-      "description": "Lists open swap offers at Riverside Buy Nothing and pre-screens swap gaps against members' published flexibility.",
+      "description": "Lists open swap offers at Riverside Exchange and pre-screens swap gaps against members' published flexibility.",
       "tags": [
         "agentified-website",
         "kula-community"

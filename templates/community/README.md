@@ -1,27 +1,50 @@
-# Kula Community Swap Board Template
+# Kula community board template
 
-Turn any local swap group, dorm move-out board, repair clinic, or tool library into a Kula Open Agentic Web node in 4 steps.
+A board publishes its own listings and runs its own assistant and reply page. Visitors can browse and filter listings without an API key. Joining the Hub also requires registration by its maintainer.
 
-## 4 Steps to Join the Kula Network
+## 1. Copy the board
 
-1. **Copy this folder** (`templates/community/`) to your own static site directory or repo.
-2. **Edit `listings.json`** with your community's public offers, wants, handoff preferences (`public_spot` or `doorstep_pickup`), published flexibility clauses (`{ id, text }`), and non-PII contact channels (e.g. `"Oak Dorm chat @Alex"` — never emails, phones, or street addresses). Update the brand name, `community` key, and URLs in `agent-manifest.json`, `community_swap_desk.hocon`, `site-actions.js`, and `bridge/bridge-actions.js`.
-3. **Copy `runtime/`, build, and deploy** to any HTTPS static host (Cloudflare Pages recommended; keep `_headers` for CORS and `/runtime/sandbox-worker.js` CSP, and leave Bot Fight Mode off):
-   ```bash
-   cp -R <agentic-web>/skills/agentify-website/runtime ./runtime
-   node <agentic-web>/skills/agentify-website/scripts/build_network.mjs community_swap_desk.hocon --manifest agent-manifest.json
-   ```
-   (If working inside the Kula monorepo, you can copy `shared/runtime/` directly.) Optionally tighten `callerOrigins` in `bridge/bridge-actions.js` from `["*"]` to `["https://kula-hub.pages.dev"]` if you only want Kula Hub to query your board.
-4. **Register with Kula Hub via Pull Request**: Because Kula Hub uses `peer_policy.mode: "closed"` with an explicit origin allowlist, open a PR to the Kula repo adding your board to:
-   - `shared/catalog.js` (`COMMUNITY_META` — automatically registers `offers_<key>` / `prescreen_<key>` in `site-actions.js`)
-   - `sites/hub/agent-manifest.json` (`allowed_peers`)
-   - `sites/hub/kula_hub.hocon` (`tools`, `link_labels`, `allow.from_downstream.sly_data`, and board list in instructions)
-   - `sites/hub/map-svg.js` (`NODE_POS` coordinates)
+Copy this directory, including `lib/`, `bridge/` and `_headers`, into a new static site. Choose a unique lowercase key such as `oak` and a unique network name such as `oak_swap_desk`. Keep names short so that a consent card can show both listing IDs and the check.
 
-   Once merged and deployed, Kula Hub visitors can include your board in multi-party ring searches.
+## 2. Set the board identity and listings
 
-## Privacy & Honesty Notes
+| File | Change for the example board |
+| --- | --- |
+| `listings.json` | Set `community` to `oak`, publish the board name and HTTPS origin, and replace the sample listing. |
+| `index.html`, `confirm.html` | Set the page titles and board labels. Set `data-community="oak"` on the listing container in `index.html`. |
+| `site-actions.js`, `bridge/bridge-actions.js`, `confirm.js` | Use the same `oak` key in both action registrations and in `startConfirmation`. |
+| `community_swap_desk.hocon` | Rename the file to `oak_swap_desk.hocon`, update the site name and allow only `offers_oak` and `prescreen_oak` upstream. |
+| `agent-manifest.json`, `links.json`, `_headers` | Replace every occurrence of `community_swap_desk` with `oak_swap_desk` and update the manifest brand. |
 
-- Offers and validated pre-screens travel privately via `sly_data` and are not placed in LLM prompts.
-- Visitors' chat messages and tool results are sent to whichever LLM provider they select in **AI model settings**.
-- `confirm.html` uses a 12-character SHA-256 verification code only to detect accidental edits to proposal terms — it does not prove identity. Confirm identities in your existing community channel and use the Hub's 3-word pickup phrase when meeting in person.
+Use unique listing IDs such as `oak-01`, catalog pairs from `lib/catalog.js`, a handoff of `public_spot` or `doorstep_pickup`, and an expiry date in `YYYY-MM-DD` format. Keep clause IDs stable within each listing. List a public board handle as the contact channel. Leave out email addresses, phone numbers and street addresses.
+
+The JSON is public. A pre-screen can send the listing ID, offer tag, pickup method and published clauses to the visitor's model. Restricting `CALLERS` in `bridge/bridge-actions.js` to `["https://kula-hub.pages.dev"]` limits access through that bridge. The default is `["*"]`.
+
+## 3. Build and publish the board
+
+Use Node.js 22+ and set `AGENTIC_WEB_DIR` to your [agentic-web checkout](https://github.com/cognizant-ai-labs/agentic-web). From the new site directory, run the following for the example network. Copy the runtime once into a new directory.
+
+```bash
+tools="$AGENTIC_WEB_DIR/skills/agentify-website"
+cp -R "$tools/runtime" ./runtime
+node "$tools/scripts/build_network.mjs" oak_swap_desk.hocon --manifest agent-manifest.json
+```
+
+Publish the directory at the root of your HTTPS origin. Preserve the CORS and sandbox-worker headers in `_headers`, configuring equivalent headers on hosts that ignore this file. Check the deployed network with your own origin in place of the example.
+
+```bash
+node "$tools/scripts/check_partner.mjs" https://oak.example.org/oak_swap_desk --origin https://kula-hub.pages.dev
+```
+
+## 4. Register with Kula Hub
+
+Open a pull request with the network URL and the result of the partner check. In the Kula repository, the maintainer updates these files.
+
+- Add a `COMMUNITY_META` entry in `shared/catalog.js` following the existing entries. The map places the board automatically.
+- Add the exact HTTPS origin to `allowed_peers` in `sites/hub/agent-manifest.json` and the expected list in `tests/site-config.test.mjs`.
+- In `sites/hub/kula_hub.hocon`, add the network URL to the broker's tools and `link_labels`, name the new tool in the instructions and add `offers_oak` and `prescreen_oak` to `allow.from_downstream.sly_data`.
+- Run `npm run build`, `npm test` and `npm run build:check` in the Kula root. Include generated network files and shared library copies in the change.
+
+The Hub offers a board selector when the roster exceeds four. Each visitor message can call up to four boards once each. Test a search with the new board selected in place of another board.
+
+Invitations contain the group's display names, items and terms. Members send response codes through their existing community chat. Verify who sent the reply there. The short terms reference only detects accidental edits.

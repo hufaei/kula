@@ -60,10 +60,9 @@ export function createCommunityHandlers({
       return {
         ok: true,
         offer_id: listing.id,
-        member: listing.member,
-        offer: listing.offer,
+        offer_tag: listing.offer?.tag,
         handoff: listing.handoff,
-        concessions: listing.concessions || [],
+        concessions: (listing.concessions || []).map(({ id, text }) => ({ id, text })),
       };
     },
 
@@ -74,17 +73,17 @@ export function createCommunityHandlers({
         ? ""
         : String(args.clause_id).trim().toLowerCase();
       const verdict = String(args?.verdict || "").trim().toLowerCase();
-      const terms = String(args?.terms || "").trim();
+      const reason = String(args?.terms || "").trim();
 
       if (!offer_id) return { ok: false, reason: "Missing offer_id." };
       if (!ID_RE.test(want_id)) {
-        return { ok: false, reason: `Invalid want_id '${want_id}'. Use exact lowercase listing id (e.g. 'riverside-01') or 'you'.` };
+        return { ok: false, reason: "Copy want_id exactly from the request, including any ASCII hyphen. Keep 'you' unchanged." };
       }
       if (verdict !== "pass" && verdict !== "fail") {
         return { ok: false, reason: "verdict must be 'pass' or 'fail'." };
       }
-      if (!terms || terms.length > 200) {
-        return { ok: false, reason: "terms must be 1 to 200 characters." };
+      if (reason.length > 200 || (verdict === "fail" && !reason)) {
+        return { ok: false, reason: "For fail, supply a 1–200 character reason in terms. For pass, omit terms." };
       }
 
       const { active, boardCommunity } = await readBoard();
@@ -94,23 +93,15 @@ export function createCommunityHandlers({
       }
       const concessions = Array.isArray(listing.concessions) ? listing.concessions : [];
       const availableIds = concessions.map(c => c.id).join(", ") || "none";
-      let clause = null;
-      if (verdict === "pass") {
-        clause = concessions.find(c => c.id.toLowerCase() === clause_id);
-        if (!clause) {
-          return {
-            ok: false,
-            reason: `clause_id '${clause_id}' does not exist on ${listing.id}. Available clause_ids: ${availableIds}.`,
-          };
-        }
-      } else if (clause_id) {
-        clause = concessions.find(c => c.id.toLowerCase() === clause_id);
-        if (!clause) {
-          return {
-            ok: false,
-            reason: `clause_id '${clause_id}' does not exist on ${listing.id}. Available clause_ids: ${availableIds} (or pass empty string for verdict 'fail').`,
-          };
-        }
+      const clause = clause_id && concessions.find(c => c.id.toLowerCase() === clause_id);
+      if (verdict === "pass" && (!clause || typeof clause.text !== "string" || !clause.text.trim())) {
+        return {
+          ok: false,
+          reason: `Choose a published clause for ${listing.id}. Available clause_ids: ${availableIds}.`,
+        };
+      }
+      if (verdict === "fail" && clause_id) {
+        return { ok: false, reason: "Use an empty string for clause_id when the verdict is fail." };
       }
 
       const record = {
@@ -119,7 +110,8 @@ export function createCommunityHandlers({
         clause_id: clause ? clause.id : null,
         clause_text: clause ? clause.text : null,
         verdict,
-        terms,
+        // Only the board can supply terms. Older callers may still send a paraphrase.
+        terms: verdict === "pass" ? clause.text : reason,
         community: boardCommunity,
         checked_at: new Date().toISOString(),
       };
@@ -135,9 +127,9 @@ export function createCommunityHandlers({
         ok: true,
         offer_id: record.offer_id,
         want_id: record.want_id,
-        clause_id: record.clause_id,
+        clause_id: record.clause_id ?? "",
         verdict,
-        note: "Pre-screen recorded as private data. This is not final member agreement.",
+        note: "Pre-screen recorded privately. The member still needs to confirm.",
         sly_data: { [prescreenKey]: existing },
       };
     },
@@ -156,52 +148,78 @@ export function registerCommunityActions(actions, {
   const baseMeta = availability === "bridge"
     ? { availability: "bridge", callerOrigins }
     : { availability: "local-only" };
+  const text = { type: "string" };
+  const id = { type: "string", minLength: 1, maxLength: 48 };
+  const offerId = { ...id, description: "Copy offer_id from the current request, including ASCII hyphens." };
+  const clauseId = { type: "string", maxLength: 32 };
+  const verdict = { type: "string", enum: ["pass", "fail"] };
+  // The runtime validates just the public receipt. Failure receipts carry ok and reason.
+  const result = (properties, required = []) => ({
+    type: "object",
+    properties: { ok: { type: "boolean" }, reason: text, ...properties },
+    required: ["ok", ...required],
+    additionalProperties: false,
+  });
 
   actions.register({
     name: "list_open_offers",
-    description: "List this community's active swap offers as private data. Changes nothing. Call when asked what is on offer.",
+    description: "Load open offers privately. Takes no arguments. Report the returned count.",
     effect: "read",
     ...baseMeta,
     slyData: { reads: [], writes: [h.offersKey] },
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    outputSchema: result({ count: { type: "integer", minimum: 0 }, note: text }, ["count", "note"]),
     execute: h.listOpenOffers,
   });
 
   actions.register({
     name: "check_concession",
-    description: "Read a listing's published concession clauses and default handoff mode. Changes nothing. Call before pre-screening a swap gap.",
+    description: "Read the offer's handoff and published clauses before a pre-screen. Use only IDs returned for this offer.",
     effect: "read",
     ...baseMeta,
     slyData: { reads: [], writes: [] },
     inputSchema: {
       type: "object",
-      properties: {
-        offer_id: { type: "string", minLength: 1, maxLength: 48, description: "The listing id on this board." },
-      },
+      properties: { offer_id: offerId },
       required: ["offer_id"],
       additionalProperties: false,
     },
+    outputSchema: result({
+      offer_id: id,
+      offer_tag: text,
+      handoff: text,
+      concessions: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { id: { ...clauseId, minLength: 1 }, text },
+          required: ["id", "text"],
+          additionalProperties: false,
+        },
+      },
+    }),
     execute: h.checkConcession,
   });
 
   actions.register({
     name: "submit_prescreen",
-    description: "Validate and record a pre-screen verdict against a listing's published concession clauses. Changes nothing on the board; sends the validated result privately.",
+    description: "Record a private pre-screen after checking clauses. Verify result.ok, both IDs and the returned verdict before reporting it.",
     effect: "read",
     ...baseMeta,
     slyData: { reads: [h.prescreenKey], writes: [h.prescreenKey] },
     inputSchema: {
       type: "object",
       properties: {
-        offer_id: { type: "string", minLength: 1, maxLength: 48, description: "Listing id on this board." },
-        want_id: { type: "string", minLength: 1, maxLength: 48, description: "Requester listing id (e.g. riverside-01) or 'you'." },
-        clause_id: { type: "string", maxLength: 32, description: "Concession clause id from check_concession (required when verdict is pass)." },
-        verdict: { type: "string", enum: ["pass", "fail"], description: "Whether the offer and concession cover the request." },
-        terms: { type: "string", minLength: 1, maxLength: 200, description: "Short plain-language proposed terms or failure reason." },
+        offer_id: offerId,
+        want_id: { ...id, description: "Copy want_id from this request, including ASCII hyphens. Preserve 'you'." },
+        clause_id: { ...clauseId, description: "For pass, the exact id from check_concession. For fail, an empty string." },
+        verdict: { ...verdict, description: "Pass only if the published clause covers the request." },
+        terms: { type: "string", maxLength: 200, description: "For fail, required short reason. For pass, omit this field. The board supplies the exact terms." },
       },
-      required: ["offer_id", "want_id", "verdict", "terms"],
+      required: ["offer_id", "want_id", "clause_id", "verdict"],
       additionalProperties: false,
     },
+    outputSchema: result({ offer_id: id, want_id: id, clause_id: clauseId, verdict, note: text }),
     execute: h.submitPrescreen,
   });
 }

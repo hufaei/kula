@@ -5,61 +5,105 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Oak Street Tool Library</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%233730a3'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linejoin='round'%3E%3Cpolygon points='12 4 19 8 19 16 12 20 5 16 5 8 12 4'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="lib/board.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="lib/board.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body class="kula-page">
   <div class="kula-shell">
-    <header class="kula-header">
-      <div class="kula-brand">
-        <div class="kula-emblem" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>
-        </div>
+    <header class="masthead shelf">
+      <div class="identity">
+        <svg class="board-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/></svg>
         <div>
-          <h1 class="kula-title">Oak Street Tool Library</h1>
-          <p class="kula-subtitle">Oak Street Lending Shelf</p>
+          <h1>Oak Street <span>Tool Library</span></h1>
+          <p>Swaps from the lending shelf.</p>
         </div>
       </div>
-      <span id="board-domain" class="kula-domain">kula-tool-library.pages.dev</span>
+      <nav aria-label="Swap navigation">
+        <a class="hub-link" href="https://kula-hub.pages.dev/"><svg class="hub-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7"/></svg>Kula Hub</a>
+        <a class="assistant-link" href="#assistant"><svg class="chat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H3V4h18v14h-9l-6 4ZM8 9h8m-8 4h5"/></svg>Shelf assistant</a>
+      </nav>
     </header>
 
     <main>
-      <div class="kula-section-head">
-        <h2>Open listings</h2>
-        <span id="board-count" class="kula-count">Loading...</span>
-      </div>
-      <ul id="board-list" class="kula-list"></ul>
-
-      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <div class="kula-assistant-head">
-          <div>
-            <h2 id="assistant-heading">Shelf assistant</h2>
-            <p class="kula-note">Pre-screens swap requests against posted notes. Members still confirm directly.</p>
+      <section id="listings" aria-labelledby="board-heading" tabindex="-1">
+        <div class="board-tools">
+          <div class="board-summary">
+            <h2 id="board-heading">Sample listings</h2>
+            <span id="board-count" role="status">Loading…</span>
           </div>
-          <span id="assistant-status" class="kula-pill" role="status">Connecting…</span>
+          <search aria-label="Filter sample listings">
+            <label class="search-box">
+              <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg>
+              <input type="search" id="board-search" aria-label="Search offers, wants or members" placeholder="Search listings" disabled>
+            </label>
+            <select id="board-category" aria-label="Filter offers by category" disabled>
+              <option value="">All offers</option>
+            </select>
+          </search>
         </div>
-        <div class="kula-key-guard">
-          <label class="kula-guard-toggle">
-            <input id="clear-on-exit-toggle" type="checkbox">
-            <span>Clear key on close</span>
-          </label>
-          <div class="kula-guard-right">
-            <span class="kula-guard-ttl">3d auto-expire</span>
-            <button id="forget-key-btn" type="button" class="kula-forget-btn" hidden>Forget key</button>
-          </div>
+        <div class="columns" aria-hidden="true">
+          <span>Ref.</span><span>On offer</span><span>In return</span><span>Member</span><span>Handoff</span>
+        </div>
+        <ul id="board-list" class="kula-list" role="list" data-community="tool_library"></ul>
+        <p id="board-empty" hidden>No listings match these filters. <button type="button">Clear filters</button></p>
+        <noscript>Turn on JavaScript to browse the listings or use the assistant.</noscript>
+      </section>
+
+      <template id="listing">
+        <li class="kula-listing">
+          <details>
+            <summary>
+              <span data-field="id"></span>
+              <span class="stock"><svg class="object-icon" viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg><strong data-field="title"></strong></span>
+              <span class="ask"><span>Wants </span><span data-field="request"></span></span>
+              <span data-field="member"></span>
+              <span class="location"><svg class="locate" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span data-field="handoff"></span></span>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="listing-notes">
+              <div>
+                <strong>On offer</strong>
+                <p data-field="offer"></p>
+              </div>
+              <div>
+                <strong>In return</strong>
+                <p data-field="want"></p>
+              </div>
+              <div>
+                <strong>Handoff</strong>
+                <p data-field="note"></p>
+                <p data-field="contact"></p>
+              </div>
+            </div>
+          </details>
+        </li>
+      </template>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading" tabindex="-1">
+        <div class="assistant-heading">
+          <h2 id="assistant-heading">Shelf assistant</h2>
+          <span id="assistant-status" role="status">Connecting…</span>
+          <a href="#listings">Back to listings</a>
+        </div>
+        <p>Ask whether a swap fits the posted terms. Members confirm swaps themselves.</p>
+        <div class="key-guard">
+          <label><input id="clear-on-exit-toggle" type="checkbox"> Clear key on exit</label>
+          <span>This board clears saved keys after 3 days</span>
+          <button id="forget-key-btn" type="button" hidden>Forget key</button>
         </div>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
+          <div data-ns-slot="settings"></div>
           <div class="assistant-panels">
             <div data-ns-slot="chat"></div>
             <div data-ns-slot="agents"></div>
           </div>
-          <div data-ns-slot="settings"></div>
         </div>
       </section>
     </main>
   </div>
-  <script type="module" src="board.js"></script>
 </body>
 </html>

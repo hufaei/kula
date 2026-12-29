@@ -5,61 +5,104 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fixit Cafe Repair Volunteers</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%231b3b2b'/%3E%3Cpath d='M14.7 6.3a4.5 4.5 0 0 0-6.2 6.2L4 17l3 3 4.5-4.5a4.5 4.5 0 0 0 6.2-6.2l-2.4 2.4-2.1-2.1 1.5-3.3z' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="lib/board.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="lib/board.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body class="kula-page">
   <div class="kula-shell">
-    <header class="kula-header">
-      <div class="kula-brand">
-        <div class="kula-emblem" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6.2 6.2L3 18l3 3 5.5-5.5a4.5 4.5 0 0 0 6.2-6.2l-2.6 2.6-2.2-2.2 1.8-3.4z"/></svg>
-        </div>
+    <header class="masthead clinic">
+      <div class="identity">
+        <svg class="board-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a6 6 0 0 1-7 7l-6 6a2.83 2.83 0 1 1-4-4l6-6a6 6 0 0 1 7-7l-4 4 1 3 3 1zM5 18h.1M18 2v3m2 1 2-2m-4 15h5m-2-3v6"/></svg>
         <div>
-          <h1 class="kula-title">Fixit Cafe Repair Volunteers</h1>
-          <p class="kula-subtitle">Saturday Repair Clinic</p>
+          <h1>Fixit Cafe</h1>
+          <p>Saturday repair clinic swaps</p>
         </div>
       </div>
-      <span id="board-domain" class="kula-domain">kula-fixit-cafe.pages.dev</span>
+      <nav aria-label="Swap navigation">
+        <a class="hub-link" href="https://kula-hub.pages.dev/"><svg class="hub-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7"/></svg>Kula Hub</a>
+        <a class="assistant-link" href="#assistant"><svg class="chat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H3V4h18v14h-9l-6 4ZM8 9h8m-8 4h5"/></svg>Bench assistant</a>
+      </nav>
     </header>
 
     <main>
-      <div class="kula-section-head">
-        <h2>Open listings</h2>
-        <span id="board-count" class="kula-count">Loading...</span>
-      </div>
-      <ul id="board-list" class="kula-list"></ul>
-
-      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <div class="kula-assistant-head">
-          <div>
-            <h2 id="assistant-heading">Bench assistant</h2>
-            <p class="kula-note">Pre-screens swap requests against bench notes. Volunteers still confirm directly.</p>
+      <section id="listings" aria-labelledby="board-heading" tabindex="-1">
+        <div class="board-tools">
+          <div class="board-summary">
+            <h2 id="board-heading">Sample listings</h2>
+            <span id="board-count" role="status">Loading…</span>
           </div>
-          <span id="assistant-status" class="kula-pill" role="status">Connecting…</span>
+          <search aria-label="Filter sample listings">
+            <label class="search-box">
+              <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg>
+              <input type="search" id="board-search" aria-label="Search offers, wants or members" placeholder="Search listings" disabled>
+            </label>
+            <select id="board-category" aria-label="Filter offers by category" disabled>
+              <option value="">All offers</option>
+            </select>
+          </search>
         </div>
-        <div class="kula-key-guard">
-          <label class="kula-guard-toggle">
-            <input id="clear-on-exit-toggle" type="checkbox">
-            <span>Clear key on close</span>
-          </label>
-          <div class="kula-guard-right">
-            <span class="kula-guard-ttl">3d auto-expire</span>
-            <button id="forget-key-btn" type="button" class="kula-forget-btn" hidden>Forget key</button>
-          </div>
+        <ul id="board-list" class="kula-list" role="list" data-community="fixit"></ul>
+        <p id="board-empty" hidden>No listings match these filters. <button type="button">Clear filters</button></p>
+        <noscript>Turn on JavaScript to browse the listings or use the assistant.</noscript>
+      </section>
+
+      <template id="listing">
+        <li class="kula-listing">
+          <details>
+            <summary>
+              <svg class="object-icon" viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg>
+              <span class="work">
+                <strong data-field="title"></strong>
+                <span data-field="member"></span> <span data-field="id"></span>
+              </span>
+              <span class="ask">Wants <strong data-field="request"></strong></span>
+              <span class="location"><svg class="locate" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span data-field="handoff"></span></span>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="listing-notes">
+              <div>
+                <strong>On offer</strong>
+                <p data-field="offer"></p>
+              </div>
+              <div>
+                <strong>In return</strong>
+                <p data-field="want"></p>
+              </div>
+              <div>
+                <strong>Handoff</strong>
+                <p data-field="note"></p>
+                <p data-field="contact"></p>
+              </div>
+            </div>
+          </details>
+        </li>
+      </template>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading" tabindex="-1">
+        <div class="assistant-heading">
+          <h2 id="assistant-heading">Bench assistant</h2>
+          <span id="assistant-status" role="status">Connecting…</span>
+          <a href="#listings">Back to listings</a>
+        </div>
+        <p>Ask whether a swap fits the posted terms. Volunteers confirm swaps themselves.</p>
+        <div class="key-guard">
+          <label><input id="clear-on-exit-toggle" type="checkbox"> Clear key on exit</label>
+          <span>This board clears saved keys after 3 days</span>
+          <button id="forget-key-btn" type="button" hidden>Forget key</button>
         </div>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
+          <div data-ns-slot="settings"></div>
           <div class="assistant-panels">
             <div data-ns-slot="chat"></div>
             <div data-ns-slot="agents"></div>
           </div>
-          <div data-ns-slot="settings"></div>
         </div>
       </section>
     </main>
   </div>
-  <script type="module" src="board.js"></script>
 </body>
 </html>
