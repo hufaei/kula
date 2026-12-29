@@ -18,6 +18,7 @@ const boards = Object.fromEntries(Object.values(COMMUNITY_META).map(({ key, dir 
 function setup() {
   const trace = new TraceBus();
   const state = new HubState({ storage: null, getToday: () => "2026-12-28" });
+  state.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
   const turns = [];
   const feed = new TraceFeed(null, state, { onTurnEnd: turn => turns.push(turn) });
   feed.attach(trace);

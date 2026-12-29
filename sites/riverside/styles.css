@@ -1,188 +1,35 @@
-/* Riverside Exchange — Neighborhood Letterpress Note (Blue-white paper, serif headers, borderless flow, pill buttons) */
-:root {
-  --paper: #f6f9fb;
-  --surface: #ffffff;
-  --surface-subtle: #eaf2f8;
-  --border: #d5e2ec;
-  --ink: #17232e;
-  --ink-muted: #51677a;
-  --brand: #0369a1;
-  --brand-hover: #075985;
-  --brand-soft: #e0f2fe;
-  --ok: #15803d;
-  --ok-soft: #dcfce7;
-  --danger: #b91c1c;
-  --danger-soft: #fee2e2;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
+:root { --paper: #eaf7fa; --brand: #104d88; --surface: #fcfeff; --control-radius: 24px; }
 
-*, *::before, *::after { box-sizing: border-box; }
-
-body.kula-page {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 15px/1.6 var(--font-sans);
-  caret-color: var(--brand);
+/* A riverside travel print above a running neighborhood gazette. */
+.neighborhood { position: relative; border: 0; }
+.neighborhood h1 { font-size: clamp(3.1rem, 6.1vw, 5.2rem); line-height: .97; letter-spacing: -.045em; }
+.neighborhood h1 em { display: block; color: #087379; font-weight: 500; }
+.neighborhood p { margin-top: 17px; color: var(--brand); font-size: 1rem; }
+.neighborhood .identity { padding-left: 6%; }
+.neighborhood .assistant-link { clip-path: none; padding-inline: 18px; }
+.neighborhood nav { margin-bottom: 8px; }
+.neighborhood::after {
+  content: ""; display: block; grid-column: 1/-1; height: 12px; margin-top: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='12'%3E%3Cpath d='M0 6Q9 -2 18 6T36 6' stroke='%23228085' stroke-width='2' fill='none'/%3E%3C/svg%3E") repeat-x;
 }
-
-body.kula-page ::selection {
-  background: var(--brand-soft);
-  color: var(--ink);
+#listings .board-tools { padding-top: 9px; }
+.kula-listing, .kula-listing:first-child { border: 0; border-top: 1px solid var(--border); }
+.kula-list details[open] { background: var(--surface); }
+.kula-list details[open] summary { background: transparent; }
+.work [data-field="title"] { font-size: 1.36rem; }
+.listing-notes { margin-inline: 18px; border-top: 1px solid #b0d2df; padding-inline: 0; }
+.listing-notes p:not([data-field="contact"]) { font: 1.09rem/1.45 var(--font-serif); }
+#listings .object-icon {
+  box-sizing: content-box; padding: 8px; width: 28px; height: 28px; color: #076569; background: #c9ebea; border-radius: 50%;
 }
-
-.kula-shell {
-  max-width: min(1100px, 100%);
-  margin: 0 auto;
-  padding: clamp(18px, 3.2vw, 36px) clamp(14px, 2.6vw, 28px) clamp(44px, 6vw, 72px);
+@media (max-width: 54rem) {
+  .kula-list summary { grid-template-columns: 44px minmax(0,1fr) 18px; }
 }
-
-.kula-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 28px;
-}
-
-.kula-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.kula-emblem {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.kula-title {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: clamp(1.26rem, 2.6vw, 1.62rem);
-  font-weight: 400;
-  color: #0c4a6e;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-}
-
-.kula-domain {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--ink-muted);
-}
-
-.kula-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font: 600 0.9rem/1 var(--font-sans);
-  padding: 11px 22px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  text-decoration: none;
-  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
-}
-
-.kula-btn:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.kula-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.kula-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.kula-btn--primary {
-  background: var(--brand);
-  color: #ffffff;
-}
-
-.kula-btn--outline {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--border);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .kula-btn--primary:hover:not(:disabled) { background: var(--brand-hover); }
-  .kula-btn--outline:hover:not(:disabled) { background: var(--surface-subtle); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kula-btn { transition: background-color 150ms ease, border-color 150ms ease; }
-  .kula-btn:active:not(:disabled) { transform: none; }
-}
-
-/* A local classifieds spread with a centered newspaper masthead. */
-:root { --control-radius: 24px; }
-.neighborhood {
-  display: block;
-  position: relative;
-  padding: 30px 0 26px;
-  text-align: center;
-  border-top: 2px solid #164665;
-  border-bottom: 4px double #164665;
-}
-.neighborhood h1 { font: 700 3.25rem/1.1 var(--font-serif); color: #0c4264; letter-spacing: -.035em; }
-.neighborhood p { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--brand); }
-.neighborhood .waves { width: 24px; height: 24px; }
-.neighborhood nav { position: absolute; inset: 0; justify-content: space-between; pointer-events: none; }
-.neighborhood a { pointer-events: auto; }
-.neighborhood .assistant-link { background: none; color: var(--brand); padding: 0; }
-@media (hover: hover) and (pointer: fine) {
-  .neighborhood .assistant-link:hover { background: none; text-decoration: underline; }
-}
-.board-summary h2, #assistant-heading { font: 700 1.5rem/1.2 var(--font-serif); color: #0c4264; }
-.kula-listing {
-  display: grid;
-  grid-template-columns: minmax(0, .82fr) minmax(0, 1.65fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 28px;
-  padding-block: 28px;
-  border-top: 1px solid #b9cedc;
-}
-.byline h3 { font: 700 1.6rem/1.12 var(--font-serif); color: #0c4264; letter-spacing: -.025em; margin: 10px 0 8px; }
-.byline p, .terms { font-size: .875rem; color: var(--ink-muted); }
-.byline [data-field="id"] { display: block; margin-top: 4px; }
-.story { font: 1.125rem/1.5 var(--font-serif); }
-.story strong { display: block; color: #0c5075; font-style: italic; margin-bottom: 2px; }
-.story p + p { margin-top: 12px; }
-.terms { border-left: 1px solid var(--border); padding-left: 22px; }
-.terms p { margin-top: 7px; }
-@media (max-width: 57rem) {
-  .neighborhood nav { position: static; margin-bottom: 12px; }
-  .neighborhood { padding-block: 6px 18px; }
-  .neighborhood h1 { font-size: 2.625rem; }
-  .kula-listing { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px 24px; }
-  .byline { grid-row: span 2; }
-  .terms { border-left: none; padding-left: 0; }
-}
-@media (max-width: 39rem) {
-  .neighborhood h1 { font-size: 2.125rem; }
-  .neighborhood p { font-size: .875rem; }
-  .kula-listing { grid-template-columns: minmax(0, 1fr); padding-block: 22px; }
-  .byline { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: center; }
-  .byline .object-icon { grid-row: span 2; }
-  .byline h3 { margin: 0; font-size: 1.4rem; }
-  .byline [data-field="id"] { display: inline; margin-left: 8px; }
+@media (max-width: 44rem) {
+  .neighborhood .identity { padding-left: 0; }
+  .neighborhood h1 { font-size: clamp(2rem, 8.5vw, 3.7rem); }
+  .neighborhood p { margin-top: 10px; }
+  .neighborhood::after { margin-top: 4px; }
+  .neighborhood .board-art { width: 109%; margin-right: 3%; }
+  .listing-notes { margin-inline: 12px; }
 }

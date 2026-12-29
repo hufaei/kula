@@ -1,3 +1,4 @@
+import { HUB_PRESETS } from "../shared/catalog.js";
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,6 +22,7 @@ const fail = gap => ({ offer_id: gap.fromId, want_id: gap.toId, verdict: "fail",
 function setup() {
   const engine = new Engine({ originUrl: "https://kula-hub.pages.dev" });
   const state = new HubState({ storage: null, getToday: () => "2026-12-28" });
+  state.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
   const feed = new TraceFeed(null, state);
   feed.attach(engine.trace);
   bindVerifiedReplies(engine, state, feed);

@@ -1,8 +1,9 @@
 // Hub controls, route inspector and native assistant integration.
-import { itemIcon, itemLabel } from "./item-icons.js";
+import { bindCatalog } from "./catalog-input.js";
+import { itemLabel, itemIcon } from "./item-icons.js";
 import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META, HUB_PRESETS, isValidCategoryTag, labelForTag } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
-import { renderNetworkMap } from "./map-svg.js";
+import { renderNetworkMap, updateRingSelection } from "./map-svg.js";
 import { renderProposalPanel } from "./proposal-panel.js";
 import { bindVerifiedReplies, runButtonTurn } from "./verified-replies.js";
 import { canRunStructuredTurn } from "./workflow-runner.js";
@@ -83,15 +84,15 @@ function buildTurn2Prompt(gaps) {
 
 function displayValueFor(item) {
   if (!item) return "";
-  if (item.category === "custom" || hubState.youConfig.presetId === "custom") return item.text || "";
-  if (item.text && item.text.length <= 42 && !item.text.includes(".")) return item.text;
-  return labelForTag(item.category, item.tag);
+  // An untouched example still uses its short label after the other field changes.
+  const example = HUB_PRESETS.some(p => p.offer.text === item.text || p.want.text === item.text);
+  return example ? labelForTag(item.category, item.tag) : item.text || "";
 }
 
 export function initHubApp({ getEngine, keyStorage } = {}) {
   const offerInput = document.querySelector("#offer-input");
   const wantInput = document.querySelector("#want-input");
-  const datalist = document.querySelector("#kula-catalog-list");
+  const chooseExample = document.querySelector("#choose-example");
   const publicToggle = document.querySelector("#public-spot-toggle");
   const examplesMenu = document.querySelector("#examples-menu");
   const presetBox = document.querySelector("#preset-buttons");
@@ -104,17 +105,87 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   const resultSlot = document.querySelector("#result-slot");
   const proposalSlot = document.querySelector("#proposal-slot");
   const mapSlot = document.querySelector("#map-slot");
+  const mapToggle = document.querySelector("#map-toggle");
+  const mapPanel = document.querySelector("#map-panel");
+  const narrow = window.matchMedia("(max-width: 900px)");
+  let showMap = !narrow.matches;
+  narrow.addEventListener("change", () => {
+    showMap = !narrow.matches || Boolean(itinerary.length && !hubState.activeProposal);
+    render(hubState);
+  });
+  mapToggle.addEventListener("click", () => {
+    showMap = !showMap;
+    render(hubState);
+  });
   const mapCounter = document.querySelector("#map-counter");
   const mapHeading = document.querySelector("#map-heading");
-  const mapLegend = document.querySelector("#map-legend");
   const mapHint = document.querySelector("#map-hint");
   const nodeInspector = document.querySelector("#node-inspector");
+  const walk = document.querySelector("#walk");
+  const controls = document.querySelector("#walk-controls");
+  const caption = document.querySelector("#walk-caption");
+  const follow = document.querySelector("#follow-swap");
+  const walkNote = document.querySelector("#walk-note");
+  const next = document.querySelector("#next-leg");
+  let leg = -1;
+  let itinerary = [];
+
+  // The walkthrough never changes the transaction. It only follows one edge at a time.
+  function followLeg(index) {
+    if (!itinerary.length) return;
+    selectedNode = null;
+    leg = (index + itinerary.length) % itinerary.length;
+    refreshSelection();
+  }
+  function leaveWalk() {
+    leg = -1;
+    refreshSelection();
+    follow.focus({ preventScroll: true });
+  }
+  function startWalk(index) {
+    followLeg(index);
+    next.focus({ preventScroll: true });
+    mapPanel.scrollIntoView({ block: "nearest" });
+  }
+  follow.addEventListener("click", () => startWalk(0));
+  next.addEventListener("click", () => followLeg(leg + 1));
+  document.querySelector("#previous-leg").addEventListener("click", () => followLeg(leg - 1));
+  document.querySelector("#end-walk").addEventListener("click", leaveWalk);
+  controls.addEventListener("keydown", event => {
+    if (event.key === "Escape") leaveWalk();
+    else if (event.key === "ArrowRight") followLeg(leg + 1);
+    else if (event.key === "ArrowLeft") followLeg(leg - 1);
+    else return;
+    event.preventDefault();
+  });
+
+  function showWalk(nodes, phase) {
+    const route = nodes?.map(n => n.id).join("/") || "";
+    if (mapPanel.hidden || route !== mapSlot.dataset.route || phase !== mapSlot.dataset.phase) leg = -1;
+    itinerary = nodes || [];
+    walk.hidden = !nodes?.length;
+    follow.hidden = leg >= 0;
+    controls.hidden = leg < 0;
+    walkNote.hidden = leg < 0;
+    if (leg < 0) return;
+    const from = nodes[leg];
+    const to = nodes[(leg + 1) % nodes.length];
+    const label = itemLabel(from.offer);
+    const question = gapListSlot.querySelector(`[data-member-id="${CSS.escape(from.id)}"] p`);
+    const note = !gapListSlot.hidden && question ? question.textContent : "";
+    if (walkNote.textContent !== note) walkNote.textContent = note;
+    const headline = `${from.member} → ${to.member}`;
+    const step = `${leg + 1} / ${nodes.length} · ${label}`;
+    if (caption.textContent !== headline + step) {
+      caption.replaceChildren(el("strong", "", headline), el("span", "", step));
+    }
+  }
   const gapListSlot = document.querySelector("#gap-list-slot");
   const feedList = document.querySelector("#trace-feed");
   const traceCount = document.querySelector("#trace-count");
   const tickerBtn = document.querySelector("#live-ticker-btn");
   const tickerText = document.querySelector("#live-ticker-text");
-  const tickerDot = tickerBtn?.querySelector(".kula-ticker-dot");
+  const permissionBtn = document.querySelector("#review-permission");
   const railDrawerLink = document.querySelector("#rail-drawer-link");
 
   // Slide-over Assistant drawer + key security guard
@@ -136,6 +207,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     link.rel = "noopener";
     link.append(el("span", `kula-comm-badge kula-comm-badge--${key}`), COMMUNITY_META[key].shortName);
     boardLinks.append(link);
+    document.querySelector("#about-links").append(link.cloneNode(true));
   }
   // Larger rosters opt in to a subset before search. Never increase the runtime budget.
   if (COMMUNITY_KEYS.length > MAX_BOARDS) {
@@ -210,14 +282,10 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     });
   }
 
-  if (datalist) {
-    datalist.replaceChildren();
-    for (const opt of CATALOG_OPTIONS) {
-      const o = document.createElement("option");
-      o.value = opt.tagLabel;
-      datalist.append(o);
-    }
+  for (const button of document.querySelectorAll(".brand")) {
+    button.addEventListener("click", () => document.querySelector("#about").showModal());
   }
+  chooseExample.addEventListener("click", () => examplesMenu.showModal());
 
   if (clearOnExitToggle && keyStorage) {
     clearOnExitToggle.checked = keyStorage.getClearOnExit();
@@ -231,6 +299,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   });
 
   let selectedNode = null;
+  let inspectorTrigger;
   let declinedRoute = null;
   let traceEntryCount = 0;
   let syncingNewChat = false;
@@ -238,8 +307,26 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   let returnFocus;
   let consentDrawer = false;
   let editing = false;
+  let permissionHost = null;
+  const seenReplies = new Set();
+  const awaitingPermission = key => permissionHost === new URL(COMMUNITY_META[key].origin).host;
   const background = document.querySelectorAll(".kula-topbar, .kula-workspace, #hub-notice");
-  function openDrawer({ focusSettings = false, consent = false } = {}) {
+  const views = drawer.querySelectorAll("[data-panel]");
+  function setDrawerView(panel) {
+    drawer.dataset.panel = panel;
+    for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.panel === panel));
+    drawer.querySelector(".kula-drawer-body").scrollTop = 0;
+    if (panel === "settings") {
+      const details = drawer.querySelector('[data-ns-slot="settings"] details');
+      if (details) details.open = true;
+    } else if (panel === "chat") {
+      const messages = drawer.querySelector("#ns-msgs");
+      if (messages) messages.scrollTop = messages.scrollHeight;
+    }
+  }
+  for (const button of views) button.addEventListener("click", () => setDrawerView(button.dataset.panel));
+  permissionBtn.addEventListener("click", () => openDrawer({ consent: true }));
+  function openDrawer({ focusSettings = false, consent = false, activity = false } = {}) {
     if (!drawer) return;
     if (drawer.hidden) {
       returnFocus = document.activeElement;
@@ -247,27 +334,20 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     }
     drawer.hidden = false;
     background.forEach(n => { n.inert = true; });
-    drawer.classList.toggle("show-settings", focusSettings);
-    drawer.classList.toggle("show-consent", consent || Boolean(drawer.querySelector(".ns-consent-actions")));
-    drawer.querySelector(".kula-drawer-body").scrollTop = 0;
+    const pending = consent || Boolean(drawer.querySelector(".ns-consent-actions"));
+    drawer.classList.toggle("show-consent", pending);
+    permissionBtn.hidden = true;
+    setDrawerView(pending ? "chat" : activity ? "activity" : focusSettings ? "settings" : "chat");
     if (!consent) drawerClose.focus();
     if (backdrop) backdrop.hidden = false;
     drawerToggle?.setAttribute("aria-expanded", "true");
-    if (focusSettings) {
-      const settingsSlot = document.querySelector('#agent-app [data-ns-slot="settings"]');
-      const settingsDetails = settingsSlot?.querySelector("details")
-        || document.querySelector("#ns-key")?.closest("details");
-      if (settingsDetails) {
-        settingsDetails.open = true;
-        drawer.querySelector(".kula-drawer-body").scrollTop = 0;
-      }
-      document.querySelector("#ns-key")?.focus({ preventScroll: true });
-    }
+    if (focusSettings && !pending) drawer.querySelector("#ns-key")?.focus({ preventScroll: true });
   }
 
   function closeDrawer() {
     if (!drawer) return;
     drawer.hidden = true;
+    permissionBtn.hidden = !drawer.querySelector(".ns-consent-actions");
     background.forEach(n => { n.inert = false; });
     consentDrawer = false;
     if (returnFocus?.isConnected && !returnFocus.disabled) returnFocus.focus({ preventScroll: true });
@@ -277,7 +357,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   }
 
   drawerToggle?.addEventListener("click", () => {
-    if (drawer?.hidden) openDrawer();
+    if (drawer?.hidden) openDrawer({ focusSettings: !hasUsableKey(getEngine?.()) });
     else closeDrawer();
   });
   drawerClose?.addEventListener("click", closeDrawer);
@@ -291,11 +371,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   }, true);
   backdrop?.addEventListener("click", closeDrawer);
   railDrawerLink?.addEventListener("click", () => openDrawer({ focusSettings: true }));
-  tickerBtn?.addEventListener("click", () => {
-    openDrawer();
-    const traceDet = document.querySelector(".kula-trace-disclosure");
-    if (traceDet) traceDet.open = true;
-  });
+  tickerBtn?.addEventListener("click", () => openDrawer({ activity: true }));
   window.addEventListener("keydown", evt => {
     if (evt.key === "Escape" && drawer && !drawer.hidden && !document.querySelector("dialog[open]")) {
       closeDrawer();
@@ -303,24 +379,8 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   });
 
   function summarizeTicker(state, latestText) {
-    const suffix = traceEntryCount > 0 ? ` · ${traceEntryCount} events` : "";
-    if (state.isTurnRunning && latestText) return latestText;
-    if (state.stage === "gaps") {
-      const n = state.lastRingResult?.gaps?.length || 0;
-      return `${n} ${n === 1 ? "gap" : "gaps"} ready${suffix}`;
-    }
-    if (state.stage === "ring") {
-      const len = state.lastRingResult?.activeRing?.nodes?.length || 0;
-      return `${len}-person swap${suffix}`;
-    }
-    if (state.stage === "proposed" && state.activeProposal) {
-      const done = state.activeProposal.members.filter(m => m.status === "confirmed").length;
-      return `${done}/${state.activeProposal.members.length} confirmed${suffix}`;
-    }
-    if (state.stage === "complete") return `All ${state.activeProposal.members.length} confirmed${suffix}`;
-    if (state.stage === "failed_prescreen") return `Check incomplete${suffix}`;
-    if (latestText && latestText !== "Done.") return latestText;
-    return traceEntryCount > 0 ? `${traceEntryCount} events` : "Activity";
+    if (state.isTurnRunning && latestText && document.body.dataset.view !== "search") return latestText;
+    return traceEntryCount ? `Activity (${traceEntryCount})` : "Activity";
   }
 
   const traceFeed = new TraceFeed(feedList, hubState, {
@@ -329,7 +389,6 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       traceEntryCount = entries.length;
       if (traceCount) traceCount.textContent = String(entries.length);
       if (tickerText) tickerText.textContent = summarizeTicker(hubState, entries[0]?.text);
-      if (tickerDot) tickerDot.dataset.active = String(entries.length > 0);
     },
   });
 
@@ -341,70 +400,41 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     const item = resolveInputItem(inputEl.value);
     if (inputEl.value.trim() === displayValueFor(hubState.youConfig[side])) return;
     selectedNode = null;
+    // A cached search may find a new ring as soon as the field loses focus.
+    // Keep the editor open until the user has reviewed both sides.
+    if (hubState.offersByCommunity.size) editing = true;
     hubState.setYouConfig({ presetId: "custom", [side]: item || { category: "custom", tag: "free_text", text: "" } });
   }
 
-  offerInput?.addEventListener("change", () => commitFreeInput("offer", offerInput));
-  wantInput?.addEventListener("change", () => commitFreeInput("want", wantInput));
-  offerInput?.addEventListener("keydown", evt => {
-    if (evt.key === "Enter") { commitFreeInput("offer", offerInput); offerInput.blur(); }
-  });
-  wantInput?.addEventListener("keydown", evt => {
-    if (evt.key === "Enter") { commitFreeInput("want", wantInput); wantInput.blur(); }
-  });
+  const closeOffer = bindCatalog(offerInput, CATALOG_OPTIONS, () => commitFreeInput("offer", offerInput));
+  const closeWant = bindCatalog(wantInput, CATALOG_OPTIONS, () => commitFreeInput("want", wantInput));
   publicToggle.addEventListener("change", () => {
     selectedNode = null;
+    if (hubState.offersByCommunity.size) editing = true;
     hubState.setYouConfig({ rules: { publicSpotOnly: publicToggle.checked } });
   });
 
-  const SHORT_PRESET_META = {
-    "monitor-for-bike": {
-      title: "Monitor for a bike", note: "Repair and meetup checks",
-      headline: ["A monitor", "for a bike?"],
-      story: "Maya has a bike, but she wants a film camera. Who else could help you make the swap?",
-    },
-    "tent-for-espresso": {
-      title: "Tent for an espresso maker", note: "Direct matches in a three-person ring",
-      headline: ["A tent", "for espresso?"],
-      story: "Chloe needs a tent for a road trip. She has a standing desk. Can it help you get an espresso maker?",
-    },
-    "headphones-for-turntable": {
-      title: "Headphones for a turntable", note: "Public meetup check",
-      headline: ["Headphones", "for a turntable?"],
-      story: "Gabe needs headphones for the tool library’s podcast. Could his socket set get you a turntable?",
-    },
-  };
-
   for (const preset of HUB_PRESETS) {
-    const meta = SHORT_PRESET_META[preset.id] || { title: preset.label, note: "" };
     const btn = el("button", "kula-example-item");
     btn.type = "button";
     btn.dataset.presetId = preset.id;
     btn.title = preset.label;
-    btn.append(el("strong", "", meta.title), el("span", "", meta.note));
+    btn.textContent = preset.label;
     btn.addEventListener("click", () => {
       selectedNode = null;
+      editing = false;
       hubState.setYouConfig({
         presetId: preset.id,
         offer: { ...preset.offer },
         want: { ...preset.want },
         rules: { ...preset.rules },
       }, { clearExclusions: true });
-      if (examplesMenu) examplesMenu.open = false;
+      examplesMenu.close();
+      if (preferences.hidden) mapHeading.focus();
+      else primaryCta.focus();
     });
     presetBox.append(btn);
   }
-
-  document.addEventListener("click", evt => {
-    if (examplesMenu?.open && !examplesMenu.contains(evt.target)) {
-      examplesMenu.open = false;
-    }
-  });
-  window.addEventListener("keydown", evt => {
-    if (evt.key === "Escape" && examplesMenu?.open) {
-      examplesMenu.open = false;
-    }
-  });
 
   function fullReset({ clickNewChat = true } = {}) {
     try { sessionStorage.removeItem("kula:search"); } catch {}
@@ -478,6 +508,8 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
 
   function runStageAction() {
     if (hubState.isTurnRunning || hubState.activeProposal) return;
+    closeOffer();
+    closeWant();
     for (const [side, field] of [["offer", offerInput], ["want", wantInput]]) {
       if (!field.value.trim()) {
         field.value = "";
@@ -494,7 +526,14 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       return;
     }
     const stage = state.stage;
+    if (editing && !["idle", "none"].includes(stage)) {
+      editing = false;
+      render(state);
+      mapHeading.focus();
+      return;
+    }
     if (stage === "none" && !missingBoards(state).length && state.excludedIds.size && !needsAiMapping(state.youConfig)) {
+      editing = false;
       state.clearExclusions();
       return;
     }
@@ -532,23 +571,24 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       nodeInspector.replaceChildren();
       return;
     }
-    const currentNodes = state.activeProposal?.members?.map(m => m.listingId)
-      || state.lastRingResult?.activeRing?.nodes?.map(n => n.id)
-      || state.lastRingResult?.candidateRing?.nodes?.map(n => n.id)
-      || [];
-    if (!currentNodes.includes(selectedNode.id)) {
+    const index = itinerary.findIndex(n => n.id === selectedNode.id);
+    if (index === -1) {
       selectedNode = null;
       nodeInspector.hidden = true;
       nodeInspector.replaceChildren();
       return;
     }
 
+    const before = itinerary[(index + itinerary.length - 1) % itinerary.length];
+    const after = itinerary[(index + 1) % itinerary.length];
     const meta = COMMUNITY_META[selectedNode.community];
     const boardName = meta?.shortName || selectedNode.community;
     nodeInspector.hidden = false;
     const metaWrap = el("div", "kula-node-inspector-meta");
     metaWrap.append(
       el("strong", "", `${selectedNode.member} · ${boardName}`),
+      el("span", "", `Gets ${itemLabel(before.offer)} from ${before.member === "You" ? "you" : before.member}`),
+      el("span", "", `Gives ${itemLabel(selectedNode.offer)} to ${after.member === "You" ? "you" : after.member}`),
       el("span", "kula-muted", selectedNode.offer?.text || "—")
     );
     const actions = el("div", "kula-node-inspector-actions");
@@ -556,7 +596,12 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     closeBtn.type = "button";
     closeBtn.addEventListener("click", () => {
       selectedNode = null;
-      render(hubState);
+      refreshSelection();
+      // The rail or SVG may have been rebuilt since the inspector opened.
+      const source = document.querySelector(inspectorTrigger);
+      const target = source?.getClientRects().length ? source : mapHeading;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
     });
     const excludeBtn = el("button", "kula-btn kula-btn--danger", `Exclude ${selectedNode.member}`);
     excludeBtn.type = "button";
@@ -575,25 +620,49 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     railPhaseSlot.replaceChildren();
     const { stage, youConfig, isTurnRunning: busy } = state;
     const canEdit = ["none", "idle"].includes(stage);
-    const sample = SHORT_PRESET_META[youConfig.presetId];
-    preferences.hidden = Boolean(state.activeProposal) || (!canEdit && !editing);
-    document.querySelector("#offer-icon").replaceChildren(itemIcon(youConfig.offer));
-    document.querySelector("#want-icon").replaceChildren(itemIcon(youConfig.want));
+    const searching = Boolean(progress?.boards);
+    preferences.hidden = Boolean(state.activeProposal) || searching || (!canEdit && !editing);
+    chooseExample.hidden = preferences.hidden || busy;
     const choices = preferences.querySelector("fieldset");
     if (choices) choices.disabled = busy;
     if (state.activeProposal) return;
 
+    if (!searching) seenReplies.clear();
+    if (searching) {
+      const list = el("ul", "search-list");
+      for (const [key, reply] of progress.boards) {
+        const row = el("li");
+        const mark = el("img");
+        mark.src = `lib/board-marks.svg#${key}`;
+        mark.alt = "";
+        const permission = awaitingPermission(key);
+        const status = el("span", reply.issue ? "problem" : "", permission ? "Needs permission" : reply.label);
+        if (permission) row.classList.add("needs-permission");
+        if (reply.received) {
+          status.classList.add("board-received");
+          status.prepend(itemIcon("boat", 24));
+          if (!seenReplies.has(key)) status.classList.add("just-arrived");
+          seenReplies.add(key);
+        }
+        row.append(mark, el("strong", "", COMMUNITY_META[key].shortName), status);
+        list.append(row);
+      }
+      railPhaseSlot.append(list, el("p", "search-action", progress.action));
+      return;
+    }
     if (!canEdit) {
       const swap = el("div", "kula-current");
-      swap.append(el("strong", "", `${itemLabel(youConfig.offer)} → ${itemLabel(youConfig.want)}`));
-      const change = el("button", "kula-btn kula-btn--quiet", editing ? "Done" : "Edit");
+      swap.append(el("span", "kula-muted", youConfig.rules.publicSpotOnly ? "Public meetup only" : "Any pickup method"));
+      if (editing) {
+        railPhaseSlot.append(el("h2", "kula-serif-title", "Edit your swap"));
+        return;
+      }
+      const change = el("button", "kula-btn kula-btn--quiet", "Edit swap");
       change.disabled = busy;
-      change.setAttribute("aria-expanded", String(editing));
       change.addEventListener("click", () => {
-        editing = !editing;
-        renderRailPhase(state);
-        if (editing) offerInput.focus();
-        else railPhaseSlot.querySelector("button")?.focus();
+        editing = true;
+        render(state);
+        offerInput.focus();
       });
       swap.append(change);
       railPhaseSlot.append(swap);
@@ -602,20 +671,12 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     const title = el("h2", "kula-serif-title");
     let story;
     if (stage === "idle") {
-      title.classList.add("kula-headline");
-      if (busy) {
-        title.textContent = "Finding a swap…";
-        story = progress?.story || "Each community shares its own listings after you approve the request.";
-      } else if (state.excludedIds.size) {
-        title.textContent = "Find another route";
-        story = "Load the boards again to find a swap without the excluded members.";
-      } else if (sample) {
-        title.append(sample.headline[0] + " ", el("em", "", sample.headline[1]));
-        story = sample.story;
-      } else {
-        title.textContent = "What would you swap?";
-        story = "You can trade with several neighbors at once. Each person gives one thing and receives another.";
-      }
+      if (!state.excludedIds.size) return;
+      title.textContent = "Find another route";
+      story = "Search the boards again without the excluded members.";
+    } else if (!youConfig.offer.text || !youConfig.want.text) {
+      title.textContent = "Complete your swap";
+      story = "Add both items to search the listings already in this browser.";
     } else if (unknownItem(youConfig)) {
       const side = unknownItem(youConfig);
       title.textContent = "Outside the catalog";
@@ -652,7 +713,11 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   function renderScope(state) {
     const expanded = scope.querySelector("details")?.open;
     scope.replaceChildren();
-    if (state.activeProposal) return;
+    if (state.activeProposal || document.body.dataset.view === "search") return;
+    if (editing && !["idle", "none"].includes(state.stage)) {
+      scope.textContent = "Kula will use the listings already in this browser.";
+      return;
+    }
     const gaps = state.stage === "failed_prescreen" ? state.retryGaps : state.lastRingResult?.gaps;
     if (gaps?.length) {
       const details = el("details", "kula-disclosure");
@@ -668,25 +733,43 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     } else if (state.stage === "ring") {
       scope.textContent = "You’ll review the terms before creating links. Each person decides for themselves.";
     } else if (["idle", "none"].includes(state.stage)) {
+      if (state.isTurnRunning || ![state.youConfig.offer, state.youConfig.want].some(item => item.text)) return;
       scope.textContent = needsAiMapping(state.youConfig)
-        ? "AI receives your item descriptions. Leave out personal details."
+        ? "AI reads custom descriptions. Leave out personal details."
         : "Listings are matched in this browser. You approve each board request.";
     }
   }
 
-  function selectNode(node) {
+  function renderSelection(state, nodes, phase) {
+    showWalk(nodes, phase);
+    renderNodeInspector(state);
+    const highlighted = selectedNode?.id ?? itinerary[leg]?.id;
+    for (const row of document.querySelectorAll("[data-member-id]")) {
+      row.classList.toggle("is-selected", row.dataset.memberId === highlighted);
+    }
+    for (const button of document.querySelectorAll("[data-select-id]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.selectId === selectedNode?.id));
+    }
+  }
+
+  // A local selection doesn't change the route, the proposal or the board replies.
+  function refreshSelection() {
+    renderSelection(hubState, itinerary, mapSlot.dataset.phase);
+    if (!mapPanel.hidden) updateRingSelection(mapSlot, leg, selectedNode?.id ?? null);
+  }
+
+  function selectNode(node, source = "data-member-node") {
+    leg = -1;
     selectedNode = selectedNode?.id === node.id ? null : node;
-    render(hubState);
+    inspectorTrigger = `[${source}="${CSS.escape(node.id)}"]`;
+    refreshSelection();
+    if (selectedNode) nodeInspector.scrollIntoView({ block: "nearest" });
   }
 
   function memberButton(node, text) {
     const btn = el("button", "kula-member-select", text);
     btn.dataset.selectId = node.id;
-    btn.setAttribute("aria-pressed", String(selectedNode?.id === node.id));
-    btn.addEventListener("click", () => {
-      selectNode(node);
-      document.querySelector(`[data-select-id="${CSS.escape(node.id)}"]`)?.focus({ preventScroll: true });
-    });
+    btn.addEventListener("click", () => selectNode(node, "data-select-id"));
     return btn;
   }
 
@@ -703,7 +786,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
 
     const head = el("div", "kula-rail-head");
     head.append(
-      el("h2", "kula-serif-title", `A ${ring.nodes.length}-person swap`),
+      el("h2", "kula-serif-title", "Ready to propose"),
       ring.isRepaired
         ? el("span", "kula-pill kula-pill--amber", "Pre-screened")
         : el("span", "kula-pill kula-pill--navy", "Exact match")
@@ -723,15 +806,29 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
           ? el("span", "kula-pill kula-pill--amber", "✓ Pre-screened")
           : el("span", "kula-pill kula-pill--navy", "Exact")
       );
-      li.append(top, el("span", "kula-muted", from.offer?.text || ""));
+      li.append(top, el("span", "item-name", itemLabel(from.offer)));
       li.dataset.memberId = from.id;
-      if (edge.prescreen?.terms) {
-        li.append(el("p", "kula-route-terms", edge.prescreen.terms));
-      }
+      li.append(el("p", "kula-muted", from.offer?.text || ""));
       routeList.append(li);
     }
 
-    card.append(head, routeList);
+    const handoffs = el("details", "kula-disclosure");
+    handoffs.open = Boolean(resultSlot.querySelector("details")?.open);
+    handoffs.append(el("summary", "", `All ${n} handoffs`), routeList);
+    card.append(head);
+    if (ring.isRepaired) {
+      const terms = el("ul", "checked-terms");
+      for (const edge of ring.edges) {
+        if (!edge.prescreen?.terms) continue;
+        const item = el("li");
+        item.dataset.memberId = edge.fromId;
+        item.append(el("strong", "", `${state.memberNameForId(edge.fromId)} → ${state.memberNameForId(edge.toId)}`),
+          el("p", "", edge.prescreen.terms));
+        terms.append(item);
+      }
+      card.append(terms);
+    }
+    card.append(handoffs);
     resultSlot.replaceChildren(card);
   }
 
@@ -749,8 +846,6 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       ? (state.retryGaps.length ? "Checks still open" : "Conditions don’t match")
       : gaps.length === 1 ? "One detail to check" : `${gaps.length === 2 ? "Two" : gaps.length} details to check`;
     gapListSlot.append(el("h2", "kula-serif-title", heading));
-    const change = routeChange(declinedRoute, state);
-    if (change) gapListSlot.append(el("p", "kula-rail-sub", change));
     const ul = el("ul", "kula-gap-list");
     const items = failures.length ? failures : gaps.map(gap => ({ gap }));
     for (const { gap, kind, reason } of items) {
@@ -769,7 +864,8 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       };
       const pair = `${from} → ${to}`;
       top.append(!kind && node ? memberButton(node, pair) : el("strong", "", pair),
-        el("span", "kula-pill kula-pill--amber", stages[progress] || labels[kind] || category));
+        el("span", "kula-pill kula-pill--amber",
+          awaitingPermission(gap.fromCommunity) ? "Needs permission" : stages[progress] || labels[kind] || category));
       const question = gap.kind === "policy_gap"
         ? `Can ${from} meet in public instead of arranging a doorstep pickup?`
         : node?.offer?.category === "repair"
@@ -783,8 +879,22 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   }
 
   function render(state) {
-    document.body.dataset.stage = state.stage;
+    if (state.activeProposal || !state.offersByCommunity.size || state.isTurnRunning) editing = false;
     const progress = waitingProgress(state, traceFeed.turn);
+    const entry = state.stage === "idle" && !state.excludedIds.size && !state.boardIssues.size && !state.offersByCommunity.size;
+    const view = progress?.boards ? "search" : entry ? "entry" : "route";
+    const lastView = document.body.dataset.view;
+    const changedView = lastView !== view;
+    const launch = lastView === "entry" && view === "search" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const origins = launch && [document.querySelector(".entry-brand img"), offerInput, wantInput]
+      .map(source => source.getBoundingClientRect());
+    document.body.dataset.view = view;
+    document.body.dataset.stage = state.stage;
+    if (changedView) {
+      showMap = !narrow.matches;
+      selectedNode = null;
+      window.scrollTo(0, 0);
+    }
     if (state.activeProposal) {
       const { members } = state.activeProposal;
       declinedRoute = members.some(m => m.status === "declined")
@@ -799,19 +909,24 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     if (wantInput && document.activeElement !== wantInput && wantInput.value !== wantVal) {
       wantInput.value = wantVal;
     }
+    for (const toggle of preferences.querySelectorAll(".catalog button")) toggle.disabled = state.isTurnRunning;
+    for (const [side, input] of [["offer", offerInput], ["want", wantInput]]) {
+      const invalid = state.youConfig[side].tag === "unmatched";
+      input.setAttribute("aria-invalid", String(invalid));
+      input.setAttribute("aria-describedby", invalid ? "input-help rail-phase-slot" : "input-help");
+    }
     if (offerInput) offerInput.disabled = state.isTurnRunning;
     if (wantInput) wantInput.disabled = state.isTurnRunning;
     publicToggle.checked = Boolean(state.youConfig.rules.publicSpotOnly);
     publicToggle.disabled = state.isTurnRunning;
 
     for (const btn of presetBox.querySelectorAll("button")) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.presetId === state.youConfig.presetId));
       btn.disabled = state.isTurnRunning;
     }
 
     const canReset = state.stage !== "idle" || state.excludedIds.size > 0 || state.offersByCommunity.size > 0;
     if (resetBtn) {
-      resetBtn.hidden = !canReset;
+      resetBtn.hidden = !canReset || Boolean(state.activeProposal);
       resetBtn.disabled = state.isTurnRunning;
     }
 
@@ -825,7 +940,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     }
 
     exclusionBox.replaceChildren();
-    exclusionBox.hidden = Boolean(state.activeProposal);
+    exclusionBox.hidden = Boolean(state.activeProposal) || !state.excludedIds.size;
     for (const id of state.excludedIds) {
       const name = state.memberNameForId(id);
       const chip = el("button", "kula-chip", `Excluded: ${name} ×`);
@@ -836,7 +951,8 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       exclusionBox.append(chip);
     }
 
-    const hideCta = state.stage === "proposed" || state.stage === "complete";
+    const hideCta = Boolean(state.activeProposal) || view === "search";
+    if (!state.isTurnRunning) permissionBtn.hidden = true;
     if (primaryCtaWrap) primaryCtaWrap.hidden = hideCta;
     primaryCta.disabled = state.isTurnRunning || state.stage === "proposed";
     primaryCta.setAttribute("aria-busy", String(state.isTurnRunning));
@@ -845,10 +961,14 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     primaryCta.disabled ||= !selectedBoards.size;
     if (state.isTurnRunning) {
       primaryCta.textContent = progress?.action || "Working…";
+    } else if (!offerVal || !wantVal) {
+      primaryCta.textContent = "Find a swap";
     } else if (unknownItem(state.youConfig)) {
       primaryCta.textContent = "Edit item";
+    } else if (editing && !["idle", "none"].includes(state.stage)) {
+      primaryCta.textContent = "View updated swap";
     } else if (state.stage === "idle") {
-      primaryCta.textContent = hasIssues ? "Review board requests" : "Find a swap ring";
+      primaryCta.textContent = hasIssues ? "Review board requests" : "Find a swap";
     } else if (state.stage === "gaps") {
       const n = new Set(state.lastRingResult.gaps.map(g => g.fromCommunity)).size;
       primaryCta.textContent = `Ask ${n} ${n === 1 ? "board" : "boards"} to check`;
@@ -864,7 +984,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       primaryCta.textContent = hasIssues ? "Ask missing boards" : needsAiMapping(state.youConfig) ? "Match with AI"
         : state.excludedIds.size ? "Clear exclusions" : "Refresh boards";
     }
-    if (!state.isTurnRunning && !readyKey && state.stage === "idle") primaryCta.textContent = "Set up AI to search";
+    if (!state.isTurnRunning && !readyKey && state.stage === "idle" && offerVal && wantVal) primaryCta.textContent = "Set up AI to search";
 
     if (state.lastNotice) {
       noticeBox.hidden = false;
@@ -894,37 +1014,68 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     if (consentDrawer && !state.isTurnRunning) closeDrawer();
     renderBoardStatus(state);
     renderScope(state);
+    gapListSlot.hidden = view === "search" || editing;
     renderGapList(state, progress?.checks);
     renderResultCard(state);
+    if (view === "search" || editing) resultSlot.hidden = true;
     renderProposalPanel(proposalSlot, state);
-    renderNetworkMap(mapSlot, state, {
-      progress,
-      selectedBoards,
-      selectedNodeId: selectedNode?.id || null,
-      onSelectNode: selectNode,
-    });
-    for (const row of document.querySelectorAll("[data-member-id]")) {
-      row.classList.toggle("is-selected", row.dataset.memberId === selectedNode?.id);
-    }
-    renderNodeInspector(state);
-
+    const hasRoute = Boolean(state.activeProposal || state.lastRingResult?.activeRing || state.lastRingResult?.candidateRing);
+    const unrecognized = !hasRoute && Boolean(unknownItem(state.youConfig));
+    mapToggle.hidden = view !== "route" || unrecognized;
     const proposal = state.activeProposal;
     const ring = state.lastRingResult?.activeRing;
+    const nodes = (proposal ? state.ringSnapshot : ring || state.lastRingResult?.candidateRing)?.nodes;
+    const declined = proposal?.members.filter(m => m.status === "declined") || [];
+    const phase = state.stage + (declined.length ? "-declined" : "");
+    if (narrow.matches && (changedView || mapSlot.dataset.phase !== phase)) {
+      showMap = Boolean(hasRoute && !state.activeProposal);
+    }
+    mapPanel.hidden = view !== "search" && (mapToggle.hidden || !showMap);
+    mapToggle.setAttribute("aria-expanded", String(showMap));
+    mapToggle.textContent = `${showMap ? "Hide" : "Show"} ${hasRoute ? "swap ring" : "board map"}`;
+    renderSelection(state, nodes, phase);
+
     const gapCount = state.lastRingResult?.gaps?.length || 0;
-    const hasCycle = Boolean(proposal || ring || state.lastRingResult?.candidateRing);
     const total = state.lastRingResult?.stats.nodeCount ?? state.allCommunityListings().length;
     const count = state.offersByCommunity.size;
-    mapLegend.hidden = !hasCycle || Boolean(proposal);
-    boardLinks.hidden = hasCycle;
-    mapHint.textContent = hasCycle ? "Select a member for details" : "Drag a board";
-    mapHeading.textContent = proposal ? (state.stage === "complete" ? "Confirmed swap" : "Your proposal")
-      : ring ? "Your swap ring" : gapCount ? "A possible route" : "Community boards";
+    boardLinks.hidden = hasRoute || view === "search";
+    const newRoute = routeChange(declinedRoute, state);
+    const summary = document.querySelector("#route-summary");
+    const change = document.querySelector("#route-change");
+    if (view !== "search" || changedView) summary.replaceChildren();
+    function handoff(verb, item, person) {
+      const line = el("div", "handoff");
+      line.append(itemIcon(item, 34), el("span", "", verb),
+        el("strong", "", itemLabel(item)), el("span", "", person));
+      return line;
+    }
+    if (view === "search") {
+      const { offer, want } = state.youConfig;
+      if (!summary.children.length) {
+        const items = el("p", "search-pair");
+        if (offer.text && want.text) {
+          items.append(el("span", "", itemLabel(offer)), el("span", "", "→"), el("span", "", itemLabel(want)));
+        } else items.textContent = "Open listings";
+        summary.append(items, el("p", "kula-muted", "With your permission, Kula collects sample listings and matches them in this browser."));
+      }
+    } else if (declined.length) {
+      summary.append(el("p", "problem", `${declined.map(m => m.member).join(" and ")} declined. This swap can’t go ahead.`));
+    } else if (nodes?.length >= 2 && state.stage !== "complete") {
+      const last = nodes.at(-1);
+      summary.append(handoff("You give", nodes[0].offer, `to ${nodes[1].member}`),
+        handoff("You get", last.offer, `from ${last.member}`));
+    }
+    const explanation = view === "search" ? "" : newRoute;
+    if (change.textContent !== explanation) change.textContent = explanation;
+    mapHint.textContent = hasRoute ? "" : "Drag a board";
+    mapHeading.textContent = view === "search" ? (permissionHost ? "Review board access" : "Asking for listings…")
+      : unrecognized ? "Check your items"
+      : proposal ? (state.stage === "complete" ? "Your swap ring" : "Your proposal")
+      : ring ? "Your swap ring" : gapCount ? (newRoute ? "A new route" : "A possible route") : "Community boards";
     mapCounter.className = "kula-metric kula-num";
     let metric;
     if (proposal) {
-      const done = proposal.members.filter(m => m.status === "confirmed").length;
-      metric = `${done}/${proposal.members.length} confirmed`;
-      if (state.stage === "complete") mapCounter.classList.add("kula-metric--green");
+      metric = "";
     } else if (progress) {
       metric = progress.metric;
     } else if (count) {
@@ -932,7 +1083,36 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     } else {
       metric = `${selectedBoards.size} ${selectedBoards.size === 1 ? "board" : "boards"}`;
     }
+    const routeKey = nodes?.map(n => n.id).join("/") || "";
+    if (view === "route" && !editing && (changedView || (routeKey && routeKey !== mapSlot.dataset.route)
+        || (proposal || ring) && mapSlot.dataset.phase !== phase)) {
+      window.scrollTo(0, 0);
+      if (drawer.hidden) mapHeading.focus({ preventScroll: true });
+    }
+    mapSlot.dataset.phase = phase;
+    mapSlot.dataset.route = routeKey;
     if (mapCounter.textContent !== metric) mapCounter.textContent = metric;
+    if (!mapPanel.hidden) renderNetworkMap(mapSlot, state, {
+      leg,
+      progress,
+      selectedBoards,
+      selectedNodeId: selectedNode?.id || null,
+      onSelectNode: selectNode,
+      onFollow: startWalk,
+    });
+    if (origins) {
+      const [give,, receive] = summary.querySelectorAll(".search-pair span");
+      [document.querySelector(".brand.small img"), give, receive].forEach((target, i) => {
+        if (!target || !origins[i].width) return;
+        const dest = target.getBoundingClientRect();
+        const x = origins[i].left - dest.left;
+        const y = origins[i].top - dest.top;
+        const scale = i ? 1.22 : origins[i].width / dest.width;
+        target.animate([
+          { transform: `translate(${x}px,${y}px) scale(${scale})` }, { transform: "none" },
+        ], { duration: 560 + 85*i, easing: "cubic-bezier(.22,.75,.18,1)", fill: "backwards" });
+      });
+    }
     if (tickerText && !state.isTurnRunning) {
       tickerText.textContent = summarizeTicker(state, null);
     }
@@ -942,7 +1122,10 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
 
   function processHash() {
     if (location.hash && location.hash.includes("confirm=")) {
-      hubState.handleReturnCode(location.hash);
+      const reply = hubState.handleReturnCode(location.hash);
+      if (reply.ok) {
+        hubState.setNotice("ok", "Reply recorded in this browser. Continue in your original Hub tab.");
+      }
       try { history.replaceState(null, "", location.pathname + location.search); } catch {}
     }
   }
@@ -967,8 +1150,13 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   return {
     openDrawer,
     closeDrawer,
+    setPermissionHost(host) {
+      permissionHost = host;
+      render(hubState);
+    },
     attachRuntime(booted) {
       traceFeed.attach(booted.trace);
+      if (!drawer.hidden) setDrawerView(drawer.dataset.panel);
       bindVerifiedReplies(booted.engine, hubState, traceFeed);
       document.querySelector("#ns-apply")?.addEventListener("click", () => {
         try {

@@ -1,5 +1,7 @@
 #agent-app .ns-aicon {
-  font-size: 0; line-height: 0; width: 28px; height: 28px; border-radius: 50%; flex: none; display: inline-block;
-  background-color: #e0f2fe; background-repeat: no-repeat; background-position: center; background-size: 16px 16px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230369a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0'/%3E%3Cpath d='M2 15.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0'/%3E%3C/svg%3E");
+  font-size: 0;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  background: url(lib/board-marks.svg#riverside) center / contain no-repeat;
 }

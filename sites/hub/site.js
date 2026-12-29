@@ -199,26 +199,38 @@ export class AssistantMount {
   }
 
   static async consent(info) {
-    // Open the assistant drawer automatically so the visitor can approve/decline the partner card.
-    AssistantMount.app?.openDrawer({ consent: true });
+    // Keep the runtime’s own card, listeners and decision promise. Form
+    // requests can be reviewed in place. Chat requests stay in the chat.
+    const app = AssistantMount.app;
+    const drawer = document.querySelector("#assistant-drawer");
+    const inline = drawer.hidden && (hubState.requestedBoards.length || hubState.pendingGapChecks.size);
+    if (!inline) app.openDrawer({ consent: true });
     const answer = AssistantMount.defaultConsent(info);
-    AssistantMount.focusConsentCard();
-    const decision = await answer;
-    AssistantMount.keepFocusInChat();
-    return decision;
-  }
-
-  static focusConsentCard() {
-    const cards = document.querySelectorAll("#ns-msgs .ns-consent");
-    const card = cards[cards.length - 1];
-    const title = card ? card.querySelector(".ns-consent-title") : null;
-    if (!title) return;
+    const card = drawer.querySelector(".ns-consent-actions")?.closest(".ns-consent");
+    const title = card?.querySelector(".ns-consent-title");
+    if (!card || !title) {
+      if (inline) app.openDrawer({ consent: true });
+      return answer;
+    }
+    const marker = document.createComment("Board request");
+    if (inline) {
+      card.replaceWith(marker);
+      document.querySelector("#permission-slot").append(card);
+      app.setPermissionHost(info.peerOrigin);
+    }
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", title.textContent);
-    const active = document.activeElement;
-    if (active && active !== document.body && !active.closest("#agent-app")) return;
     title.tabIndex = -1;
-    title.focus();
+    title.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "nearest" });
+    try {
+      return await answer;
+    } finally {
+      if (inline) {
+        marker.replaceWith(card);
+        app.setPermissionHost(null);
+      } else drawer.classList.remove("show-consent");
+    }
   }
 
   static openDialog(content, resolve) {

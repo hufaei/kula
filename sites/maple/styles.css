@@ -1,182 +1,35 @@
-/* Maple Hall Move-Out Board — Dorm Corridor Bulletin Sheet (Kraft paper, 4px top bar, sharp 2px corners) */
-:root {
-  --paper: #fbf6ea;
-  --surface: #fffdf8;
-  --surface-subtle: #f3ead5;
-  --border: #dfd2b5;
-  --ink: #1c1917;
-  --ink-muted: #6b5d47;
-  --brand: #9a4a06;
-  --brand-hover: #7c3a04;
-  --brand-soft: #f7e6c4;
-  --ok: #15803d;
-  --ok-soft: #dcfce7;
-  --danger: #b91c1c;
-  --danger-soft: #fee2e2;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
+:root { --paper: #fff8e9; --brand: #912e22; --surface: #fffef7; }
 
-*, *::before, *::after { box-sizing: border-box; }
-
-body.kula-page {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 14.5px/1.55 var(--font-sans);
-  caret-color: var(--brand);
+/* A campus bulletin, printed in two inks and pinned up for move-out. */
+.campus { border-block: 4px double var(--brand); }
+.campus h1 { font-size: clamp(3rem, 7.4vw, 5.7rem); letter-spacing: -.065em; }
+.campus p { font: 1.24rem var(--font-serif); color: var(--brand); }
+.campus .identity { padding-left: 5%; }
+.campus .identity > div::before {
+  content: ""; display: block; width: 46px; height: 6px; background: var(--brand); margin-bottom: 12px;
 }
-
-body.kula-page ::selection {
-  background: var(--brand-soft);
-  color: var(--ink);
+.campus .assistant-link { clip-path: none; }
+.board-tools { border-bottom: 1px solid var(--brand); margin-bottom: 26px; }
+.kula-listing, .kula-listing:first-child {
+  position: relative; background: var(--surface); border: 1px solid #cdaa88;
+  box-shadow: 2px 3px 0 #ead8bc;
 }
-
-.kula-shell {
-  max-width: min(1120px, 100%);
-  margin: 0 auto;
-  padding: clamp(16px, 3vw, 32px) clamp(14px, 2.6vw, 28px) clamp(40px, 6vw, 68px);
+.kula-listing::before {
+  content: ""; position: absolute; width: 65px; height: 16px; top: -9px; left: calc(50% - 32px);
+  background: #e5c693b8; transform: rotate(-3deg); pointer-events: none;
 }
-
-.kula-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 14px 0 16px;
-  border-top: 4px solid var(--brand);
-  border-bottom: 1.5px solid var(--ink);
-  margin-bottom: 24px;
-}
-
-.kula-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.kula-emblem {
-  width: 36px;
-  height: 36px;
-  border-radius: 2px;
-  background: var(--brand);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.kula-title {
-  margin: 0;
-  font-size: clamp(1.16rem, 2.3vw, 1.42rem);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.kula-domain {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  padding: 4px 8px;
-  border-radius: 2px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--ink-muted);
-}
-
-.kula-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font: 600 0.88rem/1 var(--font-sans);
-  padding: 11px 18px;
-  border-radius: 2px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  text-decoration: none;
-  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
-}
-
-.kula-btn:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.kula-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.kula-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.kula-btn--primary {
-  background: var(--brand);
-  color: #ffffff;
-}
-
-.kula-btn--outline {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--border);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .kula-btn--primary:hover:not(:disabled) { background: var(--brand-hover); }
-  .kula-btn--outline:hover:not(:disabled) { background: var(--surface-subtle); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kula-btn { transition: background-color 150ms ease, border-color 150ms ease; }
-  .kula-btn:active:not(:disabled) { transform: none; }
-}
-
-/* Warm campus stationery with two columns of student notices. */
-:root { --control-radius: 4px; }
-.campus { border-top: 5px solid var(--brand); border-bottom-color: var(--brand); }
-.campus h1 { color: #432e20; font-weight: 800; }
-.campus h1 span { color: var(--brand); }
-.campus .board-mark { border-radius: 50%; color: #fff4ce; }
-.campus p { color: var(--ink-muted); }
-.kula-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.kula-listing {
-  display: flex;
-  flex-direction: column;
-  padding: 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-.post-title { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
-.post-title h3 { margin-bottom: 4px; font-size: 1.32rem; letter-spacing: -.025em; color: #432e20; }
-.post-title [data-field="member"] { font-weight: 650; color: var(--brand); }
-.post-title [data-field="id"] { margin-left: auto; }
-#listings .object-icon { width: 46px; height: 46px; padding: 6px; color: var(--brand); }
-.kula-list .ask { margin: 10px 0 18px; }
-.ask strong { display: block; color: var(--brand); margin-bottom: 3px; }
-.terms {
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px dashed #cfc1a5;
-  color: var(--ink-muted);
-  font-size: .9rem;
-}
-.terms [data-field="note"] { margin-top: 5px; }
-.terms [data-field="contact"] { margin-top: 8px; font-size: .8125rem; }
-@media (max-width: 60rem) {
-  .campus nav { width: 100%; justify-content: space-between; }
-}
-@media (max-width: 48rem) {
-  .kula-list { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .kula-listing { padding: 18px; }
-}
-@media (max-width: 39rem) {
-  .campus h1 span { display: block; }
-  .campus p { font-size: .875rem; }
-  .post-title { gap: 8px; }
-  .post-title h3 { font-size: 1.125rem; }
-  #listings .object-icon { width: 32px; height: 32px; padding: 0; }
+.kula-listing:nth-child(3n)::before { transform: rotate(4deg); }
+.kula-listing:nth-child(4n+2) { background: #ffeddd; }
+.kula-listing:nth-child(4n+3) { background: #fff6d4; }
+.work [data-field="title"] { font: bold italic 1.42rem/1.14 var(--font-serif); }
+.location { border-top: 1px dashed var(--border); padding-top: 10px; }
+.listing-notes { border-top: 1px solid var(--border); }
+@media (max-width: 44rem) {
+  .kula-shell:not(.kula-reply) { padding-top: 10px; }
+  .campus .identity { padding-left: 0; }
+  .campus .identity > div::before { width: 24px; height: 3px; margin-bottom: 6px; }
+  .campus h1 { font-size: clamp(1.75rem, 7.65vw, 3rem); }
+  .campus.masthead .identity p { font-size: .99rem; }
+  .board-tools { margin-bottom: 22px; }
+  .kula-listing::before { height: 11px; top: -6px; }
 }

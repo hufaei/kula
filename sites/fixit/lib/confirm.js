@@ -2,9 +2,7 @@ import { COMMUNITY_META, HUB_USER_ID } from "./catalog.js";
 import { buildConfirmReturnLink, decodeProposalFragment } from "./proposal.js";
 
 const demo = new URLSearchParams(location.search).get("demo") === "1";
-const hub = ["localhost", "127.0.0.1"].includes(location.hostname)
-  ? "http://127.0.0.1:8080"
-  : "https://kula-hub.pages.dev";
+const hub = "https://kula-hub.pages.dev";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -57,7 +55,7 @@ function replyOptions(payload, leg) {
     const decline = action("Decline", "outline", "decline-swap-btn", () => respond("declined"));
     choices.append(confirm, decline);
     area.replaceChildren(
-      el("p", "", "Choose a reply to get a code you can send to the organizer."),
+      el("p", "", demo ? "Choose a reply, then record it in Kula Hub." : "Choose a reply to get a code you can send to the organizer."),
       choices,
     );
     return confirm;
@@ -92,7 +90,13 @@ function replyOptions(payload, leg) {
     if (!demo) shortcut.append(el("summary", "", "Trying the demo in one browser?"));
     shortcut.append(back, el("span", "", "Only works in the browser that created this proposal."));
 
-    area.replaceChildren(title, message, receipt, controls, shortcut);
+    if (demo) {
+      message.textContent = "Your decision is still on this board. Record it, then return to the original Hub tab.";
+      copy.className = "kula-btn kula-btn--outline";
+      area.replaceChildren(title, message, shortcut, receipt, controls);
+    } else {
+      area.replaceChildren(title, message, receipt, controls, shortcut);
+    }
     title.focus({ preventScroll: true });
     area.scrollIntoView({ block: "nearest" });
   }

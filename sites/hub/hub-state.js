@@ -15,6 +15,11 @@ function clonePreset(preset) {
   };
 }
 
+function blankSwap() {
+  const item = () => ({ category: "custom", tag: "free_text", text: "" });
+  return { presetId: "custom", offer: item(), want: item(), rules: { publicSpotOnly: true } };
+}
+
 function defaultStorage() {
   try {
     return typeof globalThis.localStorage !== "undefined" ? globalThis.localStorage : null;
@@ -27,7 +32,7 @@ export class HubState {
   constructor({ storage = defaultStorage(), getToday = () => new Date().toISOString().slice(0, 10) } = {}) {
     this.storage = storage;
     this.getToday = getToday;
-    this.youConfig = clonePreset(HUB_PRESETS[0]);
+    this.youConfig = blankSwap();
     this.offersByCommunity = new Map();
     this.prescreens = new Map();
     this.excludedIds = new Set();
@@ -394,6 +399,7 @@ export class HubState {
   }
 
   resetSession() {
+    this.youConfig = blankSwap();
     this.requestedBoards = [];
     this.boardIssues.clear();
     this.receivedBoards.clear();
