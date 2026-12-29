@@ -41,6 +41,9 @@ export function matchReport(state, requested) {
     ok: true, status: result.status, rings: result.rings.length, checks,
     loadedListings: result.stats.nodeCount, loadedCommunities: result.stats.communityCount,
   };
+  if (!state.youConfig.offer.text && !state.youConfig.want.text) {
+    return { ...report, status: "empty", summary: "Enter what you have and what you want in the swap form to find a route." };
+  }
   if ([state.youConfig.offer, state.youConfig.want].some(item => item.tag === "unmatched")) {
     return { ...report, status: "unmatched", summary: "An item is outside the catalog. Edit the item and try again." };
   }
@@ -81,11 +84,15 @@ export function matchReport(state, requested) {
 
 export function createHubActionHandlers(state = hubState) {
   return {
-    findRings(args, context) {
+    findRings(args = {}, context) {
       if (state.activeProposal) {
         return { ok: false, reason: "Finish or dismiss the open proposal before searching again." };
       }
-      const input = state.validateOptionalFindArgs(args);
+      // A read before the visitor fills in the form can report an empty
+      // result. It must never infer items or accept a model-supplied preset.
+      const blankRead = !state.youConfig.offer.text && !state.youConfig.want.text
+        && args && typeof args === "object" && !Array.isArray(args) && !Object.keys(args).length;
+      const input = blankRead ? { ok: true } : state.validateOptionalFindArgs(args);
       if (!input.ok) return input;
       if (input.patch) state.setYouConfig(input.patch);
       const data = context?.slyData || {};

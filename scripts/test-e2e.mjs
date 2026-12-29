@@ -8,6 +8,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { attachMockLlm } from "./mock-llm-script.mjs";
+import { SITES } from "./build.mjs";
 import { startServers } from "./dev-serve.mjs";
 
 function detectChrome() {
@@ -142,13 +143,7 @@ async function seedKey(page, hubUrl) {
   await page.goto(hubUrl, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('[data-testid="assistant-toggle"]', { timeout: 20000 });
   await page.click('[data-testid="assistant-toggle"]');
-  await page.waitForSelector("#ns-input", { timeout: 20000 });
-  await page.evaluate(() => {
-    const det = document.querySelector('#agent-app [data-ns-slot="settings"] details')
-      || document.querySelector("#ns-key")?.closest("details");
-    if (det) det.open = true;
-  });
-  await page.waitForSelector("#ns-key", { timeout: 10000 });
+  await page.waitForSelector("#ns-key", { timeout: 20000 });
   await page.fill("#ns-key", "otk_e2e_standin_key_123456");
   await sleep(350);
   await Promise.all([
@@ -200,7 +195,7 @@ async function shot(page, name) {
 }
 
 const { chromium } = loadPlaywright();
-const hubUrl = isLive ? "https://kula-hub.pages.dev/" : "http://127.0.0.1:8080/";
+const hubUrl = isLive ? "https://kula-hub.pages.dev/" : SITES[0].localOrigin + "/";
 let servers = null;
 
 try {
@@ -223,6 +218,10 @@ try {
     page.on("pageerror", e => errors.push(e.message));
 
     await seedKey(page, hubUrl);
+    assert.equal(await page.inputValue("#offer-input"), "");
+    assert.equal(await page.inputValue("#want-input"), "");
+    await page.click("#choose-example");
+    await page.click('[data-preset-id="monitor-for-bike"]');
     await shot(page, "01-initial.png");
 
     // Turn 1
@@ -307,6 +306,10 @@ try {
     page.on("pageerror", e => errors.push(e.message));
 
     await seedKey(page, hubUrl);
+    assert.equal(await page.inputValue("#offer-input"), "");
+    assert.equal(await page.inputValue("#want-input"), "");
+    await page.click("#choose-example");
+    await page.click('[data-preset-id="monitor-for-bike"]');
     await page.click('[data-testid="primary-cta"]');
     await waitForStage(page, "gaps");
 

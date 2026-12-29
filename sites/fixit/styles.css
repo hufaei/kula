@@ -1,188 +1,36 @@
-/* Fixit Cafe — Saturday Repair Shop Work Ticket (Recycled sage paper, solid forest-green masthead, dashed bench dividers) */
-:root {
-  --paper: #f3f5f2;
-  --surface: #ffffff;
-  --surface-subtle: #e7ede5;
-  --border: #c5d1c3;
-  --ink: #17211a;
-  --ink-muted: #4c6152;
-  --brand: #1b3b2b;
-  --brand-hover: #132a1f;
-  --brand-soft: #dcf0e3;
-  --ok: #15803d;
-  --ok-soft: #dcfce7;
-  --danger: #b91c1c;
-  --danger-soft: #fee2e2;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
+:root { --paper: #fff4df; --brand: #15483c; --surface: #fffdf6; --control-radius: 8px; }
 
-*, *::before, *::after { box-sizing: border-box; }
-
-body.kula-page {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 14.5px/1.55 var(--font-sans);
-  caret-color: var(--brand);
-}
-
-body.kula-page ::selection {
-  background: var(--brand-soft);
-  color: var(--ink);
-}
-
-.kula-shell {
-  max-width: min(1120px, 100%);
-  margin: 0 auto;
-  padding: clamp(16px, 3vw, 30px) clamp(14px, 2.6vw, 28px) clamp(40px, 6vw, 68px);
-}
-
-.kula-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 16px 20px;
-  background: var(--brand);
-  color: #ffffff;
-  border-radius: 6px;
-  margin-bottom: 22px;
-}
-
-.kula-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.kula-emblem {
-  width: 36px;
-  height: 36px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.kula-title {
-  margin: 0;
-  font-size: clamp(1.14rem, 2.2vw, 1.36rem);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: #ffffff;
-  text-wrap: balance;
-}
-
-.kula-domain {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  padding: 4px 9px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #e6f2eb;
-}
-
-.kula-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font: 600 0.84rem/1 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 11px 18px;
-  border-radius: 5px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  text-decoration: none;
-  transition: transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
-}
-
-.kula-btn:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.kula-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.kula-btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.kula-btn--primary {
-  background: var(--brand);
-  color: #ffffff;
-}
-
-.kula-btn--outline {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--border);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .kula-btn--primary:hover:not(:disabled) { background: var(--brand-hover); }
-  .kula-btn--outline:hover:not(:disabled) { background: var(--surface-subtle); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kula-btn { transition: background-color 150ms ease, border-color 150ms ease; }
-  .kula-btn:active:not(:disabled) { transform: none; }
-}
-
-/* Saturday workbench tickets. */
-:root { --control-radius: 4px; }
+/* The café chalkboard and a stack of repair tickets. */
+.kula-shell:not(.kula-reply) { padding-top: 0; }
 .clinic {
-  --focus: #ffe196;
-  padding: 26px 30px;
-  color: #fffdf3;
-  background: var(--brand);
-  border: 0;
+  color: #fff1ca; background: var(--brand); box-shadow: 0 0 0 100vmax var(--brand);
+  clip-path: inset(0 -100vmax); border: none;
 }
-.clinic h1 { font-weight: 800; font-size: 2.375rem; }
-.clinic p { color: #d4e3d8; }
-.clinic .board-mark { color: #ffdc89; width: 52px; height: 52px; padding: 0; }
-.clinic .hub-link { color: #fffdf3; }
-.clinic .assistant-link { background: #ffe09a; color: var(--brand); }
-@media (hover: hover) and (pointer: fine) {
-  .clinic .assistant-link:hover { background: #ffecbf; }
+.clinic.masthead:has(.board-art) { padding-block: 10px 30px; }
+.clinic nav { margin-bottom: 14px; border-bottom: 1px dashed #a5ceb2; }
+.clinic a { color: inherit; }
+.clinic a:focus-visible { outline-color: #ffb774; }
+.clinic .assistant-link { background: #ffb477; color: #123f34; clip-path: none; border-radius: 24px; }
+.clinic .assistant-link:hover { background: #ffcf97; }
+.clinic h1 { color: inherit; font-size: clamp(3.8rem, 8.2vw, 6.7rem); font-style: italic; letter-spacing: -.058em; }
+.clinic p { font: 600 1.2rem var(--font-sans); color: #b0ebca; }
+.kula-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.kula-listing, .kula-listing:first-child {
+  background: var(--surface); border: 1.5px solid; border-radius: 10px; box-shadow: 0 3px var(--brand); overflow: hidden;
 }
-.board-summary h2, #assistant-heading { color: var(--brand); font-weight: 800; }
-.kula-listing { background: var(--surface); border: 1px solid var(--border); }
-.kula-listing + .kula-listing { margin-top: 10px; }
-.kula-list summary {
-  grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr) 10rem 18px;
-  padding: 18px 22px;
-  gap: 20px;
-}
-.kula-list details[open] summary { background: #e2ebdf; }
-.work [data-field="title"] { display: block; font-size: 1.15rem; line-height: 1.25; margin-bottom: 4px; letter-spacing: -.02em; }
-.work [data-field="id"] { margin-left: 8px; }
-.ask { color: var(--ink-muted); }
-.ask strong { display: block; font-size: 1rem; color: var(--brand); }
-.listing-notes { padding: 20px 22px; border-top: 1px dashed #90a48a; }
-@media (max-width: 54rem) {
-  .clinic { padding: 18px; }
-  .clinic h1 { font-size: 2rem; }
-  .clinic p { font-size: .875rem; }
-  .clinic .board-mark { width: 38px; height: 38px; }
-  .kula-list summary { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 15px; padding: 16px; }
-  .work, .ask, .location { grid-column: 2; }
-  .ask strong { display: inline; font-size: inherit; }
-  .chevron { grid-area: 1 / 3; }
-  .listing-notes { padding: 16px; }
-}
-@media (max-width: 23rem) {
-  .clinic { padding: 14px; }
-  .clinic nav { flex-wrap: wrap; }
-  .kula-list summary { gap: 6px 9px; padding: 14px; }
+.kula-list summary { grid-template-columns: 54px minmax(0, 1fr) 18px; min-height: 0; }
+#listings .object-icon { width: 50px; height: 50px; padding: 8px; background: #ffe1c8; border-radius: 50%; }
+#listings .kula-listing:nth-child(3n+2) .object-icon { background: #c8f0d3; }
+#listings .kula-listing:nth-child(3n+3) .object-icon { background: #ffeaa8; }
+.work [data-field="title"] { font: 750 1.3rem/1.14 var(--font-sans); letter-spacing: -.03em; }
+.work [data-field="id"] { font-weight: 600; }
+.location { padding-top: 10px; border-top: 1px dashed var(--brand); }
+.listing-notes { border-top: 1px solid var(--border); }
+@media (max-width: 48rem) {
+  .kula-list { grid-template-columns: 1fr; }
+  .clinic.masthead:has(.board-art) { padding-bottom: 20px; }
+  .clinic nav { margin-bottom: 6px; padding-bottom: 6px !important; }
+  .clinic h1 { font-size: clamp(2rem, 8.5vw, 3.7rem); }
+  .clinic .board-art { width: 115%; margin-right: 8%; }
+  .clinic .identity p { font-weight: 500; }
 }

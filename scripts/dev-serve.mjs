@@ -58,7 +58,7 @@ export function startServers({ localRewrite = false, verbose = false } = {}) {
   } catch {}
 
   const baseDir = localRewrite
-    ? path.join(os.tmpdir(), "kula-local-sites")
+    ? path.join(os.tmpdir(), `kula-local-sites-${SITES[0].port}`)
     : path.join(ROOT, "sites");
 
   if (localRewrite) {

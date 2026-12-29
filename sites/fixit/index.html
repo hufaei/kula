@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fixit Cafe Repair Volunteers</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%231b3b2b'/%3E%3Cpath d='M14.7 6.3a4.5 4.5 0 0 0-6.2 6.2L4 17l3 3 4.5-4.5a4.5 4.5 0 0 0 6.2-6.2l-2.4 2.4-2.1-2.1 1.5-3.3z' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="lib/board-marks.svg#fixit">
+  <link rel="stylesheet" href="lib/community.css">
   <link rel="stylesheet" href="lib/board.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assistant.css">
@@ -14,17 +15,17 @@
 <body class="kula-page">
   <div class="kula-shell">
     <header class="masthead clinic">
-      <div class="identity">
-        <svg class="board-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a6 6 0 0 1-7 7l-6 6a2.83 2.83 0 1 1-4-4l6-6a6 6 0 0 1 7-7l-4 4 1 3 3 1zM5 18h.1M18 2v3m2 1 2-2m-4 15h5m-2-3v6"/></svg>
-        <div>
-          <h1>Fixit Cafe</h1>
-          <p>Saturday repair clinic swaps</p>
-        </div>
-      </div>
       <nav aria-label="Swap navigation">
         <a class="hub-link" href="https://kula-hub.pages.dev/"><svg class="hub-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7"/></svg>Kula Hub</a>
-        <a class="assistant-link" href="#assistant"><svg class="chat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H3V4h18v14h-9l-6 4ZM8 9h8m-8 4h5"/></svg>Bench assistant</a>
+        <a class="assistant-link" href="#assistant"><svg class="chat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H3V4h18v14h-9l-6 4ZM8 9h8m-8 4h5"/></svg>Board assistant</a>
       </nav>
+      <div class="identity">
+        <div>
+          <h1>Fixit Cafe</h1>
+          <p>Saturday repair clinic</p>
+        </div>
+      </div>
+      <img class="board-art" src="poster.svg" alt="" width="420" height="168">
     </header>
 
     <main>
@@ -44,7 +45,7 @@
             </select>
           </search>
         </div>
-        <ul id="board-list" class="kula-list" role="list" data-community="fixit"></ul>
+        <ul id="board-list" data-tiles class="kula-list" role="list" data-community="fixit"></ul>
         <p id="board-empty" hidden>No listings match these filters. <button type="button">Clear filters</button></p>
         <noscript>Turn on JavaScript to browse the listings or use the assistant.</noscript>
       </section>
@@ -83,7 +84,7 @@
 
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading" tabindex="-1">
         <div class="assistant-heading">
-          <h2 id="assistant-heading">Bench assistant</h2>
+          <h2 id="assistant-heading">Board assistant</h2>
           <span id="assistant-status" role="status">Connecting…</span>
           <a href="#listings">Back to listings</a>
         </div>

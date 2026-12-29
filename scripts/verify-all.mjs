@@ -35,7 +35,7 @@ try {
     await sleep(1500);
   }
 
-  const hubOrigin = isLive ? "https://kula-hub.pages.dev" : "http://127.0.0.1:8080";
+  const hubOrigin = isLive ? "https://kula-hub.pages.dev" : SITES[0].localOrigin;
   for (const s of SITES.filter(x => x.dir !== "hub")) {
     const netUrl = `${isLive ? s.origin : s.localOrigin}/${s.network}`;
     runOrDie(`check_partner (${s.dir})`, [checkPartner, netUrl, "--origin", hubOrigin]);

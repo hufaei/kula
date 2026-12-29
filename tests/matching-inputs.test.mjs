@@ -1,3 +1,4 @@
+import { HUB_PRESETS } from "../shared/catalog.js";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,6 +12,7 @@ const espresso = { want_category: "kitchen", want_tag: "espresso_machine" };
 
 function setup() {
   const state = new HubState({ storage: null, getToday: () => "2026-12-28" });
+  state.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
   const actions = createHubActionHandlers(state);
   const slyData = {};
   for (const board of ["maple", "riverside", "fixit"]) {
@@ -87,4 +89,28 @@ describe("Matcher input and form ownership", () => {
     assert.equal(invitation.leg.receivesItemId, "two_person_tent");
     assert.equal(invitation.leg.receivesText, "My tent for two");
   });
+});
+
+it("can read board replies before a swap is entered without silently choosing one", () => {
+  const state = new HubState({ storage: null, getToday: () => "2026-12-28" });
+  const { slyData } = setup();
+  const result = createHubActionHandlers(state).findRings({}, { slyData });
+  assert.equal(result.status, "empty");
+  assert.equal(result.rings, 0);
+  assert.equal(result.loadedListings, 45);
+  assert.equal(state.youConfig.offer.text, "");
+  assert.equal(state.youConfig.want.text, "");
+});
+
+it("requires an explicit item pair on entry and after a reset", () => {
+  const state = new HubState({ storage: null });
+  for (let i = 0; i < 2; i++) {
+    assert.equal(state.youConfig.offer.text, "");
+    assert.equal(state.youConfig.want.text, "");
+    assert.equal(state.youConfig.rules.publicSpotOnly, true);
+    assert.equal(state.validateOptionalFindArgs({}).ok, false);
+    state.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
+    assert.equal(state.validateOptionalFindArgs({}).ok, true);
+    state.resetSession();
+  }
 });

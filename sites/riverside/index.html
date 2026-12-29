@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Riverside Exchange</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='12' fill='%230369a1'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 10c1.8-1.8 3.6-1.8 5.4 0s3.6 1.8 5.4 0 3.6-1.8 5.2 0'/%3E%3Cpath d='M4 15c1.8-1.8 3.6-1.8 5.4 0s3.6 1.8 5.4 0 3.6-1.8 5.2 0'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="lib/board-marks.svg#riverside">
+  <link rel="stylesheet" href="lib/community.css">
   <link rel="stylesheet" href="lib/board.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="assistant.css">
@@ -18,8 +19,13 @@
         <a class="hub-link" href="https://kula-hub.pages.dev/"><svg class="hub-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7"/></svg>Kula Hub</a>
         <a class="assistant-link" href="#assistant"><svg class="chat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H3V4h18v14h-9l-6 4ZM8 9h8m-8 4h5"/></svg>Board assistant</a>
       </nav>
-      <h1>Riverside Exchange</h1>
-      <p><svg class="waves" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 9q3-3 6 0t6 0 6 0 5 0M1 15q3-3 6 0t6 0 6 0 5 0"/></svg> Riverside Neighbors Mutual Aid</p>
+      <div class="identity">
+        <div>
+          <h1>Riverside <em>Exchange</em></h1>
+          <p>Riverside Neighbors Mutual Aid</p>
+        </div>
+      </div>
+      <img class="board-art" src="poster.svg" alt="" width="420" height="168">
     </header>
 
     <main>
@@ -46,20 +52,33 @@
 
       <template id="listing">
         <li class="kula-listing">
-          <div class="byline">
-            <svg class="object-icon" viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg>
-            <h3 data-field="title"></h3>
-            <p>From <strong data-field="member"></strong> <span data-field="id"></span></p>
-          </div>
-          <div class="story">
-            <p data-field="offer"></p>
-            <p><strong>In return</strong> <span data-field="want"></span></p>
-          </div>
-          <div class="terms">
-            <span class="location"><svg class="locate" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span data-field="handoff"></span></span>
-            <p data-field="note"></p>
-            <p data-field="contact"></p>
-          </div>
+          <details>
+            <summary>
+              <svg class="object-icon" viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg>
+              <span class="work">
+                <strong data-field="title"></strong>
+                <span data-field="member"></span> <span data-field="id"></span>
+              </span>
+              <span class="ask">Wants <strong data-field="request"></strong></span>
+              <span class="location"><svg class="locate" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span data-field="handoff"></span></span>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="listing-notes">
+              <div>
+                <strong>On offer</strong>
+                <p data-field="offer"></p>
+              </div>
+              <div>
+                <strong>In return</strong>
+                <p data-field="want"></p>
+              </div>
+              <div>
+                <strong>Handoff</strong>
+                <p data-field="note"></p>
+                <p data-field="contact"></p>
+              </div>
+            </div>
+          </details>
         </li>
       </template>
 

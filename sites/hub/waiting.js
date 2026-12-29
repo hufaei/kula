@@ -39,7 +39,7 @@ export function waitingProgress(state, turn) {
       : reply?.status === "skipped" ? "Skipped"
       : reply?.status === "error" ? "No reply"
       : state.activeCommunities.has(key) ? "Checking…" : "Waiting";
-    boards.set(key, { label: status, issue: reply?.status === "skipped" || reply?.status === "error", count });
+    boards.set(key, { label: status, received: reply?.status === "replied", issue: reply?.status === "skipped" || reply?.status === "error", count });
   }
   const awaiting = requestedBoards.filter(key => !replies.has(key));
   const action = awaiting.length === 1 && state.activeCommunities.has(awaiting[0])

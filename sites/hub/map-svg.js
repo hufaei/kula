@@ -1,10 +1,11 @@
+import { islandArt, ferryArt } from "./islands.js";
 import { COMMUNITY_KEYS, COMMUNITY_META, HUB_USER_ID } from "./lib/catalog.js";
 import { itemIcon, itemLabel } from "./item-icons.js";
 
-const INK = "#201f1b";
-const MUTED = "#655f56";
-const ACCENT = "#bd4b20";
-const EDGE = { exact: INK, gap: "#af500d", prescreened: "#b85000", confirmed: "#157a3e", pending: MUTED };
+const INK = "#080bb5";
+const MUTED = "#535582";
+const ACCENT = "#080bb5";
+const EDGE = { exact: INK, gap: "#b03634", prescreened: "#975000", confirmed: "#087052", pending: MUTED };
 const TAU = Math.PI * 2;
 const EASE = "cubic-bezier(.23, 1, .32, 1)";
 
@@ -37,17 +38,11 @@ function placeIcon(item, size, x, y) {
 
 // The board marks mirror each site's masthead. New boards get their own initial.
 function emblem(meta, y, size) {
-  const mark = {
-    maple: "M12 21V10M12 18l-6 1 1.5-3L2 11l4-.5-1-4 4 2L12 2l3 6.5 4-2-1 4 4 .5-5.5 5 1.5 3z",
-    riverside: "M2 9q2.5-3 5 0t5 0 5 0 5 0M2 15q2.5-3 5 0t5 0 5 0 5 0",
-    fixit: "M12 9a5.5 5.5 0 0 1 7-6l-4 4 2 2 4-4a5.5 5.5 0 0 1-6 7l-8 8a2.1 2.1 0 0 1-3-3z",
-    tool_library: "M12 2 21 7v10l-9 5-9-5V7l9-5Zm3.5 10a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z",
-  }[meta.key];
-  const color = meta.color || ACCENT;
-  if (!mark) return text(y + size * .3, meta.shortName[0], size * .85, 650, color);
-  return svgEl("path", {
-    d: mark, transform: `translate(0 ${y}) scale(${size / 24}) translate(-12 -12)`,
-    fill: "none", stroke: color, "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round",
+  if (!["maple", "riverside", "fixit", "tool_library"].includes(meta.key)) {
+    return text(y + size * .3, meta.shortName[0], size * .85, 650, meta.color || ACCENT);
+  }
+  return svgEl("image", {
+    href: `lib/board-marks.svg#${meta.key}`, x: -size / 2, y: y - size / 2, width: size, height: size,
   });
 }
 
@@ -110,8 +105,8 @@ function appendDots(parent, listings, point, state, selected) {
     const { x, y } = point(TAU * i / listings.length);
     const active = selected?.has(listing.id);
     const dot = svgEl("circle", {
-      class: "kula-dot", "data-listing-dot": listing.id, cx: x, cy: y,
-      r: active ? 2.8 : 1.55, fill: active ? COMMUNITY_META[listing.community]?.color || INK : "#d2cec5",
+      class: "kula-dot", "aria-hidden": true, "data-listing-dot": listing.id, cx: x, cy: y,
+      r: active ? 3 : 1.45, fill: active ? COMMUNITY_META[listing.community]?.color || INK : "#aaaadc",
       opacity: state.excludedIds.has(listing.id) ? .3 : 1,
     });
     dot.append(svgEl("title", {}, `${listing.member} · ${itemLabel(listing.offer)}`));
@@ -132,26 +127,174 @@ function trimAngle(point, start, direction, clearance) {
   return start + direction * high;
 }
 
+// Sparse sea marks use the same ink and paper as the landing page.
+function drawSea(svg, width, height) {
+  const sea = svgEl("g", { "aria-hidden": true, "pointer-events": "none", "shape-rendering": "crispEdges" });
+  const wave = "M-13 0h7m3 0h6v-2h5v2h4m-18 4h10";
+  for (const [i, [x, y]] of [[.09,.29],[.32,.3],[.07,.68],[.61,.72],[.91,.33],[.92,.7],[.36,.77],[.69,.26]].entries()) {
+    const g = svgEl("g", { transform: translate({ x: x * width, y: y * height }) });
+    g.append(svgEl("path", { d: wave, opacity: i % 3 ? .25 : .42, stroke: INK, "stroke-width": 1.5,
+      fill: "none", class: i % 2 ? "wavelet" : "wavelet late" }));
+    sea.append(g);
+  }
+  for (const [x, y] of [[.29, .075], [.25, .11], [.76, .85]]) {
+    sea.append(svgEl("path", { transform: translate({ x: width*x, y: height*y }),
+      d: "M-7 0h4v2h6v-2h4", fill: "none", stroke: INK, "stroke-width": 2, class: "sea-gull" }));
+  }
+  svg.append(sea);
+}
+
+// Keep the same illustration and coordinate system between board replies
+// and matching. Animation handles survive repeat renders from the runtime.
+function drawSearch(view) {
+  const { svg, cx, cy, compact, previous, width, height, reduced, options } = view;
+  const replies = options.progress.boards;
+  const keys = [...replies.keys()];
+  const keep = previous?.searching && previous.width === width;
+  view.searching = true;
+  view.replies = new Set();
+  view.animations = new Map();
+  drawSea(svg, width, height);
+  const hub = { x: cx, y: cy };
+  view.positions.set(HUB_USER_ID, hub);
+  function move(key, el, frames, duration, delay, start) {
+    if (reduced || !el.animate) return;
+    const running = keep && previous.animations.get(key);
+    if (running?.playState === "running") {
+      running.effect.target = el;
+      view.animations.set(key, running);
+    } else if (start) {
+      view.animations.set(key, el.animate(frames, { duration, delay, fill: "backwards", easing: "ease-in-out" }));
+    }
+  }
+  const lines = svgEl("g", { fill: "none" });
+  svg.append(lines);
+  // Order the four familiar sites so people travel toward their final seats.
+  const order = ["maple", "fixit", "riverside", "tool_library"];
+  keys.sort((a,b) => order.indexOf(a) - order.indexOf(b));
+  keys.forEach((key, i) => {
+    const reply = replies.get(key);
+    const second = i > 1;
+    const pos = {
+      x: keys.length > 4 ? cx + (cx - 50) * Math.cos(i * TAU / keys.length)
+        : keys.length === 1 || (keys.length === 3 && second) ? cx : i % 2 ? width * .8 : width * .2,
+      y: keys.length > 4 ? cy + (cy - 45) * Math.sin(i * TAU / keys.length)
+        : keys.length === 2 ? cy : second ? height * .79 : height * .21,
+    };
+    view.positions.set(key, pos);
+    const dx = pos.x - cx, dy = pos.y - cy;
+    const active = view.state.activeCommunities.has(key);
+    const path = svgEl("path", { d: `M${pos.x} ${pos.y} Q${cx + dx*.5 - dy*.22} ${cy + dy*.5 + dx*.22} ${cx} ${cy}`,
+      stroke: reply.received ? INK : "#888aba", "stroke-width": 2, "stroke-dasharray": reply.received ? "2 4" : "5 8",
+      class: active ? "kula-spoke-streaming" : "" });
+    lines.append(path);
+    move("route-"+key, path, [{opacity:0},{opacity:1}], 320, 440 + 65*i, !keep);
+    const island = svgEl("g", { transform: translate(pos) });
+    const disc = svgEl("g", { opacity: reply.issue ? .42 : 1 });
+    const size = compact ? 54 : 84;
+    const art = islandArt(key);
+    disc.append(svgEl("ellipse", { rx: size*.78, ry: size*.55, fill: "#fdfbf7" }),
+      art ? sprite(art, 64, 40, size, -size*.55) : emblem(COMMUNITY_META[key], -10, size*.5),
+      text(compact ? 17 : 24, COMMUNITY_META[key].shortName, compact ? 12 : 16, 650));
+    if (reply.received) {
+      view.replies.add(key);
+      const dot = svgEl("g", { transform: translate({x:size*.51,y:-size*.24}) });
+      dot.append(svgEl("circle", {r:8, fill: EDGE.confirmed}),
+        svgEl("path", { d:"M-4 0 -1 3 4-3", fill:"none", stroke:"white", "stroke-width":2 }));
+      disc.append(dot);
+      const packet = svgEl("g", { opacity: 0 });
+      packet.append(sprite(ferryArt(), 32, 24, compact ? 25 : 34, -14));
+      lines.append(packet);
+      move("reply-"+key, packet, [
+        { transform: `translate(${pos.x}px,${pos.y}px)`, opacity: 0 },
+        { transform: `translate(${cx+dx*.5-dy*.11}px,${cy+dy*.5+dx*.11}px)`, opacity: 1 },
+        { transform: `translate(${cx}px,${cy}px)`, opacity: 0 },
+      ], 820, 0, !previous?.replies?.has(key));
+    }
+    island.append(disc);
+    svg.append(island);
+    move("open-"+key, disc, [
+      { transform: `translate(${-dx}px,${-dy}px) scale(.3)`, opacity: 0 },
+      { transform: "translate(0,0) scale(1)", opacity: 1 },
+    ], 510, 300 + i*65, !keep);
+  });
+  const source = svgEl("g", { transform: translate(hub) });
+  const logo = svgEl("g");
+  const r = compact ? 30 : 47;
+  logo.append(svgEl("ellipse", {rx:r, ry:r*.86, fill:"#fdfbf7"}), sprite(islandArt("self"),64,40,r*1.9,-r*.6));
+  source.append(logo);
+  svg.append(source);
+  move("crab", logo, [{transform:"translateY(22px) scale(.6)",opacity:0},{transform:"none",opacity:1}], 320, 150, !keep);
+}
+
+
+// Only static, authored art goes through this helper. Listing content is
+// always assigned with textContent or setAttribute.
+function sprite(markup, w, h, display, y) {
+  const graphic = svgEl("g", {
+    transform: `translate(${-display / 2} ${y}) scale(${display / w})`,
+    "aria-hidden": true, "shape-rendering": "crispEdges",
+  });
+  graphic.innerHTML = markup;
+  return graphic;
+}
+
+// The boat previews the direction of an exchange, never its completion.
+// Run a single lap on discovery. A click interrupts it to replay just one leg.
+function sail(view, group, i, begin, end, point, following, changed) {
+  if (view.reduced || !group.animate) return;
+  const key = "sail-" + i;
+  const boat = svgEl("g", { "pointer-events": "none", "aria-hidden": true, opacity: 0 });
+  const scale = view.compact ? 31 : 43;
+  const hull = sprite(ferryArt(), 32, 24, scale, -scale * .62);
+  if (point(end).x < point(begin).x) {
+    const mirror = svgEl("g", { transform: "scale(-1 1)" });
+    mirror.append(hull);
+    boat.append(mirror);
+  } else boat.append(hull);
+  group.append(boat);
+  const last = view.previous;
+  const active = last?.animations?.get(key);
+  if (!changed && last?.options.leg === view.options.leg && last?.width === view.width) {
+    if (active?.playState === "running") {
+      active.effect.target = boat;
+      view.animations.set(key, active);
+    }
+    return;
+  }
+  if (!following && (!changed || view.options.leg >= 0)) return;
+  const frames = Array.from({ length: 33 }, (_, j) => {
+    const t = j / 32;
+    const { x, y } = point(begin + (end - begin) * t);
+    const roll = Math.sin(t * Math.PI * 4);
+    return { transform: `translate(${x}px,${y + 2 * roll}px) rotate(${roll * 5}deg)`,
+      opacity: Math.min(1, t * 9, (1-t)*9) };
+  });
+  view.animations.set(key, boat.animate(frames, {
+    duration: following ? 1350 : 970, delay: following ? 0 : (last?.searching ? 995 : 460) + i * 930, easing: "ease-in-out",
+  }));
+}
+
 function drawRing(view, cycle) {
   const { svg, state, options, cx, cy, compact, reduced, previous } = view;
   const { nodes, edges } = cycle;
   const n = nodes.length;
-  const radius = compact ? 39 : 51;
+  const radius = compact ? 39 : 55;
   const step = TAU / n;
   const start = n === 2 ? -Math.PI : -Math.PI / 2;
-  const rx = cx - radius - (compact ? 9 : 40);
-  const ry = cy - radius - (n === 4 ? 10 : 46);
+  const rx = cx - radius - (compact ? 12 : 26);
+  const ry = cy - radius - (n === 4 ? 14 : 54);
   const point = a => ({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
   const ids = new Set(nodes.map(node => node.id));
   const selected = ids.has(options.selectedNodeId) ? options.selectedNodeId : null;
-  const changed = previous && (previous.idle || edges.some(e => previous.successor.get(e.from.id) !== e.to.id));
-  const canMove = previous && !reduced && previous.width === view.width;
+  const changed = !previous || previous.idle || edges.some(e => previous.successor.get(e.from.id) !== e.to.id);
+  const canMove = !reduced && (!previous || previous.width === view.width || previous.searching);
   view.animations = new Map();
 
   // An assistant event can refresh the whole Hub while the ring is forming.
   function enter(key, el, duration, delay, frames = [{ opacity: 0 }, { opacity: 1 }]) {
     if (!canMove || !el.animate) return;
-    const running = previous.animations?.get(key);
+    const running = previous?.animations?.get(key);
     if (!changed && running?.playState === "running") {
       running.effect.target = el;
       view.animations.set(key, running);
@@ -160,6 +303,7 @@ function drawRing(view, cycle) {
     }
   }
 
+  drawSea(svg, view.width, view.height);
   const defs = svgEl("defs");
   for (const [status, color] of Object.entries(EDGE)) {
     const arrow = svgEl("marker", {
@@ -173,8 +317,8 @@ function drawRing(view, cycle) {
 
   const center = svgEl("g", { transform: translate({ x: cx, y: cy }) });
   const [main, sub, color] = summary(cycle, state.activeProposal, options.progress?.checks);
-  const dotsX = rx - radius - 10;
-  const dotsY = ry - radius - 10;
+  const dotsX = Math.min(121, rx - radius - 4);
+  const dotsY = Math.min(compact ? 45 : 54, ry - radius - 4);
   const listings = state.allCommunityListings();
   // Line up the colored offers with their owners, keeping every loaded listing.
   nodes.forEach((node, i) => {
@@ -183,6 +327,7 @@ function drawRing(view, cycle) {
     const slot = Math.floor(i * listings.length / n);
     [listings[slot], listings[at]] = [listings[at], listings[slot]];
   });
+  center.append(svgEl("ellipse", { rx: dotsX + 4, ry: dotsY + 4, fill: "#fdfbf7" }));
   appendDots(center, listings, a => ({
     x: dotsX * Math.cos(a + start), y: dotsY * Math.sin(a + start),
   }), state, ids);
@@ -191,51 +336,87 @@ function drawRing(view, cycle) {
     text(compact ? 16 : 20, sub, compact ? 11.5 : 14, 550, color),
   );
   svg.append(center);
-  enter("center", center, previous?.idle ? 240 : 0, 140);
+  enter("center", center, previous?.idle ? 540 : 0, 425);
 
+  const sailing = [];
+  const broken = edges.some(e => e.label === "Declined");
   edges.forEach(({ from, to, status, label }, i) => {
     const a = start + i * step;
-    const p = point(trimAngle(point, a, 1, radius + 6));
-    const q = point(trimAngle(point, a + step, -1, radius + 9));
-    const dim = selected && selected !== from.id && selected !== to.id;
-    const group = svgEl("g", { class: "kula-leg" });
+    const begin = trimAngle(point, a, 1, radius + 2);
+    const end = trimAngle(point, a + step, -1, radius + 5);
+    const p = point(begin);
+    const q = point(end);
+    const following = options.leg === i;
+    const dim = options.leg >= 0 ? !following : selected && selected !== from.id && selected !== to.id;
+    const group = svgEl("g", { class: "kula-leg", opacity: dim ? .74 : 1 });
+    const d = `M${p.x} ${p.y} A${rx} ${ry} 0 0 1 ${q.x} ${q.y}`;
     const path = svgEl("path", {
       class: "kula-edge", "data-edge-status": status, "data-from": from.id, "data-to": to.id,
-      d: `M${p.x} ${p.y} A${rx} ${ry} 0 0 1 ${q.x} ${q.y}`,
-      stroke: EDGE[status], opacity: dim ? .36 : 1,
-      "stroke-width": selected && !dim ? 2.8 : 2.2, "stroke-linecap": "round", fill: "none",
+      d, stroke: EDGE[status],
+      "stroke-width": following ? 3.6 : selected && !dim ? 3 : 2.5, "stroke-linecap": "round", fill: "none",
       "marker-end": `url(#kula-arrow-${status})`,
     });
-    if (status === "gap") path.setAttribute("stroke-dasharray", "5 6");
+    if (status === "gap" || status === "pending") path.setAttribute("stroke-dasharray", "5 7");
     const name = itemLabel(from.offer);
-    group.append(svgEl("title", {}, `${from.member} → ${to.member} · ${name} · ${label}`), path);
+    const title = `${from.member} → ${to.member} · ${name} · ${label}`;
+    group.append(svgEl("title", {}, title),
+      svgEl("path", { d, stroke: "white", "stroke-width": following ? 10 : 7, opacity: .85, fill: "none" }),
+      path, svgEl("path", { d, stroke: "transparent", "stroke-width": 26, fill: "none" }));
 
     const angle = a + step / 2;
     const side = Math.round(Math.cos(angle));
-    const x = cx + side * (cx - (compact ? Math.max(48, cx * .32) : cx * .34));
     const top = Math.sin(angle) < 0;
-    const y = top ? (compact ? 36 : 47) : cy * 2 - (compact ? 42 : 47);
-    const caption = svgEl("g", { transform: translate({ x, y }), color: INK });
-    caption.append(
-      placeIcon(from.offer, compact ? 29 : 37, 0, -15),
-      text(15, shorten(name, compact ? 14 : 18), compact ? 12 : 15, 630),
-      text(compact ? 31 : 34, label, compact ? 11.5 : 13, 500, status === "exact" ? MUTED : EDGE[status]),
-    );
+    const dx = compact ? Math.max(54, cx * .31) : cx * .29;
+    const x = cx + side * (cx - dx);
+    const margin = compact ? 49 : 60;
+    const y = top ? margin : cy * 2 - margin;
+    const caption = svgEl("g", { class: "chart-tag", transform: translate({ x, y }), color: INK });
+    const half = compact ? Math.min(dx - 6, 52) : 65;
+    const size = compact ? 31 : 39;
+    const tag = svgEl("path", {
+      d: `M${4-half} -7H${half-4}v4h4v${compact ? 34 : 38}h-4v4H${4-half}v-4h-4V-3h4Z`,
+      fill: following ? "#edeeff" : "#fdfbf7", class: "cargo-tag",
+    });
+    caption.append(tag, placeIcon(from.offer, size, 0, -15),
+      text(compact ? 11 : 13, shorten(name, compact ? 14 : 18), compact ? 12 : 15, 670),
+      text(compact ? 26 : 30, label, compact ? 11.5 : 13, 500, status === "exact" ? MUTED : EDGE[status]));
     group.append(caption);
+    if (options.onFollow) {
+      group.setAttribute("tabindex", "0");
+      group.setAttribute("data-follow-leg", i);
+      group.setAttribute("role", "button");
+      group.setAttribute("aria-label", "Follow " + title);
+      group.setAttribute("aria-pressed", following);
+      group.onclick = () => options.onFollow(i);
+      group.onkeydown = e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          options.onFollow(i);
+        }
+      };
+    }
     svg.append(group);
-
+    if (!broken && (selected === null || following)) {
+      sailing.push(() => sail(view, svg, i, begin, end, point, following, changed));
+    } else if (label === "Declined") {
+      const stop = svgEl("g", { transform: translate(point(angle)), "pointer-events": "none" });
+      stop.append(svgEl("circle", { r: 10, fill: EDGE.gap, stroke: "white", "stroke-width": 2 }),
+        svgEl("path", { d: "M-4 0H4", stroke: "white", "stroke-width": 3 }));
+      svg.append(stop);
+    }
     const fresh = previous?.successor.get(from.id) !== to.id;
-    const delay = (previous?.idle ? 165 : 45) + i * 35;
-    enter(`leg-${i}`, group, fresh ? 225 : 0, delay);
-    if (status !== "gap") {
+    const delay = (previous?.idle ? 455 : 45) + i * 125;
+    enter(`leg-${i}`, group, fresh ? 230 : 0, delay);
+    if (status !== "gap" && status !== "pending") {
       path.setAttribute("pathLength", 1);
-      enter(`line-${i}`, path, fresh ? 285 : 0, delay, [
+      enter(`line-${i}`, path, fresh ? 425 : 0, delay, [
         { strokeDasharray: "1", strokeDashoffset: 1 },
         { strokeDasharray: "1", strokeDashoffset: 0 },
       ]);
     }
     view.successor.set(from.id, to.id);
   });
+  sailing.forEach(play => play());
 
   nodes.forEach((node, i) => {
     const pos = point(start + step * i);
@@ -251,22 +432,20 @@ function drawRing(view, cycle) {
         `Offers ${itemLabel(node.offer)}`, node.status].filter(Boolean).join(", "),
     });
     const disc = svgEl("g", { class: "kula-disc" });
-    const fill = you ? INK : meta?.soft || "#f4eadf";
-    disc.append(svgEl("circle", { class: "kula-outline", r: radius + 4, fill: "none" }));
+    const size = compact ? 65 : 88;
+    const top = compact ? -32 : -44;
+    const nameY = compact ? 20 : 27;
+    const siteKey = you ? "self" : node.community;
+    disc.append(svgEl("circle", { class: "kula-outline", r: radius + 5, fill: "transparent" }));
     if (state.activeCommunities.has(node.community) &&
         (!options.progress?.checks || options.progress.checks.has(`${node.id}->${edges[i].to.id}`))) {
       disc.append(svgEl("circle", { class: "kula-node-pulse", r: radius + 2, fill: "none", stroke: meta?.color || INK }));
     }
-    disc.append(svgEl("circle", { r: radius, fill }));
-    if (you) {
-      disc.append(text(7, "You", compact ? 18 : 22, 650, "#fff"));
-    } else {
-      if (meta) disc.append(emblem(meta, compact ? -20 : -26, compact ? 17 : 21));
-      disc.append(
-        text(6, shorten(node.member, 9), compact ? 16 : 19, 660),
-        text(compact ? 21 : 25, shorten(board, 12), compact ? 11.25 : 12.5, 500),
-      );
-    }
+    const art = islandArt(siteKey);
+    if (art) disc.append(sprite(art, 64, 40, size, top));
+    else if (meta) disc.append(emblem(meta, -15, size * .48));
+    disc.append(text(nameY, you ? "You" : shorten(node.member, 9), compact ? 16 : 20, 700));
+    if (!you) disc.append(text(nameY + (compact ? 13 : 16), shorten(board, 12), compact ? 11.5 : 13.5, 520, "#30395d"));
     if (node.status === "confirmed" || node.status === "declined") {
       const check = node.status === "confirmed";
       const badge = svgEl("g", { transform: translate({ x: radius * .69, y: -radius * .69 }) });
@@ -274,6 +453,10 @@ function drawRing(view, cycle) {
         svgEl("circle", { r: 11, fill: check ? EDGE.confirmed : EDGE.gap, stroke: "white", "stroke-width": 2 }),
         svgEl("path", { d: check ? "M-4 0 -1 3 4-3" : "M-3-3 3 3M-3 3 3-3", fill: "none", stroke: "white", "stroke-width": 2, "stroke-linecap": "round" }),
       );
+      const prior = previous?.decisions?.get(node.id);
+      if (prior === "pending" && !reduced) {
+        badge.classList.add("decision-stamp");
+      }
       disc.append(badge);
     }
     if (interactive) {
@@ -290,11 +473,11 @@ function drawRing(view, cycle) {
     svg.append(target);
     view.positions.set(node.id, pos);
     if (!canMove) return;
-    const origin = previous.positions.get(previous.idle ? node.community : node.id);
+    const origin = previous?.positions.get(previous.idle && !you ? node.community : node.id);
     if (changed && origin && Math.hypot(origin.x - pos.x, origin.y - pos.y) < 1) return;
     const dx = origin ? origin.x - pos.x : (pos.x - cx) * .18;
-    const dy = origin ? origin.y - pos.y : (pos.y - cy) * .18;
-    enter(`member-${node.id}`, disc, origin ? 475 : 325, origin ? 0 : i * 36, [
+    const dy = origin ? origin.y - pos.y + (previous.searching ? previous.top - view.top : 0) : (pos.y - cy) * .18;
+    enter(`member-${node.id}`, disc, origin ? 730 : 390, origin ? 0 : i * 36, [
       { transform: `translate(${dx}px, ${dy}px) scale(.95)`, opacity: origin ? .85 : 0 },
       { transform: "translate(0, 0) scale(1)", opacity: 1 },
     ]);
@@ -311,8 +494,8 @@ export function renderNetworkMap(container, state, options = {}) {
   const previous = maps.get(container);
   const width = mapWidth(container);
   const compact = width < 510;
-  const cycle = displayCycle(state, options.progress?.checks);
-  const height = (compact ? 370 : 424) + (cycle ? 0 : Math.max(0, COMMUNITY_KEYS.length - 4) * 36);
+  const cycle = options.progress?.boards ? null : displayCycle(state, options.progress?.checks);
+  const height = options.progress?.boards && compact ? 200 : (compact ? 370 : 428) + (cycle ? 0 : Math.max(0, COMMUNITY_KEYS.length - 4) * 36);
   const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const reduced = Boolean(motion?.matches);
   const svg = svgEl("svg", {
@@ -320,8 +503,9 @@ export function renderNetworkMap(container, state, options = {}) {
     "text-anchor": "middle", role: "group", "aria-label": cycle ? "Swap ring, clockwise" : "Community network",
   });
   const view = {
-    svg, width, height, cx: width / 2, cy: height / 2, compact, reduced, state, options,
+    svg, width, height, top: container.getBoundingClientRect().top + window.scrollY, cx: width / 2, cy: height / 2, compact, reduced, state, options,
     idle: !cycle, positions: new Map(), successor: new Map(), previous,
+    decisions: new Map(cycle?.nodes.map(node => [node.id, node.status])),
   };
   if (!previous) {
     const refresh = () => {
@@ -339,14 +523,16 @@ export function renderNetworkMap(container, state, options = {}) {
   const focus = container.contains(document.activeElement) && document.activeElement.dataset;
   previous?.stop?.();
   maps.set(container, view);
-  if (cycle) drawRing(view, cycle);
+  if (options.progress?.boards) drawSearch(view);
+  else if (cycle) drawRing(view, cycle);
   else drawBoards(view);
   view.previous = null;
   container.replaceChildren(svg);
 
   if (focus) {
     const targets = [...svg.querySelectorAll("[tabindex]")];
-    const match = targets.find(el => focus.memberNode
+    const match = targets.find(el => focus.followLeg !== undefined ? el.dataset.followLeg === focus.followLeg
+      : focus.memberNode
       ? el.dataset.memberNode === focus.memberNode
       : el.dataset.communityNode === focus.communityNode);
     match?.focus({ preventScroll: true });
@@ -390,7 +576,7 @@ function drawBoards(view) {
   const pair = svgEl("g", { color: "#fff" });
   pair.append(
     placeIcon(offer, size, -size, -9),
-    svgEl("path", { d: "M-8-9H8M3-14 8-9 3-4", stroke: "#f69764", "stroke-width": 2, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+    svgEl("path", { d: "M-8-9H8M3-14 8-9 3-4", stroke: "#fdfbf7", "stroke-width": 2, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }),
     placeIcon(want, size, size, -9),
   );
   hub.inner.append(svgEl("circle", { r: hubRadius, fill: INK }), pair, text(compact ? 23 : 32, "You", compact ? 17 : 22, 650, "#fff"));
@@ -398,19 +584,18 @@ function drawBoards(view) {
   COMMUNITY_KEYS.forEach((key, index) => {
     const meta = COMMUNITY_META[key];
     const busy = state.activeCommunities.has(key);
-    const current = view.options.progress?.boards?.get(key);
-    const issue = current?.issue ?? state.boardIssues?.get(key);
-    const listings = current ? null : state.offersByCommunity.get(key);
-    const loaded = current?.count !== undefined || Boolean(listings);
+    const issue = state.boardIssues?.get(key);
+    const listings = state.offersByCommunity.get(key);
+    const loaded = Boolean(listings);
     const off = view.options.selectedBoards?.has(key) === false;
-    const status = off ? "Off" : current?.label || (busy ? "Checking…" : issue === "consent" ? "Skipped" : issue ? "No reply"
+    const status = off ? "Off" : (busy ? "Checking…" : issue === "consent" ? "Skipped" : issue ? "No reply"
       : listings ? `${listings.length} ${listings.length === 1 ? "offer" : "offers"}` : "");
     const x = cx + rx * Math.cos(angles[index]);
     const y = cy + ry * Math.sin(angles[index]);
     const board = body(key, [meta.shortName, status].filter(Boolean).join(", "), { x, y }, radius);
     board.spoke = svgEl("path", {
       class: busy ? "kula-spoke-streaming" : "kula-spoke",
-      stroke: busy || loaded ? meta.color : "#b7afa3", "stroke-width": busy ? 2 : 1.6,
+      stroke: busy || loaded ? meta.color : "#9091c2", "stroke-width": busy ? 2 : 1.6,
       "stroke-dasharray": busy ? "6 7" : loaded ? "none" : "3 5", "stroke-linecap": "round",
     });
     if (!off) links.append(board.spoke);
@@ -418,7 +603,7 @@ function drawBoards(view) {
     if (busy && !off) inner.append(svgEl("circle", {
       class: "kula-node-pulse", r: radius + 2, fill: "none", stroke: meta.color,
     }));
-    inner.append(svgEl("circle", { r: radius, fill: off ? "#ebe8e2" : meta.soft || "#f4eadf" }));
+    inner.append(svgEl("circle", { r: radius, fill: off ? "#eeedf7" : "#fdfbf7", stroke: meta.color, "stroke-dasharray": loaded ? "none" : "2 4" }));
     if (!off && listings?.length) {
       appendDots(inner, listings, a => ({
         x: (radius + 6) * Math.cos(a), y: (radius + 6) * Math.sin(a),

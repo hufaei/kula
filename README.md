@@ -2,8 +2,8 @@
   <a href="https://kula-hub.pages.dev">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/kula-mark-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="docs/assets/kula-mark-light.svg" />
-      <img src="docs/assets/kula-mark-light.svg" alt="Kula logo" width="76" height="76" />
+      <source media="(prefers-color-scheme: light)" srcset="sites/hub/assets/shell-a.svg" />
+      <img src="sites/hub/assets/shell-a.svg" alt="Kula logo" width="76" height="76" />
     </picture>
   </a>
 
@@ -36,7 +36,7 @@
   <br />
 
   <a href="https://kula-hub.pages.dev">
-    <img src="docs/assets/hero-ring.png" alt="Kula Hub showing a 4-party pre-screened swap ring across three community boards" width="100%" />
+    <img src="docs/assets/hero-ring.jpg" alt="Kula Hub showing a 4-party pre-screened swap ring across three community boards" width="100%" />
   </a>
 </div>
 
@@ -62,24 +62,26 @@ All five sites are deployed as independent static origins on Cloudflare Pages. E
 
 ## Try It Live
 
-1. Open the [Hub](https://kula-hub.pages.dev) and select **Set up AI to search** if prompted. Use your own provider key and **Save and start**. The default router is Mozilla Otari with `alibaba/qwen3.8-flash`. Browsing a board requires no key.
-2. Keep the monitor and bike. Select **Find a swap ring** and review the board requests. With all four available, the sample data gives two open questions. **What will AI see?** previews the checks.
+1. Open the [Hub](https://kula-hub.pages.dev). Type your own descriptions, pick catalog suggestions, or select **Examples** → **24-inch monitor → Commuter bike** for this walkthrough. Select **Set up AI to search** if prompted. Use your own provider key and **Save and start**. The default router is Mozilla Otari with `alibaba/qwen3.8-flash`. Browsing a board requires no key.
+2. Select **Find a swap** and review each board request in place. With all four available, the sample data gives two open questions. **What will AI see?** previews the checks.
 3. Select **Ask 2 boards to check**. Fixit Cafe checks the repair and Maple Hall checks the meetup. If both pass, select **Create proposal** and review the route and times. Creating links counts the organizer as confirmed.
 4. For a single-browser demo, open **Demo as Maya** on Maple Hall. Choose **Confirm my part** or **Decline**, then **Record this reply in Kula Hub**. Return to the original Hub tab. If Maya declined, **Find another route** uses Sam, Nadia and Devon. Review the new checks and create a fresh proposal. Sam's Saturday repair visit is separate from the proposed Sunday handoff.
 5. Repeat for the remaining participants. The **Kula Handoff Pass** appears when everyone confirms. Choose **New search** and open **Examples** to try the three-person tent swap or the turntable swap with a meetup check.
 
 For separate devices, use **Copy invite** and send it in the member's usual community chat. The member returns a response code in that chat. Paste the code in the original Hub and select **Record**. The Hub stores the open proposal in that browser. Kula has no message delivery service or cross-device sync.
 
-The screenshots show a local run with scripted model replies. A live provider may reach a different verdict.
+Select an item on the ring or use **Follow the swap** to step through each handoff. See the [illustrated interaction guide](DESIGN.md) for the four boards, phone views and revised route.
+
+The screenshots use local sample states and scripted model replies. A live provider may reach a different verdict.
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/gaps-local.png" alt="The Hub marks two checks on a four-person route" />
+      <img src="docs/assets/gaps-local.jpg" alt="The Hub marks two checks on a four-person route" />
       <br /><sub>60 listings matched locally, with two conditions to check</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/confirm-cross-origin.png" alt="Maya reviews the swap on the Maple Hall site" />
+      <img src="docs/assets/confirm-cross-origin.jpg" alt="Maya reviews the swap on the Maple Hall site" />
       <br /><sub>Maya can confirm or decline on her board</sub>
     </td>
   </tr>
@@ -148,7 +150,7 @@ npm run verify
 npm run dev
 ```
 
-Open [the local Hub](http://127.0.0.1:8080). The boards run on `localhost:8081` through `8084`. Stop the dev server before running `npm run verify` again. It uses those ports for four partner checks and the Hub's scripted site check.
+Open [the local Hub](http://127.0.0.1:8080). The boards run on `localhost:8081` through `8084`. Stop the dev server before running `npm run verify` again. It uses those ports for four partner checks and the Hub's scripted site check. To run alongside another checkout, set `KULA_BASE_PORT` to the first of five available consecutive ports.
 
 Edit reusable code in `shared/` and network definitions in `.hocon`. Run `npm run build` to regenerate the site copies and network files. The official runtime is vendored unchanged. Deploy the board readers before the Hub when updating the invitation format. The deploy script uses this order.
 

@@ -1,0 +1,45 @@
+/* Shared paper, typography and decision controls for each independent site. */
+:root {
+  --control-radius: 0;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ok: #08603d;
+  --danger: #aa2323;
+  --surface: #fffefa;
+  --surface-subtle: color-mix(in srgb, var(--paper), var(--brand) 6%);
+  --brand-soft: color-mix(in srgb, var(--paper), var(--brand) 10%);
+  --brand-hover: color-mix(in srgb, var(--brand), black 20%);
+  --border: color-mix(in srgb, var(--paper), var(--brand) 33%);
+  --ink: color-mix(in srgb, var(--brand), black 63%);
+  --ink-muted: color-mix(in srgb, var(--ink), var(--paper) 28%);
+  color: var(--ink);
+  background: var(--paper);
+  font: 100%/1.5 var(--font-sans);
+  accent-color: var(--brand);
+  caret-color: var(--brand);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+::selection { background: var(--brand-soft); color: var(--ink); }
+.kula-shell { max-width: 1140px; margin-inline: auto; padding: 22px clamp(16px, 4vw, 46px) 68px; }
+.kula-header, .kula-brand { display: flex; align-items: center; gap: 14px; color: var(--brand); }
+.kula-header { justify-content: space-between; flex-wrap: wrap; border-bottom: 2px solid; padding-bottom: 20px; margin-bottom: 28px; }
+.kula-title { font: bold 1.35rem/1.16 var(--font-serif); color: var(--brand); }
+.kula-domain { font-size: .875rem; color: var(--ink-muted); }
+.kula-emblem { width: 42px; height: 42px; }
+.kula-btn { cursor: pointer; font: 600 1rem/1.3 var(--font-sans); padding: 10px 16px; border: 0; background: transparent; color: var(--brand); }
+.kula-btn--outline { text-decoration: underline; text-underline-offset: .24em; }
+.kula-btn--primary, .masthead .assistant-link, .kula-reply-demo:not(details) .kula-reply-link {
+  background: var(--brand);
+  color: var(--surface);
+  clip-path: polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px));
+}
+:is(.kula-btn--primary, .masthead .assistant-link, .kula-reply-demo:not(details) .kula-reply-link):focus-visible { outline: 2px dashed white; outline-offset: -5px; }
+.kula-btn--primary:hover, .kula-reply-demo:not(details) .kula-reply-link:hover { background: var(--brand-hover); }
+a:focus-visible, button:focus-visible { outline: 2px dashed var(--brand); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .kula-shell { padding-top: 12px; }
+  .kula-header { padding-bottom: 12px; }
+}

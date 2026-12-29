@@ -25,6 +25,9 @@ it("counts replies separately from validated listings for the current search", (
   trace.note("consent", { peerOrigin: host("riverside"), decision: "declined" });
   trace.end(maple, { responsePreview: "There are 1,000 offers." });
   assert.equal(view().metric, "1/4 replied");
+  assert.equal(view().boards.get("maple").received, true);
+  assert.equal(view().boards.get("riverside").received, false);
+  assert.equal(view().boards.get("fixit").received, false);
   assert.equal(view().boards.get("riverside").label, "Skipped");
   feed.noteWorkflowReceipt("maple", { count: 15 });
   assert.equal(view().metric, "1/4 replied · 15 listings");

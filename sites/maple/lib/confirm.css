@@ -19,7 +19,8 @@
 }
 
 .kula-reply h1 {
-  font: 700 1.875rem/1.18 var(--font-serif, var(--font-sans));
+  font: 700 2.125rem/1.18 var(--font-serif, var(--font-sans));
+  color: var(--brand);
   letter-spacing: -.025em;
   text-wrap: balance;
   margin: 0;
@@ -75,12 +76,12 @@
 .kula-reply-terms > * {
   margin: 0;
   padding: .875rem 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px dashed var(--border);
 }
 
 .kula-reply-terms dt {
-  font-weight: 650;
-  font-size: .9375rem;
+  color: var(--brand);
+  font: 700 1.13rem/1.3 var(--font-serif, var(--font-sans));
   padding-right: .75rem;
 }
 
@@ -127,6 +128,12 @@
   user-select: all;
 }
 
+.kula-reply-demo:not(details) .kula-reply-link {
+  padding: 12px 17px;
+  text-decoration: none;
+  margin-block: 6px;
+  font-size: 1rem;
+}
 .kula-reply-demo {
   font-size: .875rem;
   margin-top: .75rem;
@@ -151,7 +158,7 @@
   gap: .375rem;
   margin-top: 1.5rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--border);
+  border-top: 1px dashed var(--border);
   font-size: .8125rem;
 }
 

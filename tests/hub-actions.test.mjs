@@ -1,3 +1,4 @@
+import { HUB_PRESETS } from "../shared/catalog.js";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -37,7 +38,12 @@ describe("Hub actions & HubState behavior", () => {
     const emptyRes = h.findRings({}, { slyData: {} });
     assert.equal(emptyRes.ok, true);
     assert.equal(emptyRes.rings, 0);
+    assert.equal(emptyRes.status, "empty");
+    assert.equal(state.stage, "idle");
+    assert.equal(state.youConfig.offer.text, "");
+    assert.equal(h.findRings({ offer_category: "monitor", offer_tag: "monitor_24" }).ok, false);
 
+    state.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
     // Turn 1: load 60 offers -> 0 rings, 2 gaps
     const t1 = h.findRings({}, { slyData: loadOffersSlyData() });
     assert.equal(t1.ok, true);
@@ -100,6 +106,7 @@ describe("Hub actions & HubState behavior", () => {
 
   it("refuses issue_proposal in execute when no ring exists, and writes only proposal_id to sly_data when ring exists", async () => {
     const state = new HubState({ storage: makeMemoryStorage(), getToday: () => "2026-12-28" });
+    state.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
     const h = createHubActionHandlers(state);
 
     const noRing = await h.issueProposal();
@@ -124,6 +131,7 @@ describe("Hub actions & HubState behavior", () => {
   it("uses a decline from another tab to find and pre-screen a fresh route", async () => {
     const storage = makeMemoryStorage();
     const organizer = new HubState({ storage, getToday: () => "2026-12-28" });
+    organizer.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
     const actions = createHubActionHandlers(organizer);
     actions.findRings({}, { slyData: loadOffersSlyData() });
 
@@ -161,6 +169,7 @@ describe("Hub actions & HubState behavior", () => {
   it("persists proposal + ringSnapshot across tabs, validates return links, is idempotent, and handles cold-tab exclude", async () => {
     const storage = makeMemoryStorage();
     const tabA = new HubState({ storage, getToday: () => "2026-12-28" });
+    tabA.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
     const hA = createHubActionHandlers(tabA);
 
     hA.findRings({}, { slyData: loadOffersSlyData() });
@@ -175,6 +184,7 @@ describe("Hub actions & HubState behavior", () => {
 
     // Fresh Tab B with empty RAM opens Maya's #confirm= link
     const tabB = new HubState({ storage, getToday: () => "2026-12-28" });
+    tabB.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
     const { url } = buildConfirmReturnLink("https://kula-hub.pages.dev", p.id, "maple-01", p.termsHash);
     const bad = tabB.handleReturnCode(`${p.id}.maple-01.000000000000`);
     assert.equal(bad.ok, false);

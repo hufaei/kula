@@ -14,11 +14,11 @@
 .kula-map-svg [tabindex] { outline: none; -webkit-tap-highlight-color: transparent; }
 .kula-map-svg .kula-outline { stroke: transparent; stroke-width: 2; }
 .kula-map-svg .kula-node-pulse { stroke-width: 2; opacity: .75; }
-.kula-map-svg [aria-pressed=true] .kula-outline { stroke: #bd4b20; stroke-width: 2.5; }
-.kula-map-svg [tabindex]:focus-visible .kula-outline { stroke: var(--ink, #201f1b); stroke-dasharray: 4 3; }
+.kula-map-svg [aria-pressed=true] .kula-outline { stroke: var(--ink); stroke-width: 2.5; }
+.kula-map-svg [tabindex]:focus-visible .kula-outline { stroke: var(--ink, #080bb5); stroke-dasharray: 4 3; }
 
 @media (hover: hover) and (pointer: fine) {
-  .kula-map-svg [tabindex]:hover .kula-outline { stroke: #bd4b20; }
+  .kula-map-svg [tabindex]:hover .kula-outline { stroke: var(--ink); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -41,4 +41,34 @@
 @keyframes kula-pulse {
   0% { transform: scale(1); opacity: .7; }
   100% { transform: scale(1.095); opacity: .13; }
+}
+
+/* The handoff labels double as shortcuts into the walkthrough. */
+.kula-map-svg .kula-leg[tabindex] { cursor: pointer; touch-action: manipulation; }
+.kula-map-svg .kula-leg:focus-visible .cargo-tag { stroke: var(--ink); stroke-width: 2; }
+.kula-map-svg .kula-leg[aria-pressed="true"] .cargo-tag { stroke: var(--ink); stroke-width: 1.5; }
+.kula-map-svg .kula-disc text {
+  paint-order: stroke;
+  stroke: #fdfbf7;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.kula-map-svg .kula-board-draggable text { stroke: none; }
+@media (hover: hover) {
+  .kula-map-svg .kula-leg:hover .cargo-tag { fill: #ededff; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kula-map-svg .wavelet { animation: drift 3.8s steps(5) infinite alternate; }
+  .kula-map-svg .wavelet.late { animation-delay: -3.2s; }
+  .kula-map-svg .sea-gull { animation: soar 7s steps(16) infinite alternate; }
+  .kula-map-svg .kula-leg[aria-pressed="true"] [data-edge-status="gap"] { animation: tide 1s linear infinite; }
+  .kula-map-svg .kula-leg[aria-pressed="true"] .kula-item-icon { animation: pickup 480ms ease-out; }
+  .kula-map-svg .kula-leg { transition: opacity 140ms ease; }
+}
+@keyframes drift { from { translate: -4px 1px; } to { translate: 6px 0; } }
+@keyframes soar { to { translate: 8px -5px; } }
+@keyframes tide { to { stroke-dashoffset: -24; } }
+@keyframes pickup { 40% { translate: 0 -7px; } 75% { translate: 0 2px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .isle-surf { animation: drift 2s steps(4) infinite alternate; }
 }

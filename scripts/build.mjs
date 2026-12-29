@@ -14,7 +14,13 @@ const SHARED_DIR = path.join(ROOT, "shared");
 const RUNTIME_SRC = path.join(SHARED_DIR, "runtime");
 const HEADERS_TPL = path.join(SHARED_DIR, "headers-template.txt");
 
-const BOARD_LIBS = ["community-actions.js", "proposal.js", "catalog.js", "board.js", "board.css", "confirm.js", "confirm.css"];
+const BOARD_LIBS = ["community-actions.js", "proposal.js", "catalog.js", "board.js", "board.css", "confirm.js", "confirm.css", "community.css", "board-marks.svg", "pixel-items.js"];
+
+// Local previews and verification can coexist with another checkout.
+const basePort = Number(process.env.KULA_BASE_PORT || 8080);
+if (!Number.isInteger(basePort) || basePort < 1024 || basePort > 65531) {
+  throw new Error("KULA_BASE_PORT must be an integer from 1024 to 65531.");
+}
 
 export const SITES = [
   {
@@ -23,10 +29,8 @@ export const SITES = [
     network: "kula_hub",
     cfProject: "kula-hub",
     origin: "https://kula-hub.pages.dev",
-    localOrigin: "http://127.0.0.1:8080",
     host: "127.0.0.1",
-    port: 8080,
-    sharedLibs: ["catalog.js", "ring-engine.js", "proposal.js"],
+    sharedLibs: ["catalog.js", "ring-engine.js", "proposal.js", "board-marks.svg", "pixel-items.js"],
   },
   {
     dir: "maple",
@@ -34,9 +38,7 @@ export const SITES = [
     network: "maple_swap_desk",
     cfProject: "kula-maple-hall",
     origin: "https://kula-maple-hall.pages.dev",
-    localOrigin: "http://localhost:8081",
     host: "localhost",
-    port: 8081,
     sharedLibs: BOARD_LIBS,
   },
   {
@@ -45,9 +47,7 @@ export const SITES = [
     network: "riverside_swap_desk",
     cfProject: "kula-riverside",
     origin: "https://kula-riverside.pages.dev",
-    localOrigin: "http://localhost:8082",
     host: "localhost",
-    port: 8082,
     sharedLibs: BOARD_LIBS,
   },
   {
@@ -56,9 +56,7 @@ export const SITES = [
     network: "fixit_swap_desk",
     cfProject: "kula-fixit-cafe",
     origin: "https://kula-fixit-cafe.pages.dev",
-    localOrigin: "http://localhost:8083",
     host: "localhost",
-    port: 8083,
     sharedLibs: BOARD_LIBS,
   },
   {
@@ -67,12 +65,13 @@ export const SITES = [
     network: "tool_library_swap_desk",
     cfProject: "kula-tool-library",
     origin: "https://kula-tool-library.pages.dev",
-    localOrigin: "http://localhost:8084",
     host: "localhost",
-    port: 8084,
     sharedLibs: BOARD_LIBS,
   },
-];
+].map((site, i) => {
+  const port = basePort + i;
+  return { ...site, port, localOrigin: `http://${site.host}:${port}` };
+});
 
 export function resolveAgenticWebDir() {
   const candidates = [
@@ -199,6 +198,7 @@ export function buildAll({ syncSharedOnly = false, checkOnly = false, localStage
         "index.html",
         "listings.json",
         "lib/catalog.js",
+        "lib/confirm.js",
         ".well-known/nsdeploy.json",
       ]) {
         rewriteOriginsInFile(path.join(dstDir, rel));

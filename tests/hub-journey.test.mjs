@@ -1,3 +1,4 @@
+import { HUB_PRESETS } from "../shared/catalog.js";
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,6 +19,7 @@ const match = { name: "website_find_rings", args: {} };
 // are scripted so ordering and missing receipts can be exercised deterministically.
 function setup() {
   const state = new HubState({ storage: null, getToday: () => "2026-12-28" });
+  state.setYouConfig({ ...HUB_PRESETS[0], presetId: HUB_PRESETS[0].id });
   const engine = new Engine({ originUrl: "https://kula-hub.pages.dev" });
   const feed = new TraceFeed(null, state);
   feed.attach(engine.trace);

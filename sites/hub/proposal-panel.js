@@ -1,5 +1,5 @@
 // Organizer view. Real invitations and clearly marked role previews share one terms payload.
-import { itemLabel } from "./item-icons.js";
+import { itemLabel, itemIcon } from "./item-icons.js";
 import { COMMUNITY_META, HUB_USER_ID } from "./lib/catalog.js";
 import { encodeProposalFragment, formatInviteMessage } from "./lib/proposal.js";
 
@@ -37,6 +37,7 @@ export function renderProposalPanel(container, state) {
   const total = proposal.members.length;
   const confirmedCount = proposal.members.filter(m => m.status === "confirmed").length;
   const isComplete = confirmedCount === total;
+  const freshPass = isComplete && !container.querySelector('[data-testid="pickup-ticket"]');
   const isOver48h = Date.now() - proposal.createdAt > FORTY_EIGHT_HOURS_MS;
 
   const panel = el("section", "kula-proposal-rail");
@@ -64,16 +65,15 @@ export function renderProposalPanel(container, state) {
   track.append(fill);
 
   panel.append(head, track);
-  if (!isComplete) panel.append(sub);
-  if (proposal.serviceTime) panel.append(el("p", "kula-rail-sub", `Separate service · ${proposal.serviceTime}`));
+  if (!isComplete && !declined.length) panel.append(sub);
+  if (proposal.serviceTime && !declined.length && !isComplete) panel.append(el("p", "kula-rail-sub", `Separate service · ${proposal.serviceTime}`));
   if (declined.length) {
-    const names = declined.map(m => m.member).join(", ");
     const reroute = el("button", "kula-cta", "Find another route");
     reroute.dataset.testid = "reroute";
     reroute.addEventListener("click", () => {
       for (const member of declined) state.excludeMember(member.listingId);
     });
-    panel.append(el("p", "kula-story", `${names} declined. A new route needs fresh replies.`));
+    panel.append(el("p", "kula-story", "Find a swap without the people who declined. Everyone on the new route will need to reply again."));
     if (!state.offersByCommunity.size) {
       panel.append(el("p", "kula-muted", "Return to your original Hub tab to use the listings there, or search the boards again here."));
     }
@@ -85,14 +85,31 @@ export function renderProposalPanel(container, state) {
   if (isComplete) {
     const ticket = el("div", "kula-ticket");
     ticket.dataset.testid = "pickup-ticket";
+    if (freshPass) ticket.classList.add("new-pass");
     const top = el("div", "kula-ticket-top");
-    top.append(el("span", "", "Kula Handoff Pass"), el("span", "", proposal.termsHash));
+    const brand = el("strong");
+    brand.append(itemIcon("shell", 24), "Kula Handoff Pass");
+    top.append(brand, el("span", "", proposal.termsHash));
     ticket.append(
       top,
       el("p", "kula-ticket-phrase", proposal.pickupPhrase),
       el("p", "kula-ticket-note", `${proposal.meetingPlace} · ${proposal.meetingTime}`)
     );
-    panel.append(ticket);
+    const you = proposal.members[0];
+    const slip = el("div", "pass-items");
+    for (const [verb, item, name] of [
+      ["Give", you.gives, "to " + proposal.members[1].member],
+      ["Get", you.receives, "from " + proposal.members.at(-1).member],
+    ]) {
+      const row = el("div");
+      row.append(itemIcon(item, 30), el("span", "", verb), el("strong", "", itemLabel(item)), el("span", "", name));
+      slip.append(row);
+    }
+    ticket.append(slip);
+    if (proposal.serviceTime) ticket.append(el("p", "pass-service", "Separate visit · " + proposal.serviceTime));
+    const print = el("button", "kula-btn", "Print / save PDF");
+    print.addEventListener("click", () => window.print());
+    panel.append(ticket, print);
   }
 
   const list = el("ul", "kula-member-list");
@@ -118,10 +135,9 @@ export function renderProposalPanel(container, state) {
         : isOver48h ? "Pending (48h+)" : "Pending";
     topLine.append(nameWrap, el("span", pillClass, statusText));
 
-    const detail = el("p", "kula-muted", `${itemLabel(member.gives)} → ${itemLabel(member.receives)}`);
-    nameWrap.append(detail);
-    row.append(topLine);
-    if (member.listingId !== HUB_USER_ID && member.contactChannel) {
+    const detail = el("p", "kula-muted", `Gives ${itemLabel(member.gives)} · Gets ${itemLabel(member.receives)}`);
+    row.append(topLine, detail);
+    if (!declined.length && member.listingId !== HUB_USER_ID && member.contactChannel) {
       row.append(el("p", "kula-muted", member.contactChannel));
     }
     if (!isComplete && !declined.length && member.status === "pending") {
@@ -142,8 +158,13 @@ export function renderProposalPanel(container, state) {
       copyBtn.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(inviteText);
-          copyBtn.textContent = "Copied";
-          setTimeout(() => { copyBtn.textContent = "Copy invite"; }, 1800);
+          let note = row.querySelector(".share-note");
+          if (!note) {
+            note = el("p", "share-note");
+            note.setAttribute("role", "status");
+            row.append(note);
+          }
+          note.textContent = `Copied. Send the invite to ${member.member} in your board chat.`;
         } catch {
           const field = el("textarea", "kula-input");
           field.readOnly = true;
@@ -168,11 +189,17 @@ export function renderProposalPanel(container, state) {
 
     list.append(row);
   }
-  panel.append(list);
+  if (isComplete || declined.length) {
+    const previous = el("details", "kula-disclosure");
+    previous.open = Boolean(container.querySelector(".previous-invites")?.open);
+    previous.classList.add("previous-invites");
+    previous.append(el("summary", "", isComplete ? "Everyone who confirmed" : "Previous invitations"), list);
+    panel.append(previous);
+  } else panel.append(list);
   const terms = new Set(proposal.members.flatMap(m => (m.termsSummary || "").split("\n")).filter(Boolean));
   if (terms.size) {
     const details = el("details", "kula-disclosure kula-muted");
-    details.open = Boolean(container.querySelector("details")?.open);
+    details.open = Boolean(container.querySelector("details.kula-muted")?.open);
     details.append(el("summary", "", "Swap conditions"));
     for (const term of terms) details.append(el("p", "", term));
     panel.append(details);
