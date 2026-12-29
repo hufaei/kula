@@ -60,7 +60,15 @@ a { color: var(--brand); text-underline-offset: .22em; }
 }
 .board-tools { padding: 24px 0 18px; }
 .board-summary { flex-wrap: wrap; gap: 6px 12px; }
-#board-count { font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+#board-count {
+  display: inline-flex;
+  align-items: center;
+  gap: .25em;
+  min-height: 44px; /* Also fits the retry button. */
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
 .board-tools search { gap: 8px; min-width: 0; }
 .search-box { position: relative; width: 16rem; min-width: 0; }
 #listings .lens { position: absolute; left: 12px; top: calc(50% - 9px); color: var(--ink-muted); }
@@ -96,6 +104,11 @@ a { color: var(--brand); text-underline-offset: .22em; }
   text-decoration: underline;
   text-underline-offset: .25em;
   cursor: pointer;
+}
+/* Reserve the first screen before the module loads so the assistant stays below the fold. */
+@media (scripting: enabled) {
+  .kula-list[aria-busy="true"]:empty { min-height: 100svh; }
+  #listings:has(.kula-list[aria-busy="true"]) ~ .assistant:not(:target):not(:focus-within) { visibility: hidden; }
 }
 .kula-list { list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
 #listings .object-icon { width: 32px; height: 32px; stroke-width: 1.45; color: var(--brand); }
@@ -172,6 +185,8 @@ a { color: var(--brand); text-underline-offset: .22em; }
 
 /* The official runtime owns controls and behavior inside these four slots. */
 .assistant { margin-top: 44px; padding-top: 24px; border-top: 2px solid var(--brand); }
+/* A direct link can arrive before the runtime has filled the chat slots. */
+.assistant:target { min-height: 100svh; }
 .assistant-heading { justify-content: start; }
 .assistant-heading a { margin-left: auto; display: flex; align-items: center; min-height: 44px; }
 #assistant-status { color: var(--ink-muted); font-size: .875rem; }

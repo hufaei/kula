@@ -55,6 +55,7 @@ function makeListing(item, index) {
 }
 
 async function load() {
+  list.setAttribute("aria-busy", "true");
   count.textContent = "Loading…";
   try {
     const board = createCommunityHandlers({
@@ -104,6 +105,8 @@ async function load() {
     retry.textContent = "Try again";
     retry.addEventListener("click", load);
     count.append(retry);
+  } finally {
+    list.removeAttribute("aria-busy");
   }
 }
 

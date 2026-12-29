@@ -144,15 +144,39 @@ function drawSea(svg, width, height) {
   svg.append(sea);
 }
 
-// Keep the same illustration and coordinate system between board replies
-// and matching. Animation handles survive repeat renders from the runtime.
+// Keep the islands and their animations mounted as each board responds.
+function updateSearch(view, state, boards) {
+  for (const [key, reply] of boards) {
+    const route = view.routes.get(key);
+    const { path, disc, dot, packet, frames } = route;
+    const active = state.activeCommunities.has(key);
+    if (active !== route.active) {
+      path.classList.toggle("kula-spoke-streaming", active);
+      route.active = active;
+    }
+    if (reply.issue !== route.issue) {
+      disc.setAttribute("opacity", reply.issue ? .42 : 1);
+      route.issue = reply.issue;
+    }
+    if (route.received === reply.received) continue;
+    route.received = reply.received;
+    path.setAttribute("stroke", reply.received ? INK : "#888aba");
+    path.setAttribute("stroke-dasharray", reply.received ? "2 4" : "5 8");
+    dot.setAttribute("display", reply.received ? "inline" : "none");
+    route.trip?.cancel();
+    if (reply.received && !view.reduced && packet.animate && !view.previous?.routes?.get(key)?.received) {
+      route.trip = packet.animate(frames, { duration: 820, delay: 0, fill: "backwards", easing: "ease-in-out" });
+    }
+  }
+}
+
 function drawSearch(view) {
   const { svg, cx, cy, compact, previous, width, height, reduced, options } = view;
   const replies = options.progress.boards;
   const keys = [...replies.keys()];
   const keep = previous?.searching && previous.width === width;
   view.searching = true;
-  view.replies = new Set();
+  view.routes = new Map();
   view.animations = new Map();
   drawSea(svg, width, height);
   const hub = { x: cx, y: cy };
@@ -173,7 +197,6 @@ function drawSearch(view) {
   const order = ["maple", "fixit", "riverside", "tool_library"];
   keys.sort((a,b) => order.indexOf(a) - order.indexOf(b));
   keys.forEach((key, i) => {
-    const reply = replies.get(key);
     const second = i > 1;
     const pos = {
       x: keys.length > 4 ? cx + (cx - 50) * Math.cos(i * TAU / keys.length)
@@ -183,34 +206,29 @@ function drawSearch(view) {
     };
     view.positions.set(key, pos);
     const dx = pos.x - cx, dy = pos.y - cy;
-    const active = view.state.activeCommunities.has(key);
     const path = svgEl("path", { d: `M${pos.x} ${pos.y} Q${cx + dx*.5 - dy*.22} ${cy + dy*.5 + dx*.22} ${cx} ${cy}`,
-      stroke: reply.received ? INK : "#888aba", "stroke-width": 2, "stroke-dasharray": reply.received ? "2 4" : "5 8",
-      class: active ? "kula-spoke-streaming" : "" });
+      "stroke-width": 2 });
     lines.append(path);
     move("route-"+key, path, [{opacity:0},{opacity:1}], 320, 440 + 65*i, !keep);
     const island = svgEl("g", { transform: translate(pos) });
-    const disc = svgEl("g", { opacity: reply.issue ? .42 : 1 });
+    const disc = svgEl("g");
     const size = compact ? 54 : 84;
     const art = islandArt(key);
     disc.append(svgEl("ellipse", { rx: size*.78, ry: size*.55, fill: "#fdfbf7" }),
       art ? sprite(art, 64, 40, size, -size*.55) : emblem(COMMUNITY_META[key], -10, size*.5),
       text(compact ? 17 : 24, COMMUNITY_META[key].shortName, compact ? 12 : 16, 650));
-    if (reply.received) {
-      view.replies.add(key);
-      const dot = svgEl("g", { transform: translate({x:size*.51,y:-size*.24}) });
-      dot.append(svgEl("circle", {r:8, fill: EDGE.confirmed}),
-        svgEl("path", { d:"M-4 0 -1 3 4-3", fill:"none", stroke:"white", "stroke-width":2 }));
-      disc.append(dot);
-      const packet = svgEl("g", { opacity: 0 });
-      packet.append(sprite(ferryArt(), 32, 24, compact ? 25 : 34, -14));
-      lines.append(packet);
-      move("reply-"+key, packet, [
-        { transform: `translate(${pos.x}px,${pos.y}px)`, opacity: 0 },
-        { transform: `translate(${cx+dx*.5-dy*.11}px,${cy+dy*.5+dx*.11}px)`, opacity: 1 },
-        { transform: `translate(${cx}px,${cy}px)`, opacity: 0 },
-      ], 820, 0, !previous?.replies?.has(key));
-    }
+    const dot = svgEl("g", { transform: translate({x:size*.51,y:-size*.24}) });
+    dot.append(svgEl("circle", {r:8, fill: EDGE.confirmed}),
+      svgEl("path", { d:"M-4 0 -1 3 4-3", fill:"none", stroke:"white", "stroke-width":2 }));
+    disc.append(dot);
+    const packet = svgEl("g", { opacity: 0 });
+    packet.append(sprite(ferryArt(), 32, 24, compact ? 25 : 34, -14));
+    lines.append(packet);
+    view.routes.set(key, { path, disc, dot, packet, frames: [
+      { transform: `translate(${pos.x}px,${pos.y}px)`, opacity: 0 },
+      { transform: `translate(${cx+dx*.5-dy*.11}px,${cy+dy*.5+dx*.11}px)`, opacity: 1 },
+      { transform: `translate(${cx}px,${cy}px)`, opacity: 0 },
+    ] });
     island.append(disc);
     svg.append(island);
     move("open-"+key, disc, [
@@ -218,6 +236,7 @@ function drawSearch(view) {
       { transform: "translate(0,0) scale(1)", opacity: 1 },
     ], 510, 300 + i*65, !keep);
   });
+  updateSearch(view, view.state, replies);
   const source = svgEl("g", { transform: translate(hub) });
   const logo = svgEl("g");
   const r = compact ? 30 : 47;
@@ -239,11 +258,8 @@ function sprite(markup, w, h, display, y) {
   return graphic;
 }
 
-// The boat previews the direction of an exchange, never its completion.
-// Run a single lap on discovery. A click interrupts it to replay just one leg.
-function sail(view, group, i, begin, end, point, following, changed) {
-  if (view.reduced || !group.animate) return;
-  const key = "sail-" + i;
+function makeBoat(view, { begin, end, point }) {
+  if (view.reduced || !view.svg.animate) return null;
   const boat = svgEl("g", { "pointer-events": "none", "aria-hidden": true, opacity: 0 });
   const scale = view.compact ? 31 : 43;
   const hull = sprite(ferryArt(), 32, 24, scale, -scale * .62);
@@ -252,7 +268,17 @@ function sail(view, group, i, begin, end, point, following, changed) {
     mirror.append(hull);
     boat.append(mirror);
   } else boat.append(hull);
-  group.append(boat);
+  view.svg.append(boat);
+  return boat;
+}
+
+// The boat previews the direction of an exchange, never its completion.
+// Run a single lap on discovery. A click interrupts it to replay just one leg.
+function sail(view, i, changed) {
+  const { boat, begin, end, point } = view.legs[i];
+  if (!boat) return;
+  const key = "sail-" + i;
+  const following = view.options.leg === i;
   const last = view.previous;
   const active = last?.animations?.get(key);
   if (!changed && last?.options.leg === view.options.leg && last?.width === view.width) {
@@ -273,6 +299,33 @@ function sail(view, group, i, begin, end, point, following, changed) {
   view.animations.set(key, boat.animate(frames, {
     duration: following ? 1350 : 970, delay: following ? 0 : (last?.searching ? 995 : 460) + i * 930, easing: "ease-in-out",
   }));
+}
+
+function highlightLeg(edge, following, walking, selected) {
+  const dim = walking ? !following : selected && selected !== edge.from && selected !== edge.to;
+  edge.group.setAttribute("opacity", dim ? .74 : 1);
+  if (edge.group.hasAttribute("tabindex")) edge.group.setAttribute("aria-pressed", following);
+  edge.path.setAttribute("stroke-width", following ? 3.6 : selected && !dim ? 3 : 2.5);
+  edge.underlay.setAttribute("stroke-width", following ? 10 : 7);
+  edge.tag.setAttribute("fill", following ? "#edeeff" : "#fdfbf7");
+}
+
+// Only interrupt the boats. Keep the forming ring, stamps and sea in motion.
+export function updateRingSelection(container, leg, selectedNodeId) {
+  const view = maps.get(container);
+  if (!view?.legs) return;
+  const previousLeg = view.options.leg;
+  view.options = { ...view.options, leg, selectedNodeId };
+  for (const [id, target] of view.members) target.setAttribute("aria-pressed", id === selectedNodeId);
+  view.legs.forEach((edge, i) => {
+    highlightLeg(edge, leg === i, leg >= 0, selectedNodeId);
+    if (previousLeg !== leg || selectedNodeId) {
+      const key = "sail-" + i;
+      view.animations.get(key)?.cancel();
+      view.animations.delete(key);
+    }
+  });
+  if (leg >= 0 && previousLeg !== leg) sail(view, leg, false);
 }
 
 function drawRing(view, cycle) {
@@ -338,7 +391,8 @@ function drawRing(view, cycle) {
   svg.append(center);
   enter("center", center, previous?.idle ? 540 : 0, 425);
 
-  const sailing = [];
+  view.legs = [];
+  view.members = new Map();
   const broken = edges.some(e => e.label === "Declined");
   edges.forEach(({ from, to, status, label }, i) => {
     const a = start + i * step;
@@ -347,20 +401,19 @@ function drawRing(view, cycle) {
     const p = point(begin);
     const q = point(end);
     const following = options.leg === i;
-    const dim = options.leg >= 0 ? !following : selected && selected !== from.id && selected !== to.id;
-    const group = svgEl("g", { class: "kula-leg", opacity: dim ? .74 : 1 });
+    const group = svgEl("g", { class: "kula-leg" });
     const d = `M${p.x} ${p.y} A${rx} ${ry} 0 0 1 ${q.x} ${q.y}`;
     const path = svgEl("path", {
       class: "kula-edge", "data-edge-status": status, "data-from": from.id, "data-to": to.id,
       d, stroke: EDGE[status],
-      "stroke-width": following ? 3.6 : selected && !dim ? 3 : 2.5, "stroke-linecap": "round", fill: "none",
+      "stroke-linecap": "round", fill: "none",
       "marker-end": `url(#kula-arrow-${status})`,
     });
     if (status === "gap" || status === "pending") path.setAttribute("stroke-dasharray", "5 7");
     const name = itemLabel(from.offer);
     const title = `${from.member} → ${to.member} · ${name} · ${label}`;
-    group.append(svgEl("title", {}, title),
-      svgEl("path", { d, stroke: "white", "stroke-width": following ? 10 : 7, opacity: .85, fill: "none" }),
+    const underlay = svgEl("path", { d, stroke: "white", opacity: .85, fill: "none" });
+    group.append(svgEl("title", {}, title), underlay,
       path, svgEl("path", { d, stroke: "transparent", "stroke-width": 26, fill: "none" }));
 
     const angle = a + step / 2;
@@ -375,7 +428,7 @@ function drawRing(view, cycle) {
     const size = compact ? 31 : 39;
     const tag = svgEl("path", {
       d: `M${4-half} -7H${half-4}v4h4v${compact ? 34 : 38}h-4v4H${4-half}v-4h-4V-3h4Z`,
-      fill: following ? "#edeeff" : "#fdfbf7", class: "cargo-tag",
+      class: "cargo-tag",
     });
     caption.append(tag, placeIcon(from.offer, size, 0, -15),
       text(compact ? 11 : 13, shorten(name, compact ? 14 : 18), compact ? 12 : 15, 670),
@@ -386,7 +439,6 @@ function drawRing(view, cycle) {
       group.setAttribute("data-follow-leg", i);
       group.setAttribute("role", "button");
       group.setAttribute("aria-label", "Follow " + title);
-      group.setAttribute("aria-pressed", following);
       group.onclick = () => options.onFollow(i);
       group.onkeydown = e => {
         if (e.key === "Enter" || e.key === " ") {
@@ -396,9 +448,10 @@ function drawRing(view, cycle) {
       };
     }
     svg.append(group);
-    if (!broken && (selected === null || following)) {
-      sailing.push(() => sail(view, svg, i, begin, end, point, following, changed));
-    } else if (label === "Declined") {
+    const edge = { from: from.id, to: to.id, group, path, tag, underlay, begin, end, point };
+    view.legs.push(edge);
+    highlightLeg(edge, following, options.leg >= 0, selected);
+    if (label === "Declined") {
       const stop = svgEl("g", { transform: translate(point(angle)), "pointer-events": "none" });
       stop.append(svgEl("circle", { r: 10, fill: EDGE.gap, stroke: "white", "stroke-width": 2 }),
         svgEl("path", { d: "M-4 0H4", stroke: "white", "stroke-width": 3 }));
@@ -416,7 +469,12 @@ function drawRing(view, cycle) {
     }
     view.successor.set(from.id, to.id);
   });
-  sailing.forEach(play => play());
+  if (!broken) {
+    view.legs.forEach((edge, i) => {
+      edge.boat = makeBoat(view, edge);
+      if (selected === null || options.leg === i) sail(view, i, changed);
+    });
+  }
 
   nodes.forEach((node, i) => {
     const pos = point(start + step * i);
@@ -460,9 +518,10 @@ function drawRing(view, cycle) {
       disc.append(badge);
     }
     if (interactive) {
+      view.members.set(node.id, target);
       target.onclick = () => options.onSelectNode(node);
       target.onkeydown = event => {
-        if (event.key === "Enter" || event.key === " " || (event.key === "Escape" && selected === node.id)) {
+        if (event.key === "Enter" || event.key === " " || (event.key === "Escape" && view.options.selectedNodeId === node.id)) {
           event.preventDefault();
           options.onSelectNode(node);
         }
@@ -498,6 +557,15 @@ export function renderNetworkMap(container, state, options = {}) {
   const height = options.progress?.boards && compact ? 200 : (compact ? 370 : 428) + (cycle ? 0 : Math.max(0, COMMUNITY_KEYS.length - 4) * 36);
   const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const reduced = Boolean(motion?.matches);
+  const boards = options.progress?.boards;
+  if (boards && previous?.routes?.size === boards.size && width === previous.width &&
+      reduced === previous.reduced && [...boards.keys()].every(key => previous.routes.has(key))) {
+    previous.state = state;
+    previous.options = options;
+    previous.top = container.getBoundingClientRect().top + window.scrollY;
+    updateSearch(previous, state, boards);
+    return;
+  }
   const svg = svgEl("svg", {
     class: "kula-map-svg", viewBox: `0 0 ${width} ${height}`,
     "text-anchor": "middle", role: "group", "aria-label": cycle ? "Swap ring, clockwise" : "Community network",

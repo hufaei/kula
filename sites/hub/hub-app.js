@@ -3,7 +3,7 @@ import { bindCatalog } from "./catalog-input.js";
 import { itemLabel, itemIcon } from "./item-icons.js";
 import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META, HUB_PRESETS, isValidCategoryTag, labelForTag } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
-import { renderNetworkMap } from "./map-svg.js";
+import { renderNetworkMap, updateRingSelection } from "./map-svg.js";
 import { renderProposalPanel } from "./proposal-panel.js";
 import { bindVerifiedReplies, runButtonTurn } from "./verified-replies.js";
 import { canRunStructuredTurn } from "./workflow-runner.js";
@@ -135,11 +135,11 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     if (!itinerary.length) return;
     selectedNode = null;
     leg = (index + itinerary.length) % itinerary.length;
-    render(hubState);
+    refreshSelection();
   }
   function leaveWalk() {
     leg = -1;
-    render(hubState);
+    refreshSelection();
     follow.focus({ preventScroll: true });
   }
   function startWalk(index) {
@@ -299,6 +299,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   });
 
   let selectedNode = null;
+  let inspectorTrigger;
   let declinedRoute = null;
   let traceEntryCount = 0;
   let syncingNewChat = false;
@@ -595,7 +596,12 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     closeBtn.type = "button";
     closeBtn.addEventListener("click", () => {
       selectedNode = null;
-      render(hubState);
+      refreshSelection();
+      // The rail or SVG may have been rebuilt since the inspector opened.
+      const source = document.querySelector(inspectorTrigger);
+      const target = source?.getClientRects().length ? source : mapHeading;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
     });
     const excludeBtn = el("button", "kula-btn kula-btn--danger", `Exclude ${selectedNode.member}`);
     excludeBtn.type = "button";
@@ -734,21 +740,36 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     }
   }
 
-  function selectNode(node) {
+  function renderSelection(state, nodes, phase) {
+    showWalk(nodes, phase);
+    renderNodeInspector(state);
+    const highlighted = selectedNode?.id ?? itinerary[leg]?.id;
+    for (const row of document.querySelectorAll("[data-member-id]")) {
+      row.classList.toggle("is-selected", row.dataset.memberId === highlighted);
+    }
+    for (const button of document.querySelectorAll("[data-select-id]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.selectId === selectedNode?.id));
+    }
+  }
+
+  // A local selection doesn't change the route, the proposal or the board replies.
+  function refreshSelection() {
+    renderSelection(hubState, itinerary, mapSlot.dataset.phase);
+    if (!mapPanel.hidden) updateRingSelection(mapSlot, leg, selectedNode?.id ?? null);
+  }
+
+  function selectNode(node, source = "data-member-node") {
     leg = -1;
     selectedNode = selectedNode?.id === node.id ? null : node;
-    render(hubState);
+    inspectorTrigger = `[${source}="${CSS.escape(node.id)}"]`;
+    refreshSelection();
     if (selectedNode) nodeInspector.scrollIntoView({ block: "nearest" });
   }
 
   function memberButton(node, text) {
     const btn = el("button", "kula-member-select", text);
     btn.dataset.selectId = node.id;
-    btn.setAttribute("aria-pressed", String(selectedNode?.id === node.id));
-    btn.addEventListener("click", () => {
-      selectNode(node);
-      document.querySelector(`[data-select-id="${CSS.escape(node.id)}"]`)?.focus({ preventScroll: true });
-    });
+    btn.addEventListener("click", () => selectNode(node, "data-select-id"));
     return btn;
   }
 
@@ -1012,11 +1033,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     mapPanel.hidden = view !== "search" && (mapToggle.hidden || !showMap);
     mapToggle.setAttribute("aria-expanded", String(showMap));
     mapToggle.textContent = `${showMap ? "Hide" : "Show"} ${hasRoute ? "swap ring" : "board map"}`;
-    showWalk(nodes, phase);
-    for (const row of document.querySelectorAll("[data-member-id]")) {
-      row.classList.toggle("is-selected", row.dataset.memberId === (selectedNode?.id ?? itinerary[leg]?.id));
-    }
-    renderNodeInspector(state);
+    renderSelection(state, nodes, phase);
 
     const gapCount = state.lastRingResult?.gaps?.length || 0;
     const total = state.lastRingResult?.stats.nodeCount ?? state.allCommunityListings().length;
