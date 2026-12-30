@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="map.css">
   <link rel="stylesheet" href="assistant.css">
+  <link rel="stylesheet" href="replies.css">
   <script type="module" src="site.js"></script>
 </head>
 <body class="kula-hub" data-stage="idle" data-view="entry">
@@ -21,6 +22,8 @@
       </svg>
     </button>
     <div class="tools">
+      <span id="tour-label" hidden>Demo <span>Recorded checks</span></span>
+      <a id="exit-tour" href="./" hidden>Exit demo</a>
       <button id="reset-session-btn" hidden>Start over</button>
       <button id="assistant-toggle" aria-controls="assistant-drawer" aria-expanded="false" data-testid="assistant-toggle">
         <span id="assistant-dot" aria-hidden="true"></span>Assistant
@@ -110,6 +113,11 @@
   <dialog id="examples-menu" aria-labelledby="examples-title">
     <form method="dialog"><h2 id="examples-title">Examples</h2><button aria-label="Close">×</button></form>
     <div id="preset-buttons"></div>
+    <a class="tour-link" href="?tour=1">
+      <img src="assets/shell-a.svg" width="48" height="42" alt="">
+      <span><strong>Try the full swap</strong>Play every role · No key needed</span>
+      <span aria-hidden="true">→</span>
+    </a>
   </dialog>
   <dialog id="about" aria-labelledby="about-title">
     <form method="dialog"><h2 id="about-title">Why Kula?</h2><button aria-label="Close">×</button></form>
@@ -118,6 +126,7 @@
     <h3>Community boards</h3>
     <p>Try a swap with sample listings. Each person decides whether to take part.</p>
     <nav id="about-links" aria-label="Explore sample boards"></nav>
+    <a class="experiment-link" href="experiments/">How many more people can swap? →</a>
   </dialog>
 
   <!-- Slide-over Assistant Drawer (fluid responsive + resizable left edge) -->

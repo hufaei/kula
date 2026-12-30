@@ -264,21 +264,20 @@ try {
     const returnCode = await mayaPage.locator('[data-testid="confirm-return-code"]').textContent();
     assert.ok(returnHref.includes("#confirm="));
 
-    // Open return link on Hub (new tab B) -> both Tab B and original Tab A reach 2/4 with green edge!
-    const tabB = await context.newPage();
-    await tabB.goto(returnHref, { waitUntil: "domcontentloaded" });
-    await tabB.waitForSelector('[data-testid="proposal-progress"]', { timeout: 10000 });
-    assert.equal(await tabB.locator('[data-testid="proposal-progress"]').textContent(), "2/4 confirmed");
-    assert.ok((await tabB.locator('[data-edge-status="confirmed"]').count()) >= 1);
-    await sleep(300);
-    assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "2/4 confirmed");
+    // A same-browser role returns through Maple Hall's own button.
+    await mayaPage.click('[data-testid="confirm-return-link"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-testid="proposal-progress"]')?.textContent === "2/4 confirmed");
+    assert.ok((await page.locator('[data-edge-status="confirmed"]').count()) >= 1);
 
     // Confirm remaining 2 members via paste-code input on original Hub tab -> 4/4 pickup ticket
     const [proposalId, , termsHash] = returnCode.split(".");
     for (const memberId of ["fixit-01", "riverside-01"]) {
       await page.fill('[data-testid="paste-confirm-input"]', `${proposalId}.${memberId}.${termsHash}`);
       await page.click('[data-testid="paste-confirm-btn"]');
-      await sleep(150);
+      await page.click('[data-testid="record-reply"]');
+      await page.waitForFunction(id =>
+        !document.querySelector('[data-testid="confirm-link-' + id + '"]'), memberId);
     }
     assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "4/4 confirmed");
     assert.equal(await page.locator('[data-testid="pickup-ticket"]').isVisible(), true);

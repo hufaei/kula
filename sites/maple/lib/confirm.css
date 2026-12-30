@@ -13,7 +13,7 @@
   line-height: 1.25;
 }
 
-.kula-reply :is(a, summary):focus-visible {
+.kula-reply :is(a:not(.kula-btn), summary, textarea):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
@@ -111,29 +111,51 @@
   margin-top: 1rem;
 }
 
-.kula-reply-actions .kula-btn {
+.kula-reply-decision .kula-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.875rem;
   line-height: 1.25;
   font-size: .9375rem;
+  text-align: center;
+}
+
+.kula-reply-actions a { text-decoration: none; }
+.kula-reply-actions .kula-btn--outline { padding-inline: .625rem; }
+
+.kula-reply-code-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .125rem .625rem;
+  background: var(--brand-soft);
+  padding: .375rem .25rem .375rem 1rem;
+}
+
+.kula-reply-actions + .kula-reply-code-row {
+  margin-top: .875rem;
 }
 
 .kula-reply-code {
-  display: block;
-  font: 500 .9375rem/1.6 var(--font-mono);
+  flex: 1 1 17rem;
+  min-width: 0;
+  padding-block: .375rem;
   color: var(--brand);
-  background: var(--brand-soft);
-  padding: .75rem 1rem;
-  margin-top: .875rem;
+  font: 500 .9375rem/1.6 var(--font-mono);
   -webkit-user-select: all;
   user-select: all;
 }
 
-.kula-reply-demo:not(details) .kula-reply-link {
-  padding: 12px 17px;
-  text-decoration: none;
-  margin-block: 6px;
+.kula-reply-actions textarea {
+  flex-basis: 100%;
+  background: var(--surface);
+  border: 1px solid var(--brand);
+  padding-inline: .625rem;
+  resize: vertical;
   font-size: 1rem;
 }
+
 .kula-reply-demo {
   font-size: .875rem;
   margin-top: .75rem;
@@ -142,6 +164,7 @@
 .kula-reply-link,
 .kula-reply-demo summary {
   width: fit-content;
+  min-height: 2.75rem;
   padding: .6rem 0;
   color: var(--brand);
   cursor: pointer;
@@ -165,6 +188,7 @@
 .kula-reply-foot code { font-family: var(--font-mono); }
 
 @media (hover: hover) and (pointer: fine) {
+  .kula-reply .kula-btn--outline:hover { text-decoration-thickness: 2px; }
   .kula-reply-link:hover,
   .kula-reply-demo summary:hover { color: var(--brand-hover); }
   .kula-reply .kula-brand:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -179,5 +203,8 @@
   .kula-reply-terms { display: block; }
   .kula-reply-terms dt { padding: .75rem 0 .125rem; }
   .kula-reply-terms dd { border: 0; padding: 0 0 .75rem; }
-  .kula-reply-actions .kula-btn { flex: 1 0 auto; }
+  .kula-reply-actions .kula-btn { flex: 1 1 auto; }
+  .kula-reply-code-row { display: block; padding: .625rem .875rem 0; }
+  .kula-reply-code-row .kula-reply-code { display: block; padding: 0; }
+  .kula-reply-code-row .kula-btn { padding-inline: 0; }
 }

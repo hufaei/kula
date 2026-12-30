@@ -21,6 +21,8 @@
     &nbsp;·&nbsp;
     <a href="#try-it-live">Try It Live</a>
     &nbsp;·&nbsp;
+    <a href="#matching-experiments">Matching Experiments</a>
+    &nbsp;·&nbsp;
     <a href="#how-it-works">How It Works</a>
     &nbsp;·&nbsp;
     <a href="#add-your-own-community-board">Add a Board</a>
@@ -62,13 +64,17 @@ All five sites are deployed as independent static origins on Cloudflare Pages. E
 
 ## Try It Live
 
-1. Open the [Hub](https://kula-hub.pages.dev). Type your own descriptions, pick catalog suggestions, or select **Examples** → **24-inch monitor → Commuter bike** for this walkthrough. Select **Set up AI to search** if prompted. Use your own provider key and **Save and start**. The default router is Mozilla Otari with `alibaba/qwen3.8-flash`. Browsing a board requires no key.
-2. Select **Find a swap** and review each board request in place. With all four available, the sample data gives two open questions. **What will AI see?** previews the checks.
-3. Select **Ask 2 boards to check**. Fixit Cafe checks the repair and Maple Hall checks the meetup. If both pass, select **Create proposal** and review the route and times. Creating links counts the organizer as confirmed.
-4. For a single-browser demo, open **Demo as Maya** on Maple Hall. Choose **Confirm my part** or **Decline**, then **Record this reply in Kula Hub**. Return to the original Hub tab. If Maya declined, **Find another route** uses Sam, Nadia and Devon. Review the new checks and create a fresh proposal. Sam's Saturday repair visit is separate from the proposed Sunday handoff.
+**Without a key** open [the interactive demo](https://kula-hub.pages.dev/?tour=1) or choose **Examples → Try the full swap**. Replay the two board checks, create a proposal and decline as Maya. Find another route, check its terms and play the remaining roles. The Hub calculates both routes locally. The four [recorded check outcomes](docs/interactive-demo.md) come from a previous Gemini 3.8 Flash walkthrough. You decide every member’s response. The demo keeps separate progress and sends no model requests.
+
+### With a live model
+
+1. Open the [Hub](https://kula-hub.pages.dev). Type your own descriptions, pick catalog suggestions or select **Examples → 24-inch monitor → Commuter bike**. Select **Find a swap**. If prompted, configure your provider key, choose **Save and start** and repeat the search.
+2. Review each board request in place. When all four boards reply, this example has two open questions. **What will AI see?** previews them.
+3. Select **Ask 2 boards to check**. Fixit Cafe checks the repair and Maple Hall checks the meetup. If both pass, select **Create proposal** and review the route and times. The organizer counts as confirmed.
+4. To play a role in the same browser, open **Demo as Maya** on Maple Hall. Choose **Confirm my part** or **Decline**, then **Record & return to Kula**. The original Hub tab updates. If Maya declined, **Find another route** uses Sam, Nadia and Devon. Review the new checks and create a fresh proposal. Sam’s Saturday repair visit is separate from the proposed Sunday handoff.
 5. Repeat for the remaining participants. The **Kula Handoff Pass** appears when everyone confirms. Choose **New search** and open **Examples** to try the three-person tent swap or the turntable swap with a meetup check.
 
-For separate devices, use **Copy invite** and send it in the member's usual community chat. The member returns a response code in that chat. Paste the code in the original Hub and select **Record**. The Hub stores the open proposal in that browser. Kula has no message delivery service or cross-device sync.
+For separate devices, use **Copy invite** or **Share** and send the invitation in the member’s community chat. Have them send a reply link or code back in that chat. Open the link in the organizer’s browser or paste it and choose **Review**. Check the sender and terms before selecting **Record reply**. The Hub stores the proposal in that browser. Kula has no message delivery service or cross-device sync.
 
 Select an item on the ring or use **Follow the swap** to step through each handoff. See the [illustrated interaction guide](DESIGN.md) for the four boards, phone views and revised route.
 
@@ -89,6 +95,14 @@ The screenshots use local sample states and scripted model replies. A live provi
 
 > **Key storage**
 > The model provider you select receives your requests. Use **Forget key** on a shared browser. Each site has its own saved settings.
+
+## Matching experiments
+
+[Explore the results](https://kula-hub.pages.dev/experiments/) · [Reproduce the calculations](experiments/README.md) · [Download code and results](sites/hub/experiments/kula-experiments.zip)
+
+On [SwapIt’s historical BookMooch lists](https://swapit.github.io/), 4,506 readers listed both offers and wishes in the yearlong sample. **28** had a possible two-person swap. Allowing up to three people raised that count to **84**, and up to four raised it to **153**. Some routes need the same reader. With each person used once, at most 94 could participate in a single round of swaps of up to four people.
+
+On **Kula’s fictional boards**, we ran all 992 ordered offer and request combinations for 32 distinct items. Two-person swaps covered 51 queries. Up to four people on any one board covered 92. Keeping that limit and allowing all four boards together covered 242. These counts measure exact matching opportunities. Neither experiment measures completed exchanges or the effect of AI.
 
 ## How It Works
 

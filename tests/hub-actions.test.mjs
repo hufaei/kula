@@ -46,9 +46,21 @@ describe("Hub actions & HubState behavior", () => {
       assistant.dispatchEvent(new Event("click"));
     };
     assistant.querySelector = selector => selector === "#ns-newchat" ? { click: () => click("ns-newchat") } : null;
-    bindSwapSession({ assistant, resetButton, state, selectedBoards, onReset: () => state.resetSession() });
-    return { state, storage, click, resetButton, cleared: () => cleared };
+    const tourLink = new EventTarget();
+    tourLink.closest = () => null;
+    bindSwapSession({ assistant, resetButton, draftLinks: [tourLink], state, selectedBoards, onReset: () => state.resetSession() });
+    return { state, storage, click, resetButton, tourLink, cleared: () => cleared };
   }
+
+  it("restores a hand-written search after visiting the interactive demo", t => {
+    const { state, tourLink } = session(t);
+    state.setYouConfig({ offer: { category: "custom", tag: "free_text", text: "Spare bike" } });
+    tourLink.dispatchEvent(new Event("click"));
+    assert.deepEqual(takeSearchDraft(), {
+      youConfig: state.youConfig, boards: ["maple", "riverside"], excludedIds: [],
+    });
+    assert.equal(takeSearchDraft(), null);
+  });
 
   it("keeps the 2/3 proposal and final reply valid across New chat, but clears both on Start over", async t => {
     const { state, storage, click, resetButton, cleared } = session(t);

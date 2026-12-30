@@ -9,6 +9,8 @@ const BYOK_STORE_KEY = "nsweb-byok-profiles-v1";
 const CLEAR_ON_EXIT_KEY = "kula:clearKeyOnExit";
 const BYOK_SESSION_KEYS = ["nsweb-byok-tab-key", "nsweb-byok-key", "nsweb-byok-router", "nsweb-byok-model"];
 
+const params = new URLSearchParams(globalThis.location?.search);
+const isTour = params.get("tour") === "1";
 let suppressClearOnReload = false;
 
 export function clearStoredByokKeys() {
@@ -58,7 +60,7 @@ export function markInternalKeyReload() {
   suppressClearOnReload = true;
 }
 
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && !isTour) {
   enforceByokTtl();
   window.addEventListener("pagehide", () => {
     if (!suppressClearOnReload && getClearOnExitPref()) {
@@ -79,9 +81,9 @@ export class AssistantMount {
     },
   };
 
-  static reviewDetails(action) {
+  static reviewDetails(action, state = hubState) {
     if (action !== "issue_proposal") return {};
-    const ring = hubState.lastRingResult?.activeRing;
+    const ring = state.lastRingResult?.activeRing;
     // Always open the confirmation dialog (never return { refusal }) so Stage 1 P4 passes reliably.
     if (!ring) {
       return {
@@ -112,7 +114,7 @@ export class AssistantMount {
   static dialogContent(item) {
     let details = {};
     try {
-      details = AssistantMount.reviewDetails(item.action, item.arguments) || {};
+      details = AssistantMount.reviewDetails(item.action) || {};
     } catch (error) {
       console.error("Could not add details to the confirmation dialog", error);
     }
@@ -126,7 +128,31 @@ export class AssistantMount {
 
   static async start() {
     const status = document.querySelector("#assistant-status");
+    const review = content => new Promise(AssistantMount.openDialog.bind(null, content));
+    if (isTour) {
+      document.title = "Kula — Interactive demo";
+      document.body.dataset.tour = "true";
+      const { createTour } = await import("./tour.js");
+      let storage;
+      try { storage = window.localStorage; } catch {}
+      const tour = createTour(storage);
+      initHubApp({ tour, review, reviewDetails: () => {
+        const details = AssistantMount.reviewDetails("issue_proposal", tour.state);
+        delete details.Privacy;
+        delete details["Confirmation status"];
+        return details;
+      } });
+      return;
+    }
     const app = initHubApp({
+      review,
+      closeRoleTab() {
+        // Only a verified role return may close without clearing the original
+        // organizer's keys. Restore the preference if closing is blocked.
+        suppressClearOnReload = true;
+        window.close();
+        setTimeout(() => { suppressClearOnReload = false; }, 0);
+      },
       getEngine: () => AssistantMount.engine,
       keyStorage: {
         clearKeys: clearStoredByokKeys,
@@ -272,13 +298,14 @@ export class AssistantMount {
 
     const confirmButton = document.createElement("button");
     confirmButton.textContent = content.confirm;
+    if (content.testid) confirmButton.dataset.testid = content.testid;
     confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
     const declineButton = document.createElement("button");
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
     declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
     dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
-    details.append(exact);
+    if (content.exact) details.append(exact);
     const actions = document.createElement("div");
     actions.className = "review-actions";
     actions.append(confirmButton, declineButton);

@@ -309,7 +309,7 @@ export function formatInviteMessage({ member, confirmUrl, proposal }) {
     `You receive — ${member.receives.text}`,
     `Proposed item handoff — ${proposal.meetingPlace} · ${proposal.meetingTime}`,
     ...(proposal.serviceTime ? [`Repair — ${proposal.serviceTime}`] : []),
-    "Please review the terms, confirm or decline, then send me your response code here. The swap needs everyone’s confirmation.",
-    confirmUrl,
+    "Please review the terms, confirm or decline, then send your reply link or code back in this chat. We need everyone’s confirmation.",
+    ...(confirmUrl ? [confirmUrl] : []),
   ].join("\n");
 }

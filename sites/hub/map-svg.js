@@ -74,17 +74,21 @@ function displayCycle(state, checks) {
       label = "Pending";
     } else if (edge.status === "open_gap") {
       const result = checks?.get(`${from.id}->${to.id}`);
-      const labels = { pass: "✓ Pre-screened", fail: "Mismatch", checking: "Checking…",
+      const labels = { pass: "Check passed", fail: "Mismatch", checking: "Checking…",
         skipped: "Skipped", error: "No reply", replied: "Replied" };
       status = result === "pass" ? "prescreened" : "gap";
       label = labels[result] || (edge.kind === "policy_gap" ? "Public spot?" : "Needs check");
     } else if (edge.status === "prescreened_pass") {
       status = "prescreened";
-      label = "✓ Pre-screened";
+      label = "Check passed";
     }
-    return { from, to, status, label };
+    return { from, to, status, label, declined };
   });
-  return { nodes, edges };
+  // A direct candidate can need at most one check (the organizer's offer
+  // must match exactly). It would rank ahead of every longer candidate.
+  // A longer *active* ring, however, can outrank a direct candidate.
+  const noDirect = !proposal && cycle === result?.candidateRing && nodes.length > 2;
+  return { nodes, edges, noDirect };
 }
 
 function summary({ nodes, edges }, proposal, checksInProgress) {
@@ -128,7 +132,7 @@ function trimAngle(point, start, direction, clearance) {
 }
 
 // Sparse sea marks use the same ink and paper as the landing page.
-function drawSea(svg, width, height) {
+function drawSea(svg, width, height, ringSize = 0) {
   const sea = svgEl("g", { "aria-hidden": true, "pointer-events": "none", "shape-rendering": "crispEdges" });
   const wave = "M-13 0h7m3 0h6v-2h5v2h4m-18 4h10";
   for (const [i, [x, y]] of [[.09,.29],[.32,.3],[.07,.68],[.61,.72],[.91,.33],[.92,.7],[.36,.77],[.69,.26]].entries()) {
@@ -137,7 +141,9 @@ function drawSea(svg, width, height) {
       fill: "none", class: i % 2 ? "wavelet" : "wavelet late" }));
     sea.append(g);
   }
-  for (const [x, y] of [[.29, .075], [.25, .11], [.76, .85]]) {
+  // Avoid the cargo labels in the corners of a four-person route.
+  const gulls = ringSize === 4 ? [[.32, .04], [.38, .065]] : [[.29, .075], [.25, .11], [.76, .85]];
+  for (const [x, y] of gulls) {
     sea.append(svgEl("path", { transform: translate({ x: width*x, y: height*y }),
       d: "M-7 0h4v2h6v-2h4", fill: "none", stroke: INK, "stroke-width": 2, class: "sea-gull" }));
   }
@@ -272,10 +278,9 @@ function makeBoat(view, { begin, end, point }) {
   return boat;
 }
 
-// The boat previews the direction of an exchange, never its completion.
-// Run a single lap on discovery. A click interrupts it to replay just one leg.
+// A preview can approach an unresolved check, but never sail through it.
 function sail(view, i, changed) {
-  const { boat, begin, end, point } = view.legs[i];
+  const { boat, begin, end, point, stop } = view.legs[i];
   if (!boat) return;
   const key = "sail-" + i;
   const following = view.options.leg === i;
@@ -291,14 +296,58 @@ function sail(view, i, changed) {
   if (!following && (!changed || view.options.leg >= 0)) return;
   const frames = Array.from({ length: 33 }, (_, j) => {
     const t = j / 32;
-    const { x, y } = point(begin + (end - begin) * t);
+    const { x, y } = point(begin + ((stop ?? end) - begin) * t);
     const roll = Math.sin(t * Math.PI * 4);
     return { transform: `translate(${x}px,${y + 2 * roll}px) rotate(${roll * 5}deg)`,
       opacity: Math.min(1, t * 9, (1-t)*9) };
   });
   view.animations.set(key, boat.animate(frames, {
-    duration: following ? 1350 : 970, delay: following ? 0 : (last?.searching ? 995 : 460) + i * 930, easing: "ease-in-out",
+    duration: following ? (stop == null ? 1350 : 540) : 970,
+    delay: following ? 0 : (last?.searching ? 995 : 460) + i * 930, easing: "ease-in-out",
   }));
+}
+
+// One short walk across the last repair. Keep it upright on both sides of
+// the ellipse, and leave the whole route interactive while it plays.
+function crossRepair(view, index) {
+  if (view.reduced || !view.svg.animate) return;
+  const active = view.previous?.animations?.get("cross");
+  if (active?.playState === "running") {
+    view.svg.append(active.effect.target);
+    view.animations.set("cross", active);
+    return;
+  }
+  if (index == null) return;
+  const { begin, end, point, split } = view.legs[index];
+  const crab = svgEl("g", {
+    class: "kula-hermit", "pointer-events": "none", "aria-hidden": true, opacity: 0,
+  });
+  const scale = view.compact ? 1.3 : 1.7;
+  const dir = point(end).x < point(begin).x ? -1 : 1;
+  const body = svgEl("g", {
+    transform: `scale(${dir * scale} ${scale}) translate(-12 -12)`,
+    fill: INK, "shape-rendering": "crispEdges",
+  });
+  // Spiral shell, stalk eyes, raised pincer and two alternating pairs of feet.
+  body.append(
+    svgEl("path", { d: "M4 0h5v1h2v1h1v2h1v3h5v1h1v1h1V6h1V5h1v2h1V5h1v5h-2v1h-4v1H4v-1H2v-1H1V9H0V4h1V2h1V1h2Z M13 3h2v4h-1V5h-1Z M17 3h2v2h-1v2h-1Z",
+      stroke: "#fdfbf7", "stroke-width": 2, "paint-order": "stroke" }),
+    svgEl("path", { fill: "none", stroke: "#fdfbf7",
+      d: "M2.5 9V4.5h1v-1h1v-1h4v1h1v1h1v3h-1v1h-4v-1h-1v-2h1v-1h2v1h1v1H7" }),
+    svgEl("path", { class: "hermit-feet", d: "M5 11h2v2H6v2H4v-2h1Z M12 11h2v2h1v2h-2v-2h-1Z" }),
+    svgEl("path", { class: "hermit-feet", d: "M9 11h2v2h-1v2H8v-2h1Z M16 11h2v2h1v2h-2v-2h-1Z" }),
+  );
+  crab.append(body);
+  view.svg.append(crab);
+  const mid = (begin + end) / 2;
+  const stride = Math.min(split * 1.45, (end - begin) * .36);
+  const frames = Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24;
+    const { x, y } = point(mid + (2 * t - 1) * stride);
+    const lift = Math.abs(Math.sin(t * Math.PI * 6)) * 2;
+    return { transform: `translate(${x}px,${y - lift}px)`, opacity: Math.min(1, t * 8, (1-t) * 8) };
+  });
+  view.animations.set("cross", crab.animate(frames, { duration: 960, easing: "ease-in-out" }));
 }
 
 function highlightLeg(edge, following, walking, selected) {
@@ -310,12 +359,13 @@ function highlightLeg(edge, following, walking, selected) {
   edge.tag.setAttribute("fill", following ? "#edeeff" : "#fdfbf7");
 }
 
-// Only interrupt the boats. Keep the forming ring, stamps and sea in motion.
+// Inspection takes priority over any preview or celebratory walk.
 export function updateRingSelection(container, leg, selectedNodeId) {
   const view = maps.get(container);
   if (!view?.legs) return;
   const previousLeg = view.options.leg;
   view.options = { ...view.options, leg, selectedNodeId };
+  if (leg >= 0 || selectedNodeId) view.animations.get("cross")?.cancel();
   for (const [id, target] of view.members) target.setAttribute("aria-pressed", id === selectedNodeId);
   view.legs.forEach((edge, i) => {
     highlightLeg(edge, leg === i, leg >= 0, selectedNodeId);
@@ -330,7 +380,7 @@ export function updateRingSelection(container, leg, selectedNodeId) {
 
 function drawRing(view, cycle) {
   const { svg, state, options, cx, cy, compact, reduced, previous } = view;
-  const { nodes, edges } = cycle;
+  const { nodes, edges, noDirect } = cycle;
   const n = nodes.length;
   const radius = compact ? 39 : 55;
   const step = TAU / n;
@@ -345,18 +395,18 @@ function drawRing(view, cycle) {
   view.animations = new Map();
 
   // An assistant event can refresh the whole Hub while the ring is forming.
-  function enter(key, el, duration, delay, frames = [{ opacity: 0 }, { opacity: 1 }]) {
+  function enter(key, el, duration, delay, frames = [{ opacity: 0 }, { opacity: 1 }], start = changed) {
     if (!canMove || !el.animate) return;
     const running = previous?.animations?.get(key);
-    if (!changed && running?.playState === "running") {
+    if (!start && running?.playState === "running") {
       running.effect.target = el;
       view.animations.set(key, running);
-    } else if (changed && duration) {
+    } else if (start && duration) {
       view.animations.set(key, el.animate(frames, { duration, delay, fill: "backwards", easing: EASE }));
     }
   }
 
-  drawSea(svg, view.width, view.height);
+  drawSea(svg, view.width, view.height, n);
   const defs = svgEl("defs");
   for (const [status, color] of Object.entries(EDGE)) {
     const arrow = svgEl("marker", {
@@ -380,48 +430,80 @@ function drawRing(view, cycle) {
     const slot = Math.floor(i * listings.length / n);
     [listings[slot], listings[at]] = [listings[at], listings[slot]];
   });
+  if (noDirect) {
+    const matched = state.lastRingResult.stats?.nodeCount ?? listings.length;
+    center.append(svgEl("title", {}, `No two-person swap found among ${matched} eligible listings.`));
+  }
   center.append(svgEl("ellipse", { rx: dotsX + 4, ry: dotsY + 4, fill: "#fdfbf7" }));
   appendDots(center, listings, a => ({
     x: dotsX * Math.cos(a + start), y: dotsY * Math.sin(a + start),
   }), state, ids);
+  if (noDirect) {
+    center.append(text(compact ? -16 : -21, dotsX < 66 ? "No direct swap" : "No direct swap here", compact ? 11.5 : 15, 400, MUTED));
+  }
   center.append(
-    text(-2, main, compact ? 16 : 22, 650),
-    text(compact ? 16 : 20, sub, compact ? 11.5 : 14, 550, color),
+    text(noDirect ? (compact ? 5 : 7) : -2, main, compact ? 16 : 22, 650),
+    text((compact ? 16 : 20) + (noDirect ? 7 : 0), sub, compact ? 11.5 : 14, 550, color),
   );
   svg.append(center);
-  enter("center", center, previous?.idle ? 540 : 0, 425);
+  enter("center", center, previous?.idle ? 230 : 0, 0);
 
   view.legs = [];
   view.members = new Map();
-  const broken = edges.some(e => e.label === "Declined");
-  edges.forEach(({ from, to, status, label }, i) => {
+  const broken = edges.some(e => e.declined);
+  const open = edges.some(e => e.status === "gap");
+  // A validated receipt can precede the fresh matching result by a render.
+  // Remember the repair only while the same pairs stay on screen.
+  let repair;
+  edges.forEach(({ from, to, status, label, declined }, i) => {
     const a = start + i * step;
     const begin = trimAngle(point, a, 1, radius + 2);
     const end = trimAngle(point, a + step, -1, radius + 5);
-    const p = point(begin);
-    const q = point(end);
+    const mid = (begin + end) / 2;
+    const split = Math.min(trimAngle(point, mid, 1, compact ? 20 : 25) - mid, (end - begin) * .23);
+    function arc(start, finish) {
+      const p = point(start), q = point(finish);
+      return `M${p.x} ${p.y} A${rx} ${ry} 0 0 1 ${q.x} ${q.y}`;
+    }
     const following = options.leg === i;
     const group = svgEl("g", { class: "kula-leg" });
-    const d = `M${p.x} ${p.y} A${rx} ${ry} 0 0 1 ${q.x} ${q.y}`;
+    const route = arc(begin, end);
+    const gap = status === "gap";
+    const d = gap ? arc(begin, mid - split) + arc(mid + split, end) : route;
     const path = svgEl("path", {
       class: "kula-edge", "data-edge-status": status, "data-from": from.id, "data-to": to.id,
       d, stroke: EDGE[status],
       "stroke-linecap": "round", fill: "none",
       "marker-end": `url(#kula-arrow-${status})`,
     });
-    if (status === "gap" || status === "pending") path.setAttribute("stroke-dasharray", "5 7");
+    if (gap || status === "pending") path.setAttribute("stroke-dasharray", "5 7");
     const name = itemLabel(from.offer);
     const title = `${from.member} → ${to.member} · ${name} · ${label}`;
     const underlay = svgEl("path", { d, stroke: "white", opacity: .85, fill: "none" });
-    group.append(svgEl("title", {}, title), underlay,
-      path, svgEl("path", { d, stroke: "transparent", "stroke-width": 26, fill: "none" }));
+    group.append(svgEl("title", {}, title), underlay, path);
+    if (gap) {
+      const mark = svgEl("g", { class: "kula-break", "aria-hidden": true });
+      for (const angle of [mid - split, mid + split]) {
+        const { x, y } = point(angle);
+        mark.append(svgEl("circle", { cx: x, cy: y, r: 3, stroke: EDGE.gap, "stroke-width": 2, fill: "#fdfbf7" }));
+      }
+      const blocked = declined || label === "Mismatch";
+      mark.append(svgEl("path", {
+        transform: translate(point(mid)), fill: EDGE.gap, "shape-rendering": "crispEdges",
+        d: blocked ? "M-6 -2h12v4H-6Z" : "M-6 -6h2v-2h8v2h2v6H4v2H2v2h-4V0h4v-5h-4v2h-4Z M-2 6h4v3h-4Z",
+      }));
+      group.append(mark);
+    }
+    // Keep the entire crossing clickable, including its open water.
+    group.append(svgEl("path", { d: route, stroke: "transparent", "stroke-width": 26, fill: "none" }));
 
     const angle = a + step / 2;
     const side = Math.round(Math.cos(angle));
     const top = Math.sin(angle) < 0;
     const dx = compact ? Math.max(54, cx * .31) : cx * .29;
     const x = cx + side * (cx - dx);
-    const margin = compact ? 49 : 60;
+    // Leave room for both ends of the upper crossing and its moving crab.
+    const margin = n === 4 && top ? (compact ? 34 : 46) : (compact ? 49 : 60);
     const y = top ? margin : cy * 2 - margin;
     const caption = svgEl("g", { class: "chart-tag", transform: translate({ x, y }), color: INK });
     const half = compact ? Math.min(dx - 6, 52) : 65;
@@ -448,32 +530,41 @@ function drawRing(view, cycle) {
       };
     }
     svg.append(group);
-    const edge = { from: from.id, to: to.id, group, path, tag, underlay, begin, end, point };
+    const edge = { from: from.id, to: to.id, group, path, tag, underlay, begin, end, point, split,
+      stop: gap ? mid - split : null, needsCheck: gap && !declined };
     view.legs.push(edge);
     highlightLeg(edge, following, options.leg >= 0, selected);
-    if (label === "Declined") {
-      const stop = svgEl("g", { transform: translate(point(angle)), "pointer-events": "none" });
-      stop.append(svgEl("circle", { r: 10, fill: EDGE.gap, stroke: "white", "stroke-width": 2 }),
-        svgEl("path", { d: "M-4 0H4", stroke: "white", "stroke-width": 3 }));
-      svg.append(stop);
-    }
     const fresh = previous?.successor.get(from.id) !== to.id;
-    const delay = (previous?.idle ? 455 : 45) + i * 125;
+    const delay = (previous?.idle ? 160 : 0) + i * 45;
     enter(`leg-${i}`, group, fresh ? 230 : 0, delay);
-    if (status !== "gap" && status !== "pending") {
+    if (!gap && status !== "pending") {
       path.setAttribute("pathLength", 1);
-      enter(`line-${i}`, path, fresh ? 425 : 0, delay, [
-        { strokeDasharray: "1", strokeDashoffset: 1 },
-        { strokeDasharray: "1", strokeDashoffset: 0 },
-      ]);
+      const joined = !changed && status === "prescreened" && previous.legs[i].needsCheck;
+      if (joined) {
+        repair ??= i;
+        const half = split / (end - begin);
+        enter(`line-${i}`, path, 310, 0, [
+          { strokeDasharray: `${.5 - half} ${2 * half} ${.5 - half} 1` },
+          { strokeDasharray: ".5 0 .5 1" },
+        ], true);
+      } else {
+        enter(`line-${i}`, path, fresh ? 425 : 0, delay, [
+          { strokeDasharray: "1", strokeDashoffset: 1 },
+          { strokeDasharray: "1", strokeDashoffset: 0 },
+        ]);
+      }
     }
     view.successor.set(from.id, to.id);
   });
   if (!broken) {
     view.legs.forEach((edge, i) => {
       edge.boat = makeBoat(view, edge);
-      if (selected === null || options.leg === i) sail(view, i, changed);
+      if ((!open && selected === null) || options.leg === i) sail(view, i, changed);
     });
+    if (!changed && !open && !state.activeProposal && selected === null && !(options.leg >= 0)) {
+      if (!state.lastRingResult?.activeRing) view.repair = repair ?? previous.repair;
+      else if (canMove) crossRepair(view, repair ?? previous.repair);
+    }
   }
 
   nodes.forEach((node, i) => {

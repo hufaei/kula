@@ -19,6 +19,11 @@
 
 ---
 
+### 给评委的体验入口
+
+- [免密钥演示](https://kula-hub.pages.dev/?tour=1) 也可从 **Examples → Try the full swap** 进入。明确说明四个条件核验结果来自上次 Gemini 3.8 Flash 实测，匹配、改道和角色决定均在当前浏览器完成。现场体验真实 Agent 时请走普通首页入口。
+- [实验页](https://kula-hub.pages.dev/experiments/) 可切换交换人数，另附[实验方法、数据和复现脚本](../experiments/README.md)。BookMooch 的历史清单统计人数，Kula 示例目录统计可匹配的查询数。两项实验都没有测量成交率。
+
 ## 2. <2 分钟 YouTube 演示视频结构提纲（本人出声讲解）
 
 - **0:00–0:15｜主角的烦恼**：快毕业一周后搬走，24 寸显示器挂宿舍群两周没人要；去新城市上班需要通勤车，但有车的人不要显示器——典型的"你要的人不要你的东西"。
@@ -28,9 +33,9 @@
   - 展开 **What will AI see?** 查看将要核对的问题与条款。点 **Ask 2 boards to check**，只有社区返回有效预审结果后，相应的条件才会标记为通过。
 - **0:45–1:30｜创建提案与跨站回应**
   - **Create proposal** 打开确认框，核对路线、拟议交接时间、单独安排的维修和分享范围。
-  - 同浏览器演示可用 **Demo as Maya** 打开 Maple Hall 的 `confirm.html`。确认或拒绝后，点 **Record this reply in Kula Hub**。
-  - 确认可以观察人数变化。若演示拒绝，切回原 Hub 标签，选择 **Find another route**，检查 Sam、Nadia、Devon 组成的备选路线。新提案要重新收集回应。
-  - 不同设备间需由成员通过原社区聊天发送回复码，发起人粘贴后点 **Record**。全员确认才显示交接凭证。
+  - 同浏览器演示可用 **Demo as Maya** 打开 Maple Hall 的 `confirm.html`。确认或拒绝后，点 **Record & return to Kula**，原 Hub 标签会更新。
+  - 确认可以观察人数变化。若演示拒绝，在原 Hub 标签选择 **Find another route**，检查 Sam、Nadia、Devon 组成的备选路线。新提案要重新收集回应。
+  - 不同设备间由成员通过原社区聊天发回链接或回复码。发起人打开链接，或粘贴后点 **Review**，核对发送者与条款后再点 **Record reply**。全员确认才显示交接凭证。
 - **1:30–1:55｜社区接入**
   - 展示[社区模板](../templates/community/README.md)与显式授权名单。超过四个社区时，可选择本次查询的社区，每轮最多访问四个。
   - 标明演示使用样例数据。若使用脚本模拟模型回应，要在演示中说明。

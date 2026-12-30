@@ -1,7 +1,9 @@
 import { COMMUNITY_META, HUB_USER_ID } from "./catalog.js";
 import { buildConfirmReturnLink, decodeProposalFragment } from "./proposal.js";
 
-const demo = new URLSearchParams(location.search).get("demo") === "1";
+const params = new URLSearchParams(location.search);
+const demo = params.get("demo") === "1";
+const manual = demo && params.get("manual") === "1";
 const hub = "https://kula-hub.pages.dev";
 
 function el(tag, className, text) {
@@ -46,6 +48,26 @@ function exchange(payload, leg) {
   return terms;
 }
 
+function demoReturn(url) {
+  const target = new URL(url);
+  if (params.get("tour") === "1") target.searchParams.set("tour", "1");
+  target.searchParams.set("demo", "1");
+  const ticket = new URLSearchParams(location.hash.slice(1)).get("ticket");
+  if (/^[a-f0-9]{32}$/.test(ticket)) target.hash += `&ticket=${ticket}`;
+
+  const back = el("a", "kula-btn kula-btn--primary", "Record & return to Kula");
+  back.href = target.href;
+  back.dataset.testid = "confirm-return-link";
+  back.addEventListener("click", event => {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    // Keep this role tab at one history entry so the Hub can close it after
+    // recording the reply, without giving the board access to window.opener.
+    event.preventDefault();
+    location.replace(back.href);
+  });
+  return back;
+}
+
 function replyOptions(payload, leg) {
   const area = el("section", "kula-reply-decision");
 
@@ -55,7 +77,7 @@ function replyOptions(payload, leg) {
     const decline = action("Decline", "outline", "decline-swap-btn", () => respond("declined"));
     choices.append(confirm, decline);
     area.replaceChildren(
-      el("p", "", demo ? "Choose a reply, then record it in Kula Hub." : "Choose a reply to get a code you can send to the organizer."),
+      el("p", "", demo ? "Choose a reply, then record it in Kula." : "Choose a reply to send back in your board chat."),
       choices,
     );
     return confirm;
@@ -63,39 +85,69 @@ function replyOptions(payload, leg) {
 
   function respond(decision) {
     const { url, code } = buildConfirmReturnLink(hub, payload.id, leg.listingId, payload.termsHash, decision);
-    const title = el("h2", "", decision === "declined" ? "Decline code ready" : "Confirmation code ready");
+    const title = el("h2", "", decision === "declined" ? "You chose to decline" : "You chose to confirm");
     title.tabIndex = -1;
-
+    const message = el("p", "", demo
+      ? `Record ${leg.member}’s reply in this browser to continue the demo.`
+      : "Send the link or code to the organizer in your original board chat.");
+    message.setAttribute("role", "status");
+    const change = action("Change reply", "outline", "change-reply", () => choose().focus());
+    const controls = el("div", "kula-reply-actions");
+    const codeRow = el("div", "kula-reply-code-row");
     const receipt = el("code", "kula-reply-code", code);
     receipt.dataset.testid = "confirm-return-code";
-    const message = el("p", "", "Nothing has been sent. Copy this code and reply to the organizer in your original chat.");
-    message.setAttribute("role", "status");
-    const copy = action("Copy code", "primary", "copy-return-code", async () => {
+    const destination = demo ? "your original Kula tab" : "your chat with the organizer";
+    const copy = action("Copy code", manual ? "primary" : "outline", "copy-return-code", async () => {
       try {
         await navigator.clipboard.writeText(code);
-        copy.textContent = "Copied";
-        message.textContent = "Code copied. Paste it into your chat with the organizer and send it there.";
+        message.textContent = `Code copied. Paste it into ${destination}.`;
       } catch {
         window.getSelection()?.selectAllChildren(receipt);
-        message.textContent = "Automatic copy is unavailable. Copy the selected code and send it to the organizer in your chat.";
+        message.textContent = `Copy the selected code and paste it into ${destination}.`;
       }
     });
-    const controls = el("div", "kula-reply-actions");
-    controls.append(copy, action("Change reply", "outline", "change-reply", () => choose().focus()));
+    codeRow.append(receipt, copy);
+    area.replaceChildren(title, message, controls);
 
-    const back = el("a", "kula-reply-link", "Record this reply in Kula Hub");
-    back.href = url;
-    back.dataset.testid = "confirm-return-link";
-    const shortcut = el(demo ? "div" : "details", "kula-reply-demo");
-    if (!demo) shortcut.append(el("summary", "", "Trying the demo in one browser?"));
-    shortcut.append(back, el("span", "", "Only works in the browser that created this proposal."));
-
-    if (demo) {
-      message.textContent = "Your decision is still on this board. Record it, then return to the original Hub tab.";
-      copy.className = "kula-btn kula-btn--outline";
-      area.replaceChildren(title, message, shortcut, receipt, controls);
+    if (manual) {
+      message.textContent = "This browser can’t sync tabs. Copy the code and paste it into your original Kula tab.";
+      controls.append(copy, change);
+      area.append(codeRow);
+    } else if (demo) {
+      controls.append(demoReturn(url), change);
+      const fallback = el("details", "kula-reply-demo");
+      fallback.append(el("summary", "", "Copy a reply code instead"), codeRow);
+      area.append(fallback);
     } else {
-      area.replaceChildren(title, message, receipt, controls, shortcut);
+      const data = { title: `${leg.member}’s Kula reply`, url };
+      const canShare = typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(data));
+      if (canShare) {
+        controls.append(action("Share reply", "primary", "share-return-link", async () => {
+          try {
+            await navigator.share(data);
+            message.textContent = "Check that your reply appears in the original board chat.";
+          } catch (error) {
+            if (error.name !== "AbortError") message.textContent = "Sharing is unavailable. Copy the link or code instead.";
+          }
+        }));
+      }
+      const link = action("Copy link", canShare ? "outline" : "primary", "copy-return-link", async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          message.textContent = `Link copied. Paste it into ${destination}.`;
+        } catch {
+          const field = el("textarea", "kula-reply-code");
+          field.value = url;
+          field.readOnly = true;
+          field.setAttribute("aria-label", "Reply link");
+          link.replaceWith(field);
+          field.focus();
+          field.select();
+          message.textContent = `Copy the selected link and paste it into ${destination}.`;
+        }
+      });
+      controls.append(link, change);
+      area.append(codeRow);
     }
     title.focus({ preventScroll: true });
     area.scrollIntoView({ block: "nearest" });
@@ -136,7 +188,9 @@ export function startConfirmation(community) {
     }
     const foot = el("footer", "kula-reply-foot");
     foot.append(
-      el("span", "", "Verify the sender in your board chat. This reference checks the terms only."),
+      el("span", "", demo
+        ? "This demo stays in your browser. No messages go to the board."
+        : "Verify the sender in your board chat. This reference checks the terms only."),
       el("code", "", `${payload.id} · ${payload.termsHash}`),
     );
     root.replaceChildren(

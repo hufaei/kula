@@ -2,7 +2,9 @@
 import { bindCatalog } from "./catalog-input.js";
 import { itemLabel, itemIcon } from "./item-icons.js";
 import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META, HUB_PRESETS, isValidCategoryTag, labelForTag } from "./lib/catalog.js";
-import { hubState } from "./hub-state.js";
+import { hubState as liveHubState } from "./hub-state.js";
+import { bindReplyReview } from "./review-reply.js";
+import { clearDemoTickets } from "./demo-ticket.js";
 import { renderNetworkMap, updateRingSelection } from "./map-svg.js";
 import { renderProposalPanel } from "./proposal-panel.js";
 import { bindVerifiedReplies, runButtonTurn } from "./verified-replies.js";
@@ -100,17 +102,26 @@ export function takeSearchDraft() {
   } catch { return null; }
 }
 
-export function bindSwapSession({ assistant, resetButton, state, selectedBoards, onReset }) {
-  // The runtime mounts these buttons after the Hub. Save before it navigates
-  // away, including when a provider sends the visitor back without a key.
-  assistant.addEventListener("click", event => {
-    if (!SETUP_BUTTONS.has(event.target.closest("button")?.id)) return;
+export function bindSwapSession({ assistant, resetButton, draftLinks = [], state, selectedBoards, onReset }) {
+  function saveDraft() {
     try {
       sessionStorage.setItem(SEARCH_DRAFT, JSON.stringify({
         youConfig: state.youConfig, boards: [...selectedBoards], excludedIds: [...state.excludedIds],
       }));
     } catch {}
+  }
+  // Capture the draft before the runtime leaves for provider setup. A demo
+  // or experiment in this tab should keep the original search too.
+  assistant.addEventListener("click", event => {
+    if (SETUP_BUTTONS.has(event.target.closest("button")?.id)) saveDraft();
   }, true);
+  for (const link of draftLinks) {
+    link.addEventListener("click", event => {
+      if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      saveDraft();
+      link.closest("dialog")?.close();
+    });
+  }
 
   // Only an explicit swap reset closes invitations. New chat is handled by
   // the runtime and must leave the swap and its activity intact.
@@ -121,7 +132,8 @@ export function bindSwapSession({ assistant, resetButton, state, selectedBoards,
   });
 }
 
-export function initHubApp({ getEngine, keyStorage } = {}) {
+export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails, closeRoleTab } = {}) {
+  const hubState = tour?.state ?? liveHubState;
   const offerInput = document.querySelector("#offer-input");
   const wantInput = document.querySelector("#want-input");
   const chooseExample = document.querySelector("#choose-example");
@@ -225,7 +237,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   const scope = document.querySelector("#data-scope");
   const boardStatus = document.querySelector("#board-status");
   const boardLinks = document.querySelector("#board-links");
-  const draft = takeSearchDraft();
+  const draft = tour ? null : takeSearchDraft();
   const savedBoards = Array.isArray(draft?.boards) ? draft.boards.filter(key => COMMUNITY_KEYS.includes(key)) : [];
   const selectedBoards = new Set((savedBoards.length ? savedBoards : COMMUNITY_KEYS).slice(0, MAX_BOARDS));
   for (const key of COMMUNITY_KEYS) {
@@ -473,15 +485,58 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     presetBox.append(btn);
   }
 
-  bindSwapSession({
+  if (tour) {
+    document.querySelector("#tour-label").hidden = false;
+    const exit = document.querySelector("#exit-tour");
+    exit.hidden = false;
+    exit.addEventListener("click", () => {
+      clearDemoTickets(hubState.activeProposal);
+      hubState.resetSession();
+    });
+    drawerToggle.hidden = true;
+    document.querySelector(".kula-rail-foot").hidden = true;
+    resetBtn.addEventListener("click", restartTour);
+  } else bindSwapSession({
     assistant: document.querySelector("#agent-app"), resetButton: resetBtn, state: hubState, selectedBoards,
+    draftLinks: document.querySelectorAll(".tour-link, .experiment-link"),
     onReset() {
       selectedNode = null;
       editing = false;
+      clearDemoTickets(hubState.activeProposal);
       hubState.resetSession();
       traceFeed.clear();
     },
   });
+
+  function restartTour() {
+    selectedNode = null;
+    clearDemoTickets(hubState.activeProposal);
+    tour.restart();
+    mapHeading.focus();
+  }
+
+  async function tourAction() {
+    if (hubState.stage === "gaps") {
+      tour.replayChecks();
+    } else if (hubState.stage === "ring") {
+      const ring = hubState.lastRingResult.activeRing;
+      const ok = await review({
+        title: "Create a demo proposal?",
+        sentence: "You’ll play each role on its own board. No invitations will be sent.",
+        details: reviewDetails(),
+        confirm: "Create proposal",
+        decline: "Cancel",
+        testid: "create-demo-proposal",
+      });
+      if (!ok || ring !== hubState.lastRingResult?.activeRing) return;
+      try {
+        const result = await hubState.createProposalFromActiveRing();
+        if (!result.ok) hubState.setNotice("error", result.reason);
+      } catch {
+        hubState.setNotice("error", "Couldn’t create the demo proposal. Restart the demo and try again.");
+      }
+    } else restartTour();
+  }
 
   function promptForKey() {
     hubState.setNotice(null, "");
@@ -536,6 +591,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
 
   function runStageAction() {
     if (hubState.isTurnRunning || hubState.activeProposal) return;
+    if (tour) return tourAction();
     closeOffer();
     closeWant();
     for (const [side, field] of [["offer", offerInput], ["want", wantInput]]) {
@@ -640,7 +696,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       state.excludeMember(targetId);
     });
     actions.append(closeBtn);
-    if (!state.activeProposal) actions.append(excludeBtn);
+    if (!state.activeProposal && !tour) actions.append(excludeBtn);
     nodeInspector.replaceChildren(metaWrap, actions);
   }
 
@@ -649,12 +705,17 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     const { stage, youConfig, isTurnRunning: busy } = state;
     const canEdit = ["none", "idle"].includes(stage);
     const searching = Boolean(progress?.boards);
-    preferences.hidden = Boolean(state.activeProposal) || searching || (!canEdit && !editing);
+    preferences.hidden = Boolean(tour || state.activeProposal) || searching || (!canEdit && !editing);
     chooseExample.hidden = preferences.hidden || busy;
     const choices = preferences.querySelector("fieldset");
     if (choices) choices.disabled = busy;
     if (state.activeProposal) return;
 
+    if (tour && canEdit) {
+      railPhaseSlot.append(el("h2", "kula-serif-title", "No other route"),
+        el("p", "kula-story", "No one else in these listings can close the swap. Try another decision in a fresh demo."));
+      return;
+    }
     if (!searching) seenReplies.clear();
     if (searching) {
       const list = el("ul", "search-list");
@@ -692,7 +753,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
         render(state);
         offerInput.focus();
       });
-      swap.append(change);
+      if (!tour) swap.append(change);
       railPhaseSlot.append(swap);
       return;
     }
@@ -742,6 +803,16 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     const expanded = scope.querySelector("details")?.open;
     scope.replaceChildren();
     if (state.activeProposal || document.body.dataset.view === "search") return;
+    if (tour) {
+      if (state.stage === "gaps") {
+        const details = el("details", "kula-disclosure");
+        details.open = Boolean(expanded);
+        details.append(el("summary", "", "How this demo works"),
+          el("p", "", "Kula matches 60 sample listings in this browser. The checks replay a Gemini 3.8 Flash run. You decide how each person replies."));
+        scope.append(details);
+      }
+      return;
+    }
     if (editing && !["idle", "none"].includes(state.stage)) {
       scope.textContent = "Kula will use the listings already in this browser.";
       return;
@@ -954,7 +1025,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
 
     const canReset = state.stage !== "idle" || state.excludedIds.size > 0 || state.offersByCommunity.size > 0;
     if (resetBtn) {
-      resetBtn.hidden = !canReset || Boolean(state.activeProposal);
+      resetBtn.hidden = Boolean(tour) || !canReset || Boolean(state.activeProposal);
       resetBtn.disabled = state.isTurnRunning;
     }
 
@@ -971,6 +1042,10 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     exclusionBox.hidden = Boolean(state.activeProposal) || !state.excludedIds.size;
     for (const id of state.excludedIds) {
       const name = state.memberNameForId(id);
+      if (tour) {
+        exclusionBox.append(el("span", "kula-muted", name + " declined. "));
+        continue;
+      }
       const chip = el("button", "kula-chip", `Excluded: ${name} ×`);
       chip.type = "button";
       chip.disabled = state.isTurnRunning || Boolean(state.activeProposal);
@@ -1012,7 +1087,12 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       primaryCta.textContent = hasIssues ? "Ask missing boards" : needsAiMapping(state.youConfig) ? "Match with AI"
         : state.excludedIds.size ? "Clear exclusions" : "Refresh boards";
     }
-    if (!state.isTurnRunning && !readyKey && state.stage === "idle" && offerVal && wantVal) primaryCta.textContent = "Set up AI to search";
+    // The entry CTA stays the same width when the last field loses focus.
+    // Otherwise the Examples target moves out from under the pointer.
+    if (tour) {
+      primaryCta.textContent = state.stage === "gaps" ? "Replay board checks"
+        : state.stage === "ring" ? "Create proposal" : "Restart demo";
+    }
 
     if (state.lastNotice) {
       noticeBox.hidden = false;
@@ -1053,7 +1133,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     renderGapList(state, progress?.checks);
     renderResultCard(state);
     if (view === "search" || editing) resultSlot.hidden = true;
-    renderProposalPanel(proposalSlot, state);
+    renderProposalPanel(proposalSlot, state, { previewReply, tour: Boolean(tour) });
     const hasRoute = Boolean(state.activeProposal || state.lastRingResult?.activeRing || state.lastRingResult?.candidateRing);
     const unrecognized = !hasRoute && Boolean(unknownItem(state.youConfig));
     mapToggle.hidden = view !== "route" || unrecognized;
@@ -1153,31 +1233,25 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     }
   }
 
+  let previewReply;
   hubState.subscribe(render);
-
-  function processHash() {
-    if (location.hash && location.hash.includes("confirm=")) {
-      const reply = hubState.handleReturnCode(location.hash);
-      if (reply.ok) {
-        hubState.setNotice("ok", "Reply recorded in this browser. Continue in your original Hub tab.");
-      }
-      try { history.replaceState(null, "", location.pathname + location.search); } catch {}
-    }
-  }
   if (draft?.youConfig) {
     hubState.excludedIds = new Set(draft.excludedIds || []);
     hubState.setYouConfig(draft.youConfig);
   }
-  hubState.restoreActiveProposal();
-  processHash();
-  window.addEventListener("hashchange", processHash);
+  if (!tour) hubState.restoreActiveProposal();
+  previewReply = bindReplyReview(hubState, review, Boolean(tour), closeRoleTab);
+  const prefix = tour?.prefix || "";
+  function sync() {
+    hubState.syncFromStorage();
+    if (tour && !hubState.offersByCommunity.size) tour.restart();
+  }
   window.addEventListener("storage", event => {
-    if (!event.key || event.key === "kula:activeProposalId" || event.key === "kula:proposal:" + hubState.activeProposal?.id) {
-      hubState.syncFromStorage();
-    }
+    if (!event.key || event.key === prefix + "kula:activeProposalId" ||
+        event.key === prefix + "kula:proposal:" + hubState.activeProposal?.id) sync();
   });
   window.addEventListener("pageshow", event => {
-    if (event.persisted) hubState.syncFromStorage();
+    if (event.persisted) sync();
   });
 
   render(hubState);

@@ -554,7 +554,9 @@ export class HubState {
     return true;
   }
 
-  handleReturnCode(input, now = Date.now()) {
+  // Preview and commit use the same validation, including a fresh read of
+  // storage on commit in case the organizer changed routes in another tab.
+  previewReturnCode(input, now = Date.now()) {
     const parsed = parseConfirmReturnCode(input);
     if (!parsed.ok) {
       this.setNotice("error", parsed.reason);
@@ -576,8 +578,16 @@ export class HubState {
       this.setNotice("error", applied.reason);
       return applied;
     }
+    const member = applied.proposal.members.find(m => m.listingId === parsed.listingId);
+    return { ...applied, member };
+  }
+
+  handleReturnCode(input, now = Date.now(), { requireStorage = false } = {}) {
+    const applied = this.previewReturnCode(input, now);
+    if (!applied.ok) return applied;
+    const { member } = applied;
+    const previous = this.activeProposal;
     this.activeProposal = applied.proposal;
-    const member = this.activeProposal.members.find(m => m.listingId === parsed.listingId);
     const done = this.activeProposal.members.filter(m => m.status === "confirmed").length;
     const total = this.activeProposal.members.length;
     const declined = member.status === "declined";
@@ -585,6 +595,13 @@ export class HubState {
       : `${member.member} ${applied.changed ? "confirmed" : "already confirmed"} (${done}/${total}).`;
     this.lastNotice = done === total || declined ? null : { kind: "ok", text: msg };
     if (applied.changed) this._persistProposal(this.activeProposal, this.ringSnapshot);
+    if (requireStorage && this.localOnly) {
+      this.activeProposal = previous;
+      const reason = "Couldn’t save this reply. Paste the code in the original Kula tab.";
+      this.lastNotice = { kind: "error", text: reason, code: input };
+      this._emit();
+      return { ok: false, reason };
+    }
     this._recomputeStage();
     this._emit();
     return { ok: true, changed: applied.changed, message: msg, proposal: this.activeProposal };
