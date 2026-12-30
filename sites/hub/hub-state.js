@@ -301,28 +301,35 @@ export class HubState {
     }));
   }
 
-  onTurnEnd({ declinedOrigins = [], erroredOrigins = [], turnError = false } = {}) {
+  onTurnEnd({ declinedOrigins = [], erroredOrigins = [], billingOrigins = new Set(), turnError = false } = {}) {
     this.isTurnRunning = false;
     this.activeCommunities.clear();
     const statusFor = key => {
       const host = new URL(COMMUNITY_META[key].origin).host;
       if (declinedOrigins.some(origin => origin.includes(host))) return "consent";
-      if (turnError || erroredOrigins.some(origin => origin.includes(host))) return "connection";
+      if (billingOrigins.has(host)) return "billing";
+      if (erroredOrigins.some(origin => origin.includes(host))) return "connection";
+      // A Hub model refusal can stop the search before any board was asked.
+      // Keep earlier board outcomes in that case.
+      if (turnError && billingOrigins.size) return null;
+      if (turnError) return "connection";
       return "missing";
     };
     const requested = this.requestedBoards;
     this.requestedBoards = [];
     for (const key of requested) {
-      if (!this.receivedBoards.has(key)) this.boardIssues.set(key, statusFor(key));
+      const issue = statusFor(key);
+      if (issue && !this.receivedBoards.has(key)) this.boardIssues.set(key, issue);
     }
     for (const [edgeKey, gap] of this.pendingGapChecks) {
       const ps = this.prescreens.get(edgeKey);
       if (ps?.verdict === "pass") continue;
       const name = COMMUNITY_META[gap.fromCommunity].shortName;
-      const kind = ps?.verdict === "fail" ? "terms" : statusFor(gap.fromCommunity);
+      const kind = ps?.verdict === "fail" ? "terms" : statusFor(gap.fromCommunity) ?? "billing";
       const reason = {
         terms: ps?.terms,
         consent: `You chose not to contact ${name}. You can review the request again.`,
+        billing: `The ${name} check needs AI credit. Retry after updating your model settings.`,
         connection: `The connection to ${name} failed. No member declined.`,
         missing: `${name} returned no validated check. You can try again.`,
       }[kind];
@@ -330,7 +337,12 @@ export class HubState {
     }
     const checking = this.pendingGapChecks.size > 0;
     this.pendingGapChecks.clear();
-    if (turnError && !checking && !requested.length && !this.activeProposal) {
+    if (billingOrigins.size) {
+      this.lastNotice = {
+        kind: "error", action: "model-settings",
+        text: "AI credit required (HTTP 402). Check your balance or switch providers.",
+      };
+    } else if (turnError && !checking && !requested.length && !this.activeProposal) {
       this.lastNotice = { kind: "error", text: "The assistant stopped. Check the connection or API key and try again." };
     }
     if ((checking || requested.length) && !this.activeProposal) {
