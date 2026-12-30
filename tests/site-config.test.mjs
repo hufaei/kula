@@ -14,6 +14,19 @@ function walk(obj, fn) {
 }
 
 describe("published release config guards", () => {
+  it("keeps the crab parts addressable in both Hub wordmarks", () => {
+    const hub = path.join(ROOT, "sites/hub");
+    const page = fs.readFileSync(path.join(hub, "index.html"), "utf8");
+    const art = fs.readFileSync(path.join(hub, "assets/kula-wordmark.svg"), "utf8");
+    const buttons = [...page.matchAll(/<button class="brand\b[^"]*"[^>]*>([\s\S]*?)<\/button>/g)];
+    assert.equal(buttons.length, 2);
+    for (const [, contents] of buttons) {
+      const parts = [...contents.matchAll(/<use\b[^>]*href="assets\/kula-wordmark\.svg#([\w-]+)"/g)];
+      assert.deepEqual(parts.map(([, id]) => id), ["pen", "feet", "claw", "eyes"]);
+      for (const [, id] of parts) assert.ok(art.includes(`id="${id}"`), `Missing wordmark path #${id}`);
+    }
+  });
+
   it("enforces Otari default router, alibaba/qwen3.8-flash, exact HTTPS allowed_peers, explicit sly_data allowlists, and valid template", () => {
     for (const s of SITES) {
       const siteDir = path.join(ROOT, "sites", s.dir);

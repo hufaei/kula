@@ -49,9 +49,19 @@ body { min-height: 100svh; display: flex; flex-direction: column; overflow-wrap:
   gap: 12px;
 }
 .kula-topbar { padding: 10px clamp(18px, 3vw, 52px); min-height: 68px; }
-.brand, .brand img { display: block; }
-.brand img { width: 100%; height: auto; }
+.brand, .wordmark { display: block; }
+.wordmark { width: 100%; height: auto; }
 .brand.small { width: 100px; }
+/* The whole wordmark moves on search. Only the crab reacts to an item choice. */
+@media (prefers-reduced-motion: no-preference) {
+  .wordmark :is(.claw, .feet) { transform-box: fill-box; transform-origin: top right; }
+  .brand:is(:hover, :focus-visible, .wiggle) .claw { animation: kula-claw 280ms var(--ease-out) 2; }
+  .brand:is(:hover, :focus-visible, .wiggle) .feet { animation: kula-feet 240ms var(--ease-out) 2; }
+  .brand:is(:hover, :focus-visible, .wiggle) .eyes { animation: kula-blink 240ms step-end; }
+}
+@keyframes kula-claw { 33% { transform: rotate(24deg); } 66% { transform: rotate(-6deg); } }
+@keyframes kula-feet { 40% { transform: translate(-1px, 0) skewX(8deg); } }
+@keyframes kula-blink { 46%, 56% { opacity: .02; } }
 .tools { margin-left: auto; gap: 22px; }
 .tools button, #choose-example, .kula-rail-foot button { min-height: 44px; }
 .tools button { font: 1.08rem var(--font-serif); }
@@ -455,7 +465,7 @@ dialog form button { width: 44px; height: 44px; margin-right: -10px; font-size: 
 /* One decision at a time. The same live permission card returns to chat after the choice. */
 [data-view="search"] .map-foot { display: none; }
 .search-pair { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
-.brand.small img, .search-pair span { transform-origin: top left; }
+.brand.small .wordmark, .search-pair span { transform-origin: top left; }
 @media (max-width: 900px) {
   [data-view="search"] .kula-workspace { padding-block: 10px; gap: 0; }
   [data-view="search"] .search-list li { padding-block: 3px; min-height: 37px; }

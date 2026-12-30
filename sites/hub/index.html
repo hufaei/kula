@@ -12,7 +12,14 @@
 </head>
 <body class="kula-hub" data-stage="idle" data-view="entry">
   <header class="kula-topbar">
-    <button class="brand small" aria-label="About Kula" aria-haspopup="dialog"><img src="assets/kula-wordmark.svg" alt="Kula" width="128" height="54"></button>
+    <button class="brand small" aria-label="About Kula" aria-haspopup="dialog">
+      <svg class="wordmark" viewBox="0 0 128 54" width="128" height="54" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+        <use href="assets/kula-wordmark.svg#pen"/>
+        <use class="feet" href="assets/kula-wordmark.svg#feet"/>
+        <use class="claw" href="assets/kula-wordmark.svg#claw"/>
+        <use class="eyes" href="assets/kula-wordmark.svg#eyes"/>
+      </svg>
+    </button>
     <div class="tools">
       <button id="reset-session-btn" hidden>Start over</button>
       <button id="assistant-toggle" aria-controls="assistant-drawer" aria-expanded="false" data-testid="assistant-toggle">
@@ -50,7 +57,16 @@
       <div id="node-inspector" hidden aria-live="polite"></div>
     </section>
     <section class="kula-rail" aria-label="Your swap">
-      <h1 class="entry-brand"><button class="brand" aria-label="Kula — why this name?" aria-haspopup="dialog" title="Why Kula?"><img src="assets/kula-wordmark.svg" alt="Kula" width="128" height="54"></button></h1>
+      <h1 class="entry-brand">
+        <button class="brand" aria-label="Kula — why this name?" aria-haspopup="dialog" title="Why Kula?">
+          <svg class="wordmark" viewBox="0 0 128 54" width="128" height="54" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+            <use href="assets/kula-wordmark.svg#pen"/>
+            <use class="feet" href="assets/kula-wordmark.svg#feet"/>
+            <use class="claw" href="assets/kula-wordmark.svg#claw"/>
+            <use class="eyes" href="assets/kula-wordmark.svg#eyes"/>
+          </svg>
+        </button>
+      </h1>
       <div id="rail-phase-slot"></div>
       <section id="preferences" aria-label="Swap preferences">
         <span id="input-help" hidden>Type a description or use the arrow keys to browse items. Leave out personal details.</span>
