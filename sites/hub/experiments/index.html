@@ -154,7 +154,7 @@
 
     <section id="declines" aria-labelledby="decline" class="section">
       <h2 id="decline">What if someone says no?</h2>
-      <p>We took the first exact route for each of those 242 queries and removed one invitee at a time. A route with three invitees gives three separate cases.</p>
+      <p id="decline-intro">We took the first exact route for each of those 242 queries and removed one invitee at a time. A route with three invitees gives three separate cases.</p>
       <div class="replay" hidden>
         <div class="browse">
           <button type="button" id="previous" aria-label="Previous query">
@@ -183,6 +183,11 @@
       </div>
       <p>Of <strong>528 single declines</strong>, 301 left another exact route, 175 left a route needing checks and 52 left no route.</p>
       <p class="note">For <strong>125 of the 242 queries</strong>, an exact route survived every single decline we tried. Each refusal was hypothetical. We don’t know how often people would say yes.</p>
+      <details>
+        <summary>How many of the 150 extra matches survived a decline?</summary>
+        <p><strong>68</strong> kept an exact alternative whoever declined. In <strong>24</strong> it depended on who declined. The other <strong>58</strong> always lost their exact match, though some still had routes needing checks.</p>
+        <p>We counted each query once and removed one person at a time. <a href="data/replay.json" download>Download the results (JSON)</a></p>
+      </details>
     </section>
 
     <section id="checks" aria-labelledby="scope" class="section">
@@ -261,6 +266,11 @@
           </table>
         </details>
         <details>
+          <summary>What if the Hub reviews every method?</summary>
+          <p>In an offline replay of all 18 cases, keywords plus the Hub got <strong>15/18</strong> right, Nemotron <strong>17/18</strong> and Gemini <strong>18/18</strong>. The rules still missed the afternoon meetup and wrongly passed two repairs.</p>
+          <p>We counted refusals and requests for clarification as holds. One unresolved Nemotron reply earned no credit. We had already used these cases to improve the Hub. <a href="data/replay.json" download>See each decision (JSON)</a></p>
+        </details>
+        <details>
           <summary>What changed on the original ten?</summary>
           <p id="prior-scores"></p>
           <p>The first agents had to look up the terms and copy listing IDs. Kula now handles both steps and lets the model ask for clarification. We kept the original binary labels. A drill with no symptoms still needs to wait, so its 3-way label is “clarify”.</p>
@@ -288,6 +298,7 @@
         <a href="data/semantic.json" download>Labels and rules (JSON)</a>
         <a href="data/board-run.json" download>Nemotron run (JSON)</a>
         <a href="data/gemini-run.json" download>Gemini run (JSON)</a>
+        <a href="data/replay.json" download>Cross-board alternatives &amp; Hub replay (JSON)</a>
         <a href="data/comparison.json" download>Timing and replay (JSON)</a>
       </nav>
       <a class="back" href="../">Back to Kula</a>

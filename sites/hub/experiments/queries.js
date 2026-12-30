@@ -18,7 +18,7 @@ export function queryMatrices(csv) {
 }
 
 // The reference file has one quoted row per first-route invitee. Every
-// alternative shown on the page is read straight from this experiment.
+// alternative in these 242 queries comes from that file.
 export function declineQueries(csv) {
   const groups = [];
   for (const line of csv.trimEnd().split(/\r?\n/).slice(1)) {

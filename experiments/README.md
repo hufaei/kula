@@ -66,6 +66,17 @@ Eight routes qualify for this replay and 416 are unscored. One unresolved plaza 
 
 Before running any model, independently label each input as pass, fail or clarify and record the acceptable clause IDs for passes. Resolve disagreements first. Give each method only the evidence it normally receives. Compare the ten distinct decisions and the 64 route outcomes separately. Check that proposed terms match an accepted clause. Report false passes, missed routes and unresolved cases. Two models with at most one retry each would take at most 40 calls. The offline commands here make none.
 
+### Cross-board alternatives and Hub replay
+
+```sh
+node experiments/demo/replay.mjs > replay.json
+diff -u sites/hub/experiments/data/replay.json replay.json
+```
+
+Join the first exact route in each public-meetup query with its single-decline outcomes by offer and request. Verify the original invitees match. Of 150 queries solved only across boards, 68 retain an exact match whichever single invitee declines, 24 depend on who declines and 58 always lose the exact match. The last group may still have conditional routes. Each query counts once.
+
+For the 18 labeled checks, run the current Hub on each recorded model pass and each proposed keyword pass using the one published clause. Score pass versus hold, grouping refusal and clarification as hold. Unresolved replies get no credit. The keyword baseline with the Hub gets 15 correct, Nemotron 17 and Gemini 18. This is a diagnostic replay on cases used in development, including later Hub fixes. It makes no new model requests and leaves the measured scores intact.
+
 ## Historical exchange lists
 
 Jérémie Rappaz, Maria Vladarean, Julian McAuley and Michele Catasta released these lists for [SwapIt](https://swapit.github.io/) at WSDM 2017. See the [study](https://swapit.github.io/data/wsdm238-rappazA.pdf) and [field definitions](https://github.com/swapit/code/blob/master/data/README.md). We calculated these results from their public files using a different denominator from the study. The original lists stay with the authors.

@@ -29,3 +29,11 @@ export function demoUrl(config) {
   const id = sampleId(config);
   return id && id !== sampleId(HUB_PRESETS[0]) ? "?tour=1&sample=" + id : "?tour=1";
 }
+
+// Only catalog IDs can reach the experiments page. Keep the live return
+// separate from the demo even when both use the same pair of items.
+export function experimentUrl(config, tour) {
+  const sample = sampleId(config);
+  if (!sample) return "experiments/";
+  return "experiments/" + (tour ? demoUrl(config) : "?sample=" + sample) + "#declines";
+}

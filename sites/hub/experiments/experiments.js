@@ -77,16 +77,24 @@ async function showDeclines() {
   const response = await fetch("data/one-decline.csv");
   if (!response.ok) throw new Error("Cannot load decline results.");
   const queries = declineQueries(await response.text());
-  // Use only names from the frozen fictional catalog. All outcomes come from the CSV.
+  // Use the same fictional names for the published rows and the separate simulation.
   const { recording } = await import("../tour-recording.js");
   const { drawItem } = await import("../lib/pixel-items.js");
   const { allCatalogOptions } = await import("../lib/catalog.js");
   const names = new Map(Object.values(recording.listings).flat().map(l => [l.id, l.member]));
   const tags = new Map(allCatalogOptions().map(item => [item.tagLabel, item.tag]));
   const invitees = document.querySelector("#invitees");
-  // Start on a query whose invitees have different outcomes.
-  let index = queries.findIndex(q => q.cases.some(c => c.status === "exact") &&
-    q.cases.some(c => c.status === "needsChecks"));
+  const total = queries.length;
+  const intro = document.querySelector("#decline-intro");
+  const general = intro.textContent;
+  const { sampleSwap } = await import("../demo-selection.js");
+  const { swapQuery } = await import("./swap-query.js");
+  const swap = entry.has("sample") ? sampleSwap(entry.get("sample"))
+    : entry.get("tour") === "1" ? recording.swap : null;
+  const selected = swapQuery(queries, swap, recording);
+  if (selected?.simulated) queries.push(selected);
+  let index = selected ? queries.indexOf(selected) : queries.findIndex(q =>
+    q.cases.some(c => c.status === "exact") && q.cases.some(c => c.status === "needsChecks"));
   if (index < 0) index = 0;
 
   function showCase() {
@@ -99,8 +107,14 @@ async function showDeclines() {
   }
 
   function showQuery() {
-    const { offer, want, cases } = queries[index];
-    document.querySelector("#query-position").textContent = "Query " + (index + 1) + " of " + queries.length;
+    const row = queries[index];
+    const { offer, want, cases } = row;
+    const position = "Query " + (index + 1) + " of " + total;
+    document.querySelector("#query-position").textContent = row.simulated ? "Separate simulation"
+      : row === selected ? "Your items · " + position : position;
+    intro.textContent = row.simulated
+      ? "We tried your items on the sample boards before any checks. This simulation is separate from the 242 exact matches."
+      : row === selected ? "Try removing one person from the first exact match for your items on the sample boards." : general;
     for (const [key, item] of Object.entries({ offer, want })) {
       const label = document.getElementById(key);
       label.textContent = item;
@@ -115,7 +129,12 @@ async function showDeclines() {
       label.append(radio, name);
       return label;
     }));
-    showCase();
+    invitees.closest("fieldset").hidden = !cases.length;
+    if (cases.length) showCase();
+    else {
+      document.querySelector("#alternative").textContent = "No route for these items";
+      document.querySelector("#route").textContent = "No one to remove from the sample boards.";
+    }
   }
 
   invitees.addEventListener("change", showCase);

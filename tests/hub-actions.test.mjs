@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { HubState } from "../sites/hub/hub-state.js";
-import { bindSwapSession, takeSearchDraft } from "../sites/hub/hub-app.js";
+import { bindSwapSession, rememberSample, takeSearchDraft } from "../sites/hub/hub-app.js";
 import { createHubActionHandlers } from "../sites/hub/site-actions.js";
 import { buildConfirmReturnLink } from "../shared/proposal.js";
 
@@ -45,11 +45,13 @@ describe("Hub actions & HubState behavior", () => {
       if (id === "ns-newchat") cleared++;
       assistant.dispatchEvent(new Event("click"));
     };
-    assistant.querySelector = selector => selector === "#ns-newchat" ? { click: () => click("ns-newchat") } : null;
+    const composer = { value: "" };
+    assistant.querySelector = selector => selector === "#ns-newchat" ? { click: () => click("ns-newchat") }
+      : selector === "#ns-input" ? composer : null;
     const tourLink = new EventTarget();
     tourLink.closest = () => null;
     bindSwapSession({ assistant, resetButton, draftLinks: [tourLink], state, selectedBoards, onReset: () => state.resetSession() });
-    return { state, storage, click, resetButton, tourLink, cleared: () => cleared };
+    return { state, storage, click, resetButton, tourLink, composer, cleared: () => cleared };
   }
 
   it("restores a hand-written search after visiting the interactive demo", t => {
@@ -60,6 +62,37 @@ describe("Hub actions & HubState behavior", () => {
       youConfig: state.youConfig, boards: ["maple", "riverside"], excludedIds: [],
     });
     assert.equal(takeSearchDraft(), null);
+  });
+
+  it("preserves unsent chat across key setup only and clears it on New chat", t => {
+    const { click, composer, tourLink } = session(t);
+    composer.value = "Could I trade my headphones for a turntable?";
+    click("ns-apply");
+    assert.equal(takeSearchDraft().message, composer.value);
+    assert.equal(takeSearchDraft(), null);
+    tourLink.dispatchEvent(new Event("click"));
+    assert.equal(takeSearchDraft().message, undefined);
+    click("ns-connect-otari");
+    click("ns-newchat");
+    assert.equal(takeSearchDraft(), null);
+    assert.equal(composer.value, "");
+    click("ns-apply");
+    assert.equal(takeSearchDraft().message, undefined);
+  });
+
+  it("prefills a shared sample in a fresh tab but never replaces private draft text", t => {
+    const { state, tourLink } = session(t);
+    const id = "film_camera.commuter_bike.1";
+    rememberSample("unknown.bad.1");
+    assert.equal(takeSearchDraft(), null);
+    rememberSample(id);
+    const { youConfig } = takeSearchDraft();
+    assert.deepEqual([youConfig.offer.tag, youConfig.want.tag, youConfig.rules.publicSpotOnly],
+      ["film_camera", "commuter_bike", true]);
+    state.setYouConfig({ offer: { category: "custom", tag: "free_text", text: "Camera with a strap" } });
+    tourLink.dispatchEvent(new Event("click"));
+    rememberSample(id);
+    assert.equal(takeSearchDraft().youConfig.offer.text, "Camera with a strap");
   });
 
   it("keeps the 2/3 proposal and final reply valid across New chat, but clears both on Start over", async t => {

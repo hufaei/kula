@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { declineQueries, queryMatrices } from "../sites/hub/experiments/queries.js";
+import { experimentUrl, sampleSwap } from "../sites/hub/demo-selection.js";
+import { swapQuery } from "../sites/hub/experiments/swap-query.js";
 import { recording } from "../sites/hub/tour-recording.js";
 
 const cwd = new URL("../", import.meta.url);
@@ -74,6 +76,36 @@ it("only scores fully covered first routes and keeps repeated checks together", 
   assert.equal(pilot.routes.filter(r => r.inputs.length === 2).length, 6);
   assert(pilot.routes.every(r => r.inputs.every(id => pilot.questions[id - 1]?.id === id)));
   for (const file of ["pending", "pilot"]) assert(read("index.html").includes('href="data/' + file + '.json"'));
+});
+
+it("opens the matching decline query or simulates a conditional route outside the 242", () => {
+  const queries = declineQueries(read("data/one-decline.csv"));
+  const tent = sampleSwap("two_person_tent.espresso_machine.1");
+  assert.equal(swapQuery(queries, tent, recording), queries[167]);
+  assert.deepEqual(queries[167].cases.map(c => [c.name, c.status]), [["Chloe", "none"], ["Tariq", "needsChecks"]]);
+  assert.equal(experimentUrl(tent, true), "experiments/?tour=1&sample=two_person_tent.espresso_machine.1#declines");
+  assert.equal(experimentUrl(recording.swap, true), "experiments/?tour=1#declines");
+  const extra = swapQuery(queries, recording.swap, recording);
+  assert.equal(extra.simulated, true);
+  const maya = extra.cases.find(c => c.name === "Maya");
+  assert.deepEqual(maya.alternative, ["fixit-01", "tool-01", "riverside-02"]);
+  assert.equal(maya.checks, 2);
+  assert.equal(queries.length, 242);
+  const live = sampleSwap("studio_headphones.turntable.0");
+  live.want.text = "Private details";
+  assert.equal(experimentUrl(live, false), "experiments/?sample=studio_headphones.turntable.0#declines");
+  assert.equal(swapQuery(queries, live, recording).simulated, true);
+});
+
+it("reproduces the cross-board and same-Hub comparisons without changing the measured scores", () => {
+  const run = spawnSync(process.execPath, ["experiments/demo/replay.mjs"], { cwd, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, read("data/replay.json"));
+  const { resilience, binaryAfterHub } = JSON.parse(run.stdout);
+  assert.deepEqual(resilience, { addedQueries: 150, all: 68, some: 24, none: 58 });
+  assert.deepEqual(Object.values(binaryAfterHub.scores).map(row => row.correct), [15, 17, 18]);
+  assert.equal(binaryAfterHub.scores.nemotron.unresolved, 1);
+  assert(read("index.html").includes('href="data/replay.json"'));
 });
 
 it("packages only the declared files and the same scripts, fixtures and results as the checkout", t => {

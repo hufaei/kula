@@ -436,7 +436,9 @@ dialog form button { width: 44px; height: 44px; margin-right: -10px; font-size: 
 .drawer-views { display: flex; gap: 24px; margin-inline: 18px; border-bottom: 1px solid var(--hairline); }
 .drawer-views button { min-height: 44px; font-size: .94rem; }
 .drawer-views [aria-pressed="true"] { font-weight: bold; border-bottom: 3px solid; }
-.kula-drawer:not([data-panel="settings"]) :is(.model-note, .kula-key-guard, [data-ns-slot="settings"]),
+#key-required { font-weight: 600; font-size: .94rem; }
+#proposal-demo { display: inline-flex; align-items: center; min-height: 44px; }
+.kula-drawer:not([data-panel="settings"]) :is(#key-required, .model-note, .kula-key-guard, [data-ns-slot="settings"]),
 .kula-drawer:not([data-panel="activity"]) :is(.kula-trace-disclosure, [data-ns-slot="agents"]),
 .kula-drawer:not([data-panel="chat"]) [data-ns-slot="chat"],
 .kula-drawer:not([data-panel="settings"]) [data-ns-slot="header"],

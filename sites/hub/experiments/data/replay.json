@@ -1,0 +1,176 @@
+{
+  "resilience": {
+    "addedQueries": 150,
+    "all": 68,
+    "some": 24,
+    "none": 58
+  },
+  "binaryAfterHub": {
+    "scores": {
+      "keyword": {
+        "correct": 15,
+        "falsePass": 2,
+        "missed": 1,
+        "unresolved": 0
+      },
+      "nemotron": {
+        "correct": 17,
+        "falsePass": 0,
+        "missed": 0,
+        "unresolved": 1
+      },
+      "gemini": {
+        "correct": 18,
+        "falsePass": 0,
+        "missed": 0,
+        "unresolved": 0
+      }
+    },
+    "checks": [
+      {
+        "case": 1,
+        "id": "drill-switch",
+        "expected": "pass",
+        "keyword": "pass",
+        "nemotron": "pass",
+        "gemini": "pass"
+      },
+      {
+        "case": 2,
+        "id": "drill-gearbox",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 3,
+        "id": "amplifier-hum",
+        "expected": "pass",
+        "keyword": "pass",
+        "nemotron": "pass",
+        "gemini": "pass"
+      },
+      {
+        "case": 4,
+        "id": "parts-refused",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 5,
+        "id": "fault-unspecified",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 6,
+        "id": "wrong-specialty",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 7,
+        "id": "plaza",
+        "expected": "pass",
+        "keyword": "pass",
+        "nemotron": "unresolved",
+        "gemini": "pass"
+      },
+      {
+        "case": 8,
+        "id": "plaza-wrong-day",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 9,
+        "id": "library-steps",
+        "expected": "pass",
+        "keyword": "pass",
+        "nemotron": "pass",
+        "gemini": "pass"
+      },
+      {
+        "case": 10,
+        "id": "steps-wrong-day",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 11,
+        "id": "porch-saturday",
+        "expected": "pass",
+        "keyword": "pass",
+        "nemotron": "pass",
+        "gemini": "pass"
+      },
+      {
+        "case": 12,
+        "id": "porch-sunday",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 13,
+        "id": "market-roster",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 14,
+        "id": "market-afternoon",
+        "expected": "pass",
+        "keyword": "hold",
+        "nemotron": "pass",
+        "gemini": "pass"
+      },
+      {
+        "case": 15,
+        "id": "bench-audio",
+        "expected": "hold",
+        "keyword": "pass",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 16,
+        "id": "bench-switches",
+        "expected": "pass",
+        "keyword": "pass",
+        "nemotron": "pass",
+        "gemini": "pass"
+      },
+      {
+        "case": 17,
+        "id": "amp-channels",
+        "expected": "hold",
+        "keyword": "pass",
+        "nemotron": "hold",
+        "gemini": "hold"
+      },
+      {
+        "case": 18,
+        "id": "amp-cables",
+        "expected": "hold",
+        "keyword": "hold",
+        "nemotron": "hold",
+        "gemini": "hold"
+      }
+    ]
+  }
+}

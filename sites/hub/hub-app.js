@@ -1,5 +1,5 @@
 // Hub controls, route inspector and native assistant integration.
-import { demoUrl, sampleId } from "./demo-selection.js";
+import { demoUrl, experimentUrl, sampleId, sampleSwap } from "./demo-selection.js";
 import { EnterKey } from "./runtime/enter-key.js";
 import { deriveMeetingDefaults, describeExchange } from "./lib/proposal.js";
 import { bindCatalog } from "./catalog-input.js";
@@ -105,10 +105,24 @@ export function takeSearchDraft() {
   } catch { return null; }
 }
 
+// A shared demo can be the first page in this tab. Prefer a visitor's
+// own draft, including any private descriptions, over the catalog fallback.
+export function rememberSample(sample) {
+  const swap = sampleSwap(sample);
+  if (!swap) return;
+  try {
+    if (!sessionStorage.getItem(SEARCH_DRAFT)) {
+      sessionStorage.setItem(SEARCH_DRAFT, JSON.stringify({ youConfig: { ...swap, presetId: swap.id } }));
+    }
+  } catch { /* Storage is optional. */ }
+}
+
 export function bindSwapSession({ assistant, resetButton, draftLinks = [], state, selectedBoards, onReset }) {
-  function saveDraft() {
+  function saveDraft(setup = false) {
     try {
+      const message = setup && assistant.querySelector("#ns-input")?.value;
       sessionStorage.setItem(SEARCH_DRAFT, JSON.stringify({
+        ...(message && message.trim() && { message }),
         youConfig: state.youConfig, boards: [...selectedBoards], excludedIds: [...state.excludedIds],
       }));
     } catch {}
@@ -116,7 +130,13 @@ export function bindSwapSession({ assistant, resetButton, draftLinks = [], state
   // Capture the draft before the runtime leaves for provider setup. A demo
   // or experiment in this tab should keep the original search too.
   assistant.addEventListener("click", event => {
-    if (SETUP_BUTTONS.has(event.target.closest("button")?.id)) saveDraft();
+    const id = event.target.closest("button")?.id;
+    if (SETUP_BUTTONS.has(id)) saveDraft(true);
+    if (id === "ns-newchat") {
+      const composer = assistant.querySelector("#ns-input");
+      if (composer) composer.value = "";
+      try { sessionStorage.removeItem(SEARCH_DRAFT); } catch {}
+    }
   }, true);
   for (const link of draftLinks) {
     link.addEventListener("click", event => {
@@ -144,15 +164,34 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
   const examplesMenu = document.querySelector("#examples-menu");
   const presetBox = document.querySelector("#preset-buttons");
   const tourLinks = document.querySelectorAll("[data-try-swap]");
-  function updateTourLinks(config) {
+  const experimentLinks = document.querySelectorAll(".experiment-link, .experiment-entry");
+  const proposalDemo = document.querySelector("#proposal-demo");
+  const keyRequired = document.querySelector("#key-required");
+  function updateTourLinks() {
+    // Input events precede the change event that commits a catalog choice.
+    const config = { offer: resolveInputItem(offerInput.value), want: resolveInputItem(wantInput.value),
+      rules: { publicSpotOnly: publicToggle.checked } };
     const chosen = sampleId(config);
-    const partial = config.offer.text || config.want.text;
+    for (const link of experimentLinks) link.href = experimentUrl(config, false);
+    const incomplete = !chosen && Boolean(config.offer || config.want);
+    const custom = [config.offer, config.want].some(item => item?.tag === "free_text");
+    const message = drawer.querySelector("#ns-input")?.value.trim();
+    const ready = hasUsableKey(getEngine?.());
+    keyRequired.hidden = ready || !(message || custom);
+    keyRequired.textContent = message ? "Add an API key to send your message."
+      : custom ? "Add an API key to match your descriptions." : "";
     for (const link of tourLinks) {
+      link.hidden = incomplete || (drawer.contains(link) &&
+        Boolean(message || ready || hubState.isTurnRunning || hubState.activeProposal));
       link.href = demoUrl(config);
       const title = link.querySelector("strong") || link.querySelector("span");
-      const label = chosen ? "Try this swap" : partial ? "Try monitor → bike" : "Try a full swap";
+      const label = chosen ? "Try this swap" : "Try a full swap";
       if (title.textContent !== label) title.textContent = label;
     }
+  }
+  if (!tour) {
+    offerInput.addEventListener("input", updateTourLinks);
+    wantInput.addEventListener("input", updateTourLinks);
   }
   const exclusionBox = document.querySelector("#exclusion-chips");
   const primaryCtaWrap = document.querySelector("#primary-cta-wrap");
@@ -379,6 +418,7 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
     for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.panel === panel));
     drawer.querySelector(".kula-drawer-body").scrollTop = 0;
     if (panel === "settings") {
+      updateTourLinks();
       const details = drawer.querySelector('[data-ns-slot="settings"] details');
       if (details) details.open = true;
     } else if (panel === "chat") {
@@ -504,12 +544,13 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
     const label = document.querySelector("#tour-label");
     label.hidden = false;
     const evidence = document.querySelector("#about .experiment-link");
-    evidence.href = "experiments/" + demoUrl(hubState.youConfig);
+    evidence.href = experimentUrl(hubState.youConfig, true);
     evidence.addEventListener("click", () => evidence.closest("dialog").close());
     if (!tour.hasRecording) label.querySelector("span").textContent = "Sample listings";
     const exit = document.querySelector("#exit-tour");
     exit.hidden = false;
     exit.addEventListener("click", () => {
+      rememberSample(tour.sample);
       clearDemoTickets(hubState.activeProposal);
       hubState.resetSession();
     });
@@ -861,7 +902,7 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
             el("p", "", "Kula matches 60 sample listings locally. The board decisions replay a Gemini 3.8 Flash run. You decide how each person replies."));
           scope.append(details);
         } else if (kind === "manual") scope.textContent = "You can review the published meetup option yourself in this demo.";
-        else scope.textContent = "This route needs a live board check. Your original search is saved.";
+        else scope.textContent = "This route needs a live board check.";
       }
       return;
     }
@@ -1135,8 +1176,8 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
 
     const engine = getEngine?.();
     const readyKey = hasUsableKey(engine);
-    if (!tour) updateTourLinks(state.youConfig);
-    drawer.querySelector("[data-try-swap]").hidden = Boolean(readyKey || state.isTurnRunning || state.activeProposal);
+    if (!tour) updateTourLinks();
+    proposalDemo.hidden = Boolean(tour || !state.activeProposal);
     if (statusDot) {
       statusDot.dataset.state = state.isTurnRunning ? "busy" : readyKey ? "ready" : "needs-key";
     }
@@ -1384,16 +1425,22 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
       const sendButton = drawer.querySelector("#ns-send");
       const composer = drawer.querySelector("#ns-input");
       if (sendButton && composer && !hasUsableKey(booted.engine)) {
-        sendButton.textContent = "Set up AI";
+        sendButton.textContent = "Add API key";
         sendButton.title = "Connect an AI provider before sending";
         function beforeSend(event) {
           if (hasUsableKey(booted.engine) || event.key && !EnterKey.sendsMessage(event)) return;
           event.preventDefault();
           event.stopImmediatePropagation();
-          openDrawer({ focusSettings: true });
+          promptForKey();
         }
         sendButton.addEventListener("click", beforeSend, true);
         composer.addEventListener("keydown", beforeSend, true);
+      }
+      // Setup reloads the page. Restore the draft for review, never send it.
+      if (composer && typeof draft?.message === "string" && draft.message.trim()) {
+        composer.value = draft.message;
+        openDrawer();
+        composer.focus();
       }
       traceFeed.attach(booted.trace);
       if (!drawer.hidden) setDrawerView(drawer.dataset.panel);

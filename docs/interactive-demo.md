@@ -10,11 +10,11 @@ Open [the demo](https://kula-hub.pages.dev/?tour=1) or choose **Try a full swap*
 
 You can accept the first proposal instead. If someone declines and there is no other route, restart the demo. No messages go to real participants.
 
-Open **Experiments** on the home page or use the Kula logo during a demo. **Back to demo** returns to the same example and step in that tab. If you revisit a saved demo from the home page, choose **Continue demo** or **Start over**. **Exit demo** clears the current example.
+Open **Experiments** on the home page or use the Kula logo during a demo. **Back to demo** returns to the same example and step in that tab. The decline experiment opens on the selected pair. Conditional routes get a separate simulation outside the exact-match counts. If you revisit a saved demo from the home page, choose **Continue demo** or **Start over**. **Exit demo** clears the current example.
 
 ## Other routes
 
-Choose **Examples**, select a pair, then choose **Try this swap**. You can also open this link in **Assistant → Settings** before adding a key. Your choice of catalog items and the public meetup setting carry over. Typed descriptions stay off demo links. If either item needs classification, the demo link names the monitor and bike example explicitly.
+Choose **Examples**, select a pair, then choose **Try this swap**. You can also open this link in **Assistant → Settings** before adding a key. Your choice of catalog items and the public meetup setting carry over. Custom descriptions and chat need an API key. Setup keeps your draft in this tab for you to review and send. Only catalog choices can open a matching sample.
 
 - **Tent → espresso maker** has three exact handoffs. Open a role and confirm to see the original tab update.
 - **Headphones → turntable** needs a public meeting if you keep the public-only rule. Select **Review meetup** to see Elena’s offer, then **Use this meetup** to choose it yourself. This is a manual choice. The member must still confirm.
