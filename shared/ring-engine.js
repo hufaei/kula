@@ -1,5 +1,5 @@
 // Deterministic, domain-agnostic multi-party swap ring finder.
-import { HANDOFF_MODES, HUB_USER_ID, isValidCategoryTag, labelForTag, offerCapability, repairNeed, supportsRepair } from "./catalog.js";
+import { HANDOFF_MODES, HUB_USER_ID, isValidCategoryTag, labelForTag, offerCapability, PRESCREEN_VERDICTS, repairNeed, supportsRepair } from "./catalog.js";
 
 export function makeYouListing(hubInput) {
   const publicSpotOnly = Boolean(hubInput?.rules?.publicSpotOnly);
@@ -37,7 +37,7 @@ export function validatePrescreenRecord(record, listingsById, validYouId = HUB_U
   if (typeof want_id !== "string" || (want_id !== validYouId && !listingsById.has(want_id))) {
     return { ok: false, reason: `Unknown want_id: ${want_id}` };
   }
-  if (verdict !== "pass" && verdict !== "fail") {
+  if (!PRESCREEN_VERDICTS.includes(verdict)) {
     return { ok: false, reason: `Invalid verdict: ${verdict}` };
   }
   const offer = listingsById.get(offer_id);
@@ -61,10 +61,10 @@ export function validatePrescreenRecord(record, listingsById, validYouId = HUB_U
   }
   const cleanTerms = typeof terms === "string" ? terms.trim() : "";
   if (!cleanTerms || cleanTerms.length > 200) {
-    return { ok: false, reason: "A failed check requires a 1–200 character reason." };
+    return { ok: false, reason: "A conflict or clarification requires a 1–200 character reason." };
   }
-  if (clause_id != null && clause_id !== "" && !clause) {
-    return { ok: false, reason: `clause_id ${clause_id} does not belong to ${offer_id}` };
+  if (clause_id != null && clause_id !== "") {
+    return { ok: false, reason: "Only a pass may select a clause." };
   }
   return { ok: true, record: { ...record, terms: cleanTerms } };
 }
@@ -110,7 +110,21 @@ function canUseClause(from, to, clause) {
   if (!from.offer || !to.want) return false;
   if (buildPrescreenPrompt(from, to).endsWith(INCOMPLETE)) return false;
   const day = requiredDay(to.want);
-  if (day && !clause.text.toLowerCase().includes(day.toLowerCase())) return false;
+  if (day) {
+    const mentions = text => DAYS.filter(({ day }) => new RegExp("\\b" + day + "\\b", "i").test(text));
+    const dates = mentions(clause.text);
+    if (!dates.some(d => d.day === day)) return false;
+    // For alternative dates, never borrow a public venue from another day.
+    // Leave ambiguous schedules open for clarification.
+    if (dates.length > 1 && to.rules?.publicSpotOnly && from.handoff === HANDOFF_MODES.DOORSTEP) {
+      const sameDay = clause.text.split(/[.!?;\n]+/).filter(part => {
+        const days = mentions(part);
+        return days.length === 1 && days[0].day === day;
+      });
+      if (!sameDay.some(part => /\b(public|library|plaza|market|park|station|square)\b/i.test(part)
+        && !/\b(no|not|never|only at home|can['’]t|cannot)\b/i.test(part))) return false;
+    }
+  }
   const need = repairNeed(to);
   return !need || from.offer.tag === to.want.tag || supportsRepair(from.offer, need, clause.text);
 }
@@ -142,11 +156,14 @@ function classifyEdge(from, to, prescreenMap) {
   const key = `${from.id}->${to.id}`;
   const ps = kind === "exact" ? null : prescreenMap.get(key) || null;
   let status = kind === "exact" ? "exact" : "open_gap";
-  if (kind !== "exact" && ps) {
-    status = ps.verdict === "pass" ? "prescreened_pass" : "prescreened_fail";
-    reason = ps.verdict === "fail"
-      ? `Pre-screen did not pass: ${ps.terms}`
-      : `Pre-screen passed: ${ps.terms}`;
+  if (ps?.verdict === "pass") {
+    status = "prescreened_pass";
+    reason = `Pre-screen passed: ${ps.terms}`;
+  } else if (ps?.verdict === "fail") {
+    status = "prescreened_fail";
+    reason = `Pre-screen did not pass: ${ps.terms}`;
+  } else if (ps?.verdict === "clarify") {
+    reason = `Needs clarification: ${ps.terms}`;
   }
 
   const edge = {

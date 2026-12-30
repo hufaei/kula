@@ -108,7 +108,7 @@ On **Kula’s fictional boards**, we ran all 992 ordered offer and request combi
 
 **After a refusal** we removed one invitee at a time from each first exact route. Of [528 simulated declines](sites/hub/experiments/data/one-decline.csv), **301** left another exact route, **175** needed checks and **52** left no route. For 125 of the 242 queries, a backup exact route existed for every individual refusal. [Try changing who declines](https://kula-hub.pages.dev/experiments/#declines).
 
-**Can a board distinguish a faulty trigger from broken gears?** In [ten fictional checks](experiments/README.md), tags alone got 6 right and keyword rules got 9. In [one OpenRouter run](sites/hub/experiments/data/board-run.json), the board agent got 6 right, passed one unspecified fault that the Hub blocked and returned no verified verdict for 3 meetups. We wrote the cases and rules. This small comparison cannot establish an advantage for AI.
+**Can the board tell which day works?** We kept [10 original checks and added 8 paired cases](experiments/README.md). Each pair changes only the published condition. In one run Gemini 3.8 Flash got 10/10 and 8/8 on the binary decision. Nemotron 3.5 Lightning got 8/10 and 7/8. Keyword rules got 9/10 and 4/8. Nemotron mistakenly accepted Sunday porch pickup for a public meetup. The Hub missed it too. [Offline replay](sites/hub/experiments/data/comparison.json) shows the later Hub fix separately. The examples are small, fictional and hand-labeled.
 
 ## How It Works
 
@@ -147,7 +147,7 @@ flowchart LR
 
 The form owns the selected items and meetup rule. A search can classify an unresolved description using a valid category and tag pair. Change an existing item or meetup rule with **Edit**. Each website action declares its input and public result schemas. The four partner tools use the runtime’s single text request field.
 
-The Hub matches each pre-screen to the requested board, offer and recipient. A passing check identifies a published clause. The Hub can veto an unsupported repair even if a board approves it. Unknown repair symptoms can remain unmatched. Both parties see the same task, conditions for paying for parts and original clause. Meeting times are suggestions. Repairs have a separate appointment.
+The [board check](sites/hub/board-check.js) reads the terms for the pending pair. The model sees the public evidence and a short question. The browser supplies the listing IDs. One invalid decision can be corrected once, before submission. An incomplete or conflicting receipt stops the check. A board can request more information without rejecting the route. The Hub matches each pre-screen to the requested board, offer and recipient. A passing check identifies a published clause. The Hub can veto an unsupported repair even if a board approves it. Unknown repair symptoms can remain unmatched. Both parties see the same task, conditions for paying for parts and original clause. Meeting times are suggestions. Repairs have a separate appointment.
 
 For catalog items, the [Hub workflow](sites/hub/workflow-runner.js) asks the broker to select board tools once. Each approved board runs its own agent. The map counts replies as they arrive, then the browser matches the listings. **Ask boards to check** sends the displayed questions directly to the relevant board agents. **Retry open checks** requests only missing checks for the current route. Chat and searches that need free-text mapping use the ordinary agent loop.
 

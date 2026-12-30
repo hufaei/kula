@@ -104,7 +104,7 @@ export async function attachMockLlm(context, { decide = defaultDecide, leakPatte
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
       },
-      body: formatSse(chunks),
+      body: formatSse(chunks.map(chunk => ({ ...chunk, model: "kula-scripted-fixture" }))),
     });
   });
 

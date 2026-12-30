@@ -179,53 +179,94 @@
     </section>
 
     <section id="checks" aria-labelledby="scope" class="section">
-      <h2 id="scope">What can a tag miss?</h2>
-      <p>A drill with a faulty trigger and one with broken gears both have the tag “Cordless drill fix”. A soldering bench can check the switch. Its offer says nothing about replacing gears.</p>
-      <p class="note">We compared three methods on ten hand-labeled examples. The board agent used NVIDIA Nemotron 3.5 Lightning in one run.</p>
-      <table id="scores">
-        <caption>Decisions compared with ten hand-labeled examples</caption>
-        <thead>
-          <tr><th scope="col">Method</th><th scope="col">Correct</th><th scope="col">False pass</th><th scope="col">False fail</th><th scope="col">Open</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Tags only</th><td>6</td><td>2</td><td>2</td><td>0</td></tr>
-          <tr><th scope="row">Keyword rules</th><td>9</td><td>1</td><td>0</td><td>0</td></tr>
-          <tr><th scope="row">Board agent</th><td>6</td><td>1</td><td>0</td><td>3</td></tr>
-        </tbody>
-      </table>
-      <p class="note">The agent distinguished the switch from the gearbox, but passed a drill with no fault described. The Hub blocked that pass. Three meetup checks stayed open because we had no verified verdict.</p>
-      <details id="decisions" hidden>
-        <summary>Inspect the ten decisions</summary>
-        <select id="case-picker" aria-label="Choose a fictional request">
-          <option value="drill-switch">1. Drill · faulty trigger</option>
-          <option value="drill-gearbox">2. Drill · broken gears</option>
-          <option value="amplifier-hum">3. Amplifier · hum</option>
-          <option value="parts-refused">4. Drill · won’t pay for parts</option>
-          <option value="fault-unspecified">5. Drill · no symptom given</option>
-          <option value="wrong-specialty">6. Drill · bicycle specialist</option>
-          <option value="plaza">7. Library plaza · public meetup</option>
-          <option value="plaza-wrong-day">8. Library plaza · Sunday only</option>
-          <option value="library-steps">9. Library steps · public meetup</option>
-          <option value="steps-wrong-day">10. Library steps · Saturday only</option>
-        </select>
-        <div aria-live="polite" aria-atomic="true">
-          <dl class="verdicts">
-            <div><dt>Expected</dt><dd id="expected"></dd></div>
-            <div><dt>Tags</dt><dd id="tag-result"></dd></div>
-            <div><dt>Rules</dt><dd id="rules-result"></dd></div>
-            <div><dt>Agent</dt><dd id="agent-result"></dd></div>
-          </dl>
-          <p id="case-reason"></p>
-          <p id="case-veto" hidden>The Hub blocked this pass. The repair needs a specific symptom.</p>
-          <p id="case-open" hidden>No verified agent decision came back.</p>
+      <h2 id="scope">Can the board read the fine print?</h2>
+      <p>A buyer needs a public handoff on Sunday. The bike is available at the library on Saturday and on a private porch on Sunday. A keyword rule finds both “library” and “Sunday” and passes the request.</p>
+      <p class="note">We tried two simple rules and two board models on ten fictional requests. We then added four pairs of cases. In each pair, only the public terms change.</p>
+      <p id="check-status" class="note" role="status">See the <a href="#sources">recorded decisions</a> for each case.</p>
+      <div id="decisions" hidden>
+        <table id="scores">
+          <caption>Correct checks by method, case set and scoring rule</caption>
+          <colgroup></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>
+          <thead>
+            <tr><th rowspan="2" scope="col">Method</th><th colspan="2" scope="colgroup">Original 10</th><th colspan="2" scope="colgroup">New 8</th></tr>
+            <tr><th scope="col">Binary</th><th scope="col">3-way</th><th scope="col">Binary</th><th scope="col">3-way</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="note">The <strong>binary score</strong> counts correct decisions to pass or hold. “Fail” and “clarify” both count as a hold. The <strong>3-way score</strong> requires “fail” for a conflict and “clarify” for missing information. Only the models can ask for clarification.</p>
+        <p class="note">We scored each decision before the Hub could block it. An open check has no verified decision and earns no credit in either score.</p>
+
+        <div class="inspection">
+          <label for="case-picker">Inspect a check</label>
+          <select id="case-picker">
+            <optgroup label="Original 10">
+              <option value="drill-switch">1. Drill · faulty trigger</option>
+              <option value="drill-gearbox">2. Drill · broken gears</option>
+              <option value="amplifier-hum">3. Amplifier · hum</option>
+              <option value="parts-refused">4. Drill · won’t pay for parts</option>
+              <option value="fault-unspecified">5. Drill · no symptom given</option>
+              <option value="wrong-specialty">6. Drill · bicycle specialist</option>
+              <option value="plaza">7. Library plaza · public meetup</option>
+              <option value="plaza-wrong-day">8. Library plaza · Sunday only</option>
+              <option value="library-steps">9. Library steps · public meetup</option>
+              <option value="steps-wrong-day">10. Library steps · Saturday only</option>
+            </optgroup>
+            <optgroup label="New 8">
+              <option value="porch-saturday">11. Bike · porch on Saturday</option>
+              <option value="porch-sunday" selected>12. Bike · porch on Sunday</option>
+              <option value="market-roster">13. Market · schedule pending</option>
+              <option value="market-afternoon">14. Market · afternoon pickup</option>
+              <option value="bench-audio">15. Drill · audio jobs only</option>
+              <option value="bench-switches">16. Drill · trigger test</option>
+              <option value="amp-channels">17. Amplifier · one channel</option>
+              <option value="amp-cables">18. Amplifier · external cables</option>
+            </optgroup>
+          </select>
+          <div aria-live="polite" aria-atomic="true">
+            <div class="case-facts">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
+              <div>
+                <p><strong>Request</strong> <span id="case-request"></span></p>
+                <p><strong>Offer</strong> <span id="case-offer"></span></p>
+              </div>
+            </div>
+            <blockquote id="case-clause" aria-label="Published terms"></blockquote>
+            <dl class="verdicts">
+              <div><dt>Tags</dt><dd id="tag-result"></dd></div>
+              <div><dt>Rules</dt><dd id="rules-result"></dd></div>
+              <div><dt>Nemotron</dt><dd id="nemotron-result"></dd></div>
+              <div><dt>Gemini</dt><dd id="gemini-result"></dd></div>
+            </dl>
+            <p class="note"><strong id="expected"></strong> <span id="case-reason"></span></p>
+            <p class="note" id="case-veto" hidden></p>
+          </div>
         </div>
-      </details>
+        <details>
+          <summary>Which errors did each method make?</summary>
+          <p>A false pass advances a request that should wait or fail. A missed pass holds back a compatible request. The last column counts checks without a verified decision.</p>
+          <table id="errors">
+            <caption>Binary errors by case set</caption>
+            <thead>
+              <tr><th scope="col">Method</th><th scope="col">False passes</th><th scope="col">Missed passes</th><th scope="col">Open</th></tr>
+            </thead>
+            <tbody><tr><th colspan="4" scope="rowgroup">Original 10</th></tr></tbody>
+            <tbody><tr><th colspan="4" scope="rowgroup">New 8</th></tr></tbody>
+          </table>
+        </details>
+        <details>
+          <summary>What changed on the original ten?</summary>
+          <p id="prior-scores"></p>
+          <p>The first agents had to look up the terms and copy listing IDs. Kula now handles both steps and lets the model ask for clarification. We kept the original binary labels. A drill with no symptoms still needs to wait, so its 3-way label is “clarify”.</p>
+          <p>We ran each model once per version. We can’t tell how much of the difference came from the workflow changes or from run-to-run variation.</p>
+          <p>Earlier files · <a href="data/prior-semantic.json" download>Cases</a> · <a href="data/prior-openrouter.json" download>Nemotron</a> · <a href="data/prior-gemini.json" download>Gemini</a></p>
+        </details>
+      </div>
       <details>
-        <summary>How did we label the ten checks?</summary>
-        <p>We wrote ten fictional cases covering repair skills, parts costs and public meetups. A pass means the published terms plausibly cover the request. Missing details or conflicting conditions count as a fail.</p>
-        <p>Tags alone pass any two identical tags. The keyword rules check for repair symptoms or a public location and compatible day. They missed a refusal to pay for parts. We chose the examples and wrote the rules ourselves. A test this small cannot establish a general AI benefit.</p>
-        <p>We scored each board decision before the Hub checked it. The agent saw the request and published terms. We kept the expected answers out of its prompts.</p>
-        <a href="data/semantic.json" download>Requests and labels (JSON)</a> · <a href="data/board-run.json" download>Recorded decisions (JSON)</a>
+        <summary>How did we label and run the checks?</summary>
+        <p>A pass means the offer plausibly covers the request, subject to its conditions. A repair can pass if the requester hasn’t refused to pay for required parts. A wrong day, an unsupported skill or a refusal to cover required costs is a conflict. A pass leaves the final decision to the member.</p>
+        <p>The first rule passes matching tags. The second looks for a library and the requested weekend day, or a soldering offer and a compatible symptom. We kept both rules fixed for the new cases.</p>
+        <p>Each model saw the same request summary and public evidence in a fresh session. We withheld our labels and explanations. We used NVIDIA Nemotron 3.5 Lightning and Google Gemini 3.8 Flash.</p>
+        <p>We wrote the cases, labels and rules ourselves. This small comparison can expose specific mistakes. It cannot establish a general advantage for AI.</p>
       </details>
     </section>
 
@@ -238,7 +279,9 @@
         <a href="data/coverage.csv" download>Demo queries (CSV)</a>
         <a href="data/one-decline.csv" download>Single declines (CSV)</a>
         <a href="data/semantic.json" download>Labels and rules (JSON)</a>
-        <a href="data/board-run.json" download>Board run (JSON)</a>
+        <a href="data/board-run.json" download>Nemotron run (JSON)</a>
+        <a href="data/gemini-run.json" download>Gemini run (JSON)</a>
+        <a href="data/comparison.json" download>Timing and replay (JSON)</a>
       </nav>
       <a class="back" href="../">Back to Kula</a>
     </section>

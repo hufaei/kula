@@ -649,6 +649,17 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
       state.clearExclusions();
       return;
     }
+    if (state.clarification) {
+      if (state.clarification.toId === "you") {
+        editing = true;
+        render(state);
+        wantInput.focus();
+      } else {
+        selectedNode = null;
+        state.excludeMember(state.clarification.fromId);
+      }
+      return;
+    }
     if (stage === "failed_prescreen" && !state.retryGaps.length) {
       const firstFail = [...state.failedGapAttempts.values()][0]?.gap || state.lastRingResult?.failedGaps?.[0];
       selectedNode = null;
@@ -855,12 +866,13 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
       scope.textContent = "Kula will use the listings already in this browser.";
       return;
     }
+    if (state.clarification) return;
     const gaps = state.stage === "failed_prescreen" ? state.retryGaps : state.lastRingResult?.gaps;
     if (gaps?.length) {
       const details = el("details", "kula-disclosure");
       details.open = Boolean(expanded);
-      details.append(el("summary", "", "What will AI see?"));
-      details.append(el("p", "", "Each board checks its question against the offer, meetup options and published terms. Nobody has agreed yet."));
+      details.append(el("summary", "", "What will each board receive?"));
+      details.append(el("p", "", "The board uses the two listing IDs. Its model sees the question and public terms without those IDs."));
       for (const gap of gaps) {
         const offer = state.offersByCommunity.get(gap.fromCommunity)?.find(l => l.id === gap.fromId);
         details.append(el("strong", "", COMMUNITY_META[gap.fromCommunity].shortName), el("p", "", gap.prescreenPrompt));
@@ -1009,12 +1021,14 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
       for (const gap of state.lastRingResult.failedGaps) failures.push({ gap, kind: "terms", reason: gap.reason });
     }
     if (!gaps.length && !failures.length) return;
-    const heading = checks ? "Checking this route…" : failures.length
+    const heading = checks ? "Checking this route…" : state.clarification ? "More detail needed" : failures.length
       ? (state.retryGaps.length ? "Checks still open" : "Conditions don’t match")
       : gaps.length === 1 ? "One detail to check" : `${gaps.length === 2 ? "Two" : gaps.length} details to check`;
     gapListSlot.append(el("h2", "kula-serif-title", heading));
     const ul = el("ul", "kula-gap-list");
-    const items = failures.length ? failures : gaps.map(gap => ({ gap }));
+    const items = state.clarification
+      ? gaps.filter(g => g.prescreen?.verdict === "clarify").map(gap => ({ gap, kind: "clarify", reason: gap.prescreen.terms }))
+      : failures.length ? failures : gaps.map(gap => ({ gap }));
     for (const { gap, kind, reason } of items) {
       const from = state.memberNameForId(gap.fromId);
       const to = state.memberNameForId(gap.toId);
@@ -1023,11 +1037,13 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
       li.dataset.memberId = gap.fromId;
       const top = el("div", "kula-gap-item-head");
       const category = gap.kind === "policy_gap" ? "Meetup" : "Item match";
-      const labels = { consent: "Permission", billing: "AI credit", connection: "Connection", terms: "Mismatch", missing: "Incomplete" };
+      const labels = { clarify: "Question", invalid_decision: "Invalid reply", receipt: "Unverified",
+        model: "No decision", concession: "Unverified terms", unavailable: "Unavailable",
+        consent: "Permission", billing: "AI credit", connection: "Connection", terms: "Mismatch", missing: "Incomplete" };
       const progress = checks?.get(`${gap.fromId}->${gap.toId}`);
       const stages = {
         waiting: "Waiting", checking: "Checking…", skipped: "Skipped", error: "No reply",
-        replied: "Replied", pass: "✓ Pre-screened", fail: "Mismatch",
+        replied: "Replied", pass: "✓ Pre-screened", fail: "Mismatch", clarify: "Question",
       };
       const pair = `${from} → ${to}`;
       top.append(!kind && node ? memberButton(node, pair) : el("strong", "", pair),
@@ -1157,6 +1173,9 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
       primaryCta.textContent = "View updated swap";
     } else if (state.stage === "idle") {
       primaryCta.textContent = hasIssues ? "Review board requests" : "Find a swap";
+    } else if (state.clarification) {
+      primaryCta.textContent = state.clarification.toId === "you" ? "Edit what you need"
+        : `Exclude ${state.memberNameForId(state.clarification.fromId)} & reroute`;
     } else if (state.stage === "gaps") {
       const n = new Set(state.lastRingResult.gaps.map(g => g.fromCommunity)).size;
       primaryCta.textContent = `Ask ${n} ${n === 1 ? "board" : "boards"} to check`;

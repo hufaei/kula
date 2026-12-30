@@ -1,5 +1,6 @@
 // Domain-agnostic swap catalog, handoff enums, community metadata, and Hub presets.
 export const HUB_USER_ID = "you";
+export const PRESCREEN_VERDICTS = ["pass", "fail", "clarify"];
 
 export const HANDOFF_MODES = {
   DOORSTEP: "doorstep_pickup",

@@ -53,6 +53,12 @@ function makeDecider({ failMaple = false } = {}) {
     const sys = String((body.messages || []).find(m => m.role === "system")?.content || "");
     const userText = lastUserMessage(body);
 
+    if (offered.length === 1 && offered[0] === "website_submit_prescreen") {
+      const reject = failMaple && JSON.parse(userText).offer_tag === "commuter_bike";
+      const args = reject ? { verdict: "fail", clause_id: "", terms: "No public meetup." }
+        : { verdict: "pass", clause_id: "c1" };
+      return { toolCalls: [{ name: offered[0], args }] };
+    }
     // Community swap_desk agent
     if (offered.includes("website_list_open_offers")) {
       if (/check concessions|submit_prescreen|pre-screen|fixit-01|maple-01/i.test(userText)) {

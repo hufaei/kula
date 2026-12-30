@@ -119,31 +119,111 @@ async function showDeclines() {
   document.querySelector(".replay").hidden = false;
 }
 
-// Compare the board's recorded decision with both baselines before any Hub veto.
+// Keep missing receipts in the denominator. Score decisions before any Hub veto.
+function scoreChecks(rows, results) {
+  const score = { correct: 0, exact: 0, falsePass: 0, falseFail: 0, unresolved: 0 };
+  for (const row of rows) {
+    const { verdict, verified } = results.get(row.id);
+    if (verdict === "unresolved") {
+      score.unresolved++;
+      continue;
+    }
+    if (!verified || !["pass", "fail", "clarify"].includes(verdict)) throw new Error("Invalid board result.");
+    if (verdict === row.expectedAction) score.exact++;
+    const binary = verdict === "clarify" ? "fail" : verdict;
+    if (binary === row.expected) score.correct++;
+    else if (binary === "pass") score.falsePass++;
+    else score.falseFail++;
+  }
+  return score;
+}
+
+function addScoreRow(body, method, values) {
+  const tr = body.insertRow();
+  const th = document.createElement("th");
+  th.scope = "row";
+  th.textContent = method;
+  tr.append(th);
+  for (const value of values) tr.insertCell().textContent = value;
+}
+
 async function showDecisions() {
-  const [{ rows }, { results }] = await Promise.all(["semantic", "board-run"].map(async file => {
+  const files = ["semantic", "comparison", "board-run", "gemini-run", "prior-openrouter", "prior-gemini"];
+  const [original, comparison, ...runs] = await Promise.all(files.map(async file => {
     const response = await fetch(`data/${file}.json`);
     if (!response.ok) throw new Error("Cannot load case results.");
     return response.json();
   }));
+  const { drawItem } = await import("../lib/pixel-items.js");
+  const groups = [original, original.contrast];
+  const cases = groups.flatMap(group => group.rows);
   const picker = document.querySelector("#case-picker");
-  const cases = new Map(rows.map(row => [row.id, row]));
-  const decisions = new Map(results.map(row => [row.id, row]));
-  if ([...picker.options].some(o => !cases.has(o.value) || !decisions.has(o.value))) return;
-  const labels = { pass: "Pass", fail: "Fail", unresolved: "Open" };
+  if (cases.length !== picker.options.length || cases.some((row, i) => row.id !== picker.options[i].value)) {
+    throw new Error("Case list changed.");
+  }
+  const [nemotron, gemini, oldNemotron, oldGemini] = runs.map(({ results }, i) => {
+    const expected = i < 2 ? cases : original.rows;
+    if (expected.length !== results.length || results.some((r, j) => r.id !== expected[j].id)) {
+      throw new Error("Recorded decisions do not match the case list.");
+    }
+    return new Map(results.map(r => [r.id, r]));
+  });
+  const models = { Nemotron: nemotron, Gemini: gemini };
+  const methods = {
+    "Tags only": groups.map(group => group.tagOnly),
+    "Keyword rules": groups.map(group => group.rules),
+    Nemotron: groups.map(group => scoreChecks(group.rows, nemotron)),
+    Gemini: groups.map(group => scoreChecks(group.rows, gemini)),
+  };
+  const scores = document.querySelector("#scores tbody");
+  const errors = document.querySelectorAll("#errors tbody");
+  for (const [method, results] of Object.entries(methods)) {
+    addScoreRow(scores, method, results.flatMap(({ correct, exact }, i) => [
+      correct + "/" + groups[i].cases, exact === undefined ? "—" : exact + "/" + groups[i].cases,
+    ]));
+    results.forEach(({ falsePass, falseFail, unresolved }, i) =>
+      addScoreRow(errors[i], method, [falsePass, falseFail, unresolved]));
+  }
+  const before = [oldNemotron, oldGemini];
+  document.querySelector("#prior-scores").textContent = "Binary scores · " + Object.keys(models).map((name, i) => {
+    const old = scoreChecks(original.rows, before[i]);
+    const now = methods[name][0];
+    const open = old.unresolved || now.unresolved ? ` (${old.unresolved} → ${now.unresolved} open)` : "";
+    return `${name} scored ${old.correct}/10 before and ${now.correct}/10 now${open}.`;
+  }).join(" ");
+
+  const labels = { pass: "Pass", fail: "Fail", clarify: "Clarify", unresolved: "Open" };
   function inspect() {
-    const row = cases.get(picker.value);
-    const board = decisions.get(picker.value);
-    document.querySelector("#expected").textContent = labels[row.expected];
+    const row = cases[picker.selectedIndex];
+    const { offer_tag, capability, handoff, concessions } = row.terms;
+    drawItem(document.querySelector(".case-facts path"), offer_tag);
+    document.querySelector("#case-request").textContent = row.request.split(": ")[1];
+    document.querySelector("#case-offer").textContent = capability + " · " + handoff.replaceAll("_", " ") + " by default";
+    document.querySelector("#case-clause").textContent = concessions.map(c => "“" + c.text + "”").join(" ");
+    document.querySelector("#expected").textContent = "Expected “" + row.expectedAction + "”";
+    document.querySelector("#case-reason").textContent = row.reason;
     document.querySelector("#tag-result").textContent = labels[row.tagOnly];
     document.querySelector("#rules-result").textContent = labels[row.rules];
-    document.querySelector("#agent-result").textContent = labels[board.verdict];
-    document.querySelector("#case-reason").textContent = row.reason;
-    document.querySelector("#case-veto").hidden = board.verdict !== "pass" || board.hubAccepted !== false;
-    document.querySelector("#case-open").hidden = board.verdict !== "unresolved";
+    const checks = [];
+    for (const [name, results] of Object.entries(models)) {
+      const { verdict, hubAccepted } = results.get(row.id);
+      document.getElementById(name.toLowerCase() + "-result").textContent = labels[verdict];
+      if (verdict === "pass" && (!hubAccepted || row.expected !== "pass")) {
+        const decision = row.expected === "pass" ? "pass" : "false pass";
+        checks.push(`In this run the Hub ${hubAccepted ? "accepted" : "blocked"} ${name}’s ${decision}.`);
+      }
+    }
+    for (const { originalAfter, contrast } of comparison) {
+      const change = [...originalAfter.replayChanges, ...contrast.replayChanges].find(r => r.id === row.id);
+      if (change && !change.replayAccepted) checks.push("In offline replay, the updated Hub blocked it. The score above is unchanged.");
+    }
+    const veto = document.querySelector("#case-veto");
+    veto.hidden = !checks.length;
+    veto.textContent = checks.join(" ");
   }
   picker.addEventListener("change", inspect);
   inspect();
+  document.querySelector("#check-status").hidden = true;
   document.querySelector("#decisions").hidden = false;
 }
 

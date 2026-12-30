@@ -1,6 +1,6 @@
 # Kula matching experiments
 
-[Explore the results](https://kula-hub.pages.dev/experiments/) or [download the experiment package](https://kula-hub.pages.dev/experiments/kula-experiments.zip). The historical lists count **people**. The fictional boards count **queries**, then **single declines**. A separate test compares decisions on ten hand-labeled requests. None measures completed exchanges.
+[Explore the results](https://kula-hub.pages.dev/experiments/) or [download the experiment package](https://kula-hub.pages.dev/experiments/kula-experiments.zip). The historical lists count **people**. The fictional boards count **queries**, then **single declines**. A separate test compares decisions on 10 original and 8 additional hand-labeled cases. None measures completed exchanges.
 
 ## Reproduce the results
 
@@ -35,12 +35,15 @@ diff -u sites/hub/experiments/data/one-decline.csv declines.csv
 
 ### Board checks
 
-The first command rebuilds both deterministic comparisons. The last scores the saved model decisions offline. It does not call a provider.
+Rebuild both baselines, score each saved run and compare it with the prior version. All commands in this block work offline.
 
 ```sh
 node experiments/demo/semantic.mjs > repeated.json
 diff -u sites/hub/experiments/data/semantic.json repeated.json
 node experiments/demo/semantic.mjs sites/hub/experiments/data/board-run.json
+node experiments/demo/semantic.mjs sites/hub/experiments/data/gemini-run.json
+node experiments/demo/compare.mjs > comparison.json
+diff -u sites/hub/experiments/data/comparison.json comparison.json
 ```
 
 ## Historical exchange lists
@@ -99,35 +102,48 @@ For each of the **242 initially exact queries**, take the engine’s first route
 
 The 51 pairs, 96 three-person routes and 95 four-person routes contribute one, two and three cases each. Counting each query once, **125 of 242** retained an exact route for every possible single decline on that first route. Another 34 retained one for some declines and 83 never retained one. The script checks that each exact alternative exists in the original list of exact routes and omits the declining member. These are exhaustive scenarios for this catalog and ranking. They give no estimate of refusal or recovery probabilities in real communities.
 
-## Ten checks against published terms
+## Board decisions on published terms
 
-We wrote four positive and six negative cases in `experiments/demo/semantic-cases.json` before running the board agents. Each isolates one gap in a two- or three-person route with exact other steps. The engine creates the request and the board returns its actual published terms. A pass means the offer plausibly covers the request under its stated conditions. A fail means conflict or insufficient evidence. Neither is a member decision.
+A requester can only meet in public on Sunday. A bike owner offers porch pickup on Sunday or the public plaza on Saturday. Can they exchange? One model passed this request. The Hub originally accepted it too.
 
-The first two cases hold the provider, requester, tag and parts offer fixed. Only the description changes, from an intermittent drill trigger to a cracked mechanical gearbox. Other controls cover a wrong specialty, no fault description, refusal to cover parts and public meetups on incompatible days.
+We kept the original ten requests, public evidence, binary labels and baseline rules. The next eight are four pairs. Within each pair only the published clause changes. They test alternate pickup dates, uncertain availability, limits on repair work and conditional diagnosis. We wrote the cases and labels in `experiments/demo/semantic-cases.json` before running the models. These are fictional fixtures. Neither model saw our labels, case IDs, scoring rules or explanations.
 
-- **Tags alone** pass equal tags. They miss both plausible repairs and accept two incompatible meetup days.
-- **Keyword rules** look for a library and the requested weekend day on equal tags. For repair gaps they check for soldering, an electrical symptom and no mechanical fault. These rules miss the requester’s refusal to pay for parts.
-- **Board agent** uses one isolated local runtime session per case. Only the generated request goes to the board, with no labels, reasons or prior conversation. We require a successful terms lookup and a later matching submission from a verified model turn. Errors and missing receipts stay unresolved. We score the board verdict before any separate Hub veto, which is recorded as `hubAccepted: false`.
+### One run per model on each version
 
-One OpenRouter run on December 30, 2026 used `nvidia/nemotron-3.5-lightning:free`. Every row below covers all ten cases. “Open” means there was no verified decision to score.
-
-| Method | Correct | False pass | False fail | Open |
+| Method | Original 10, binary | Original 10, three-way | Additional 8, binary | Additional 8, three-way |
 |---|---:|---:|---:|---:|
-| Tags alone | 6 | 2 | 2 | 0 |
-| Keyword rules | 9 | 1 | 0 | 0 |
-| Board agent | 6 | 1 | 0 | 3 |
+| Tags alone | 6 | — | 5 | — |
+| Keyword rules | 9 | — | 4 | — |
+| Nemotron 3.5 Lightning, free | 8 | 8 | 7 | 6 |
+| Gemini 3.8 Flash | 10 | 10 | 8 | 8 |
 
-The board agent distinguished the trigger from the gearbox and caught the parts conflict. It passed a drill with no fault described. The Hub blocked that pass. Both unrestricted public meetup checks and the Saturday-only request for a Sunday handoff remained open. We kept all three in the denominator.
+The binary score compares **pass** with **hold**. A conflict and a request for more detail both hold the swap. A missing or unverified answer always loses a point. The three-way score requires the specific decision to pass, fail or clarify. For example, an unspecified drill fault needs clarification. We score the board before any Hub veto. A pass permits a proposal, which still needs member approval.
 
-Each result includes a fingerprint of the request, supplier terms, requested tag and board network. The scorer checks the full case order, fingerprints, listing IDs and clause IDs. A local JSON file cannot prove authorship. The export omits provider text, failure explanations, private messages and credentials. Timing includes any client pacing.
+Tags alone pass equal tags. The keyword rule looks for a library and any required weekend day on equal tags. For repairs it looks for soldering and electrical symptoms and excludes mechanical faults. Neither baseline can request clarification.
 
-We wrote the rules and chose the ten cases ourselves. These examples can expose mistakes, but one small run cannot establish a general advantage for a model or predict how often swaps succeed.
+| Original 10 only | Binary before → after | Unresolved before → after | Total seconds before → after | Calls after |
+|---|---:|---:|---:|---:|
+| Nemotron | 6 → 8 | 3 → 1 | 248.263 → 92.441 | 11 |
+| Gemini | 9 → 10 | 0 → 0 | 173.353 → 44.844 | 10 |
+
+Each case uses an isolated local board with real model inference. Times sum serial case durations, including client pacing. They exclude a five-site search and human decisions. Prior exports omitted call counts. Network load and sampling vary. This small, hand-labeled comparison cannot establish typical latency, general accuracy or how much each change contributed.
+
+### Reading the evidence
+
+- The original version asked models to look up the terms and copy listing IDs. The new board runner reads the terms first. Only the short question and public evidence go to the model. It may correct invalid arguments once. Code binds the two IDs and submits at most once. The collector checks the responding model, action order, public receipt and private record.
+- Nemotron returned invalid decisions twice on `plaza`. No submission occurred. It also passed `fault-unspecified`, which the Hub blocked, and rejected `market-roster` instead of asking which day works. Gemini correctly allowed inspection of the humming amplifier, which it had rejected before.
+- **After the measurement**, we tightened the Hub check for public meetups with several alternative days. An explicit day and public venue must appear together. Ambiguous wording can remain open. Offline replay now blocks Nemotron’s `porch-sunday` pass. The recorded `hubAccepted` remains true. The separate `replayChanges` list reports the difference. Scores still count both of Nemotron’s false passes as errors. We also restricted unbound chat to listing discovery and moved the runtime model verification ahead of submission. No extra provider calls were made for these follow-up checks.
+- `prior-semantic.json`, `prior-openrouter.json` and `prior-gemini.json` preserve the old inputs and outcomes. The current exports are `board-run.json` and `gemini-run.json`. The offline scorer checks row order, input fingerprints, model names, IDs and clauses. It recomputes the Hub decision on each pass. Exports omit credentials, private reasons and model prose. Local files alone cannot authenticate their authors.
 
 ### Optional new measurement
 
-Only in the **full checkout**, with `OPENROUTER_API_KEY` already configured, the following opt-in command sends fictional board requests and tool results to OpenRouter. It checks that `nvidia/nemotron-3.5-lightning:free` supports tools and lists zero prompt and completion prices. It uses up to 50 model calls and consumes free quota. Results can vary or remain unresolved.
+Use the **full repository** with Node.js 22+. The ZIP contains the offline comparison. The [collector](https://github.com/hufaei/kula/blob/codex/kula-interactive-swap/experiments/demo/board-run.mjs) and [provider CLI](https://github.com/hufaei/kula/blob/codex/kula-interactive-swap/experiments/demo/measure.mjs) also require the product runtime. Choose one command below. Each sends fictional evidence to the named provider and uses quota for up to 36 model calls. Supply the selected key through the environment.
 
 ```sh
-node experiments/demo/openrouter-free.mjs --run > measured.json
-node experiments/demo/semantic.mjs measured.json
+# OPENROUTER_API_KEY, only nvidia/nemotron-3.5-lightning:free after a zero-price catalog check
+node experiments/demo/measure.mjs --run openrouter > measured.json
+# GEMINI_API_KEY, models/gemini-3.8-flash via Google, charges may apply
+node experiments/demo/measure.mjs --run gemini > measured-google.json
 ```
+
+Score the new file offline with `node experiments/demo/semantic.mjs measured.json` or substitute `measured-google.json`. Keep both original exports for comparison.

@@ -164,6 +164,7 @@ describe("Hub actions & HubState behavior", () => {
       want: { category: "bike", tag: "commuter_bike", text: "Commuter bike" },
       rules: { publicSpotOnly: true },
     });
+    state.beginGapChecks(state.lastRingResult.gaps);
     const t2 = h.findRings({}, {
       slyData: {
         prescreen_fixit: [{ offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass", terms: "Sam checks Saturday; Leo buys parts." }],
@@ -189,6 +190,7 @@ describe("Hub actions & HubState behavior", () => {
     assert.equal(noRing.sly_data, undefined);
 
     h.findRings({}, { slyData: loadOffersSlyData() });
+    state.beginGapChecks(state.lastRingResult.gaps);
     h.findRings({}, {
       slyData: {
         prescreen_fixit: [{ offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass", terms: "Sam checks Saturday; Leo buys parts." }],
@@ -248,6 +250,7 @@ describe("Hub actions & HubState behavior", () => {
     const hA = createHubActionHandlers(tabA);
 
     hA.findRings({}, { slyData: loadOffersSlyData() });
+    tabA.beginGapChecks(tabA.lastRingResult.gaps);
     hA.findRings({}, {
       slyData: {
         prescreen_fixit: [{ offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass", terms: "Sam checks Saturday; Leo buys parts." }],

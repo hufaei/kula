@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Engine } from "../shared/runtime/engine.js";
 import { AgentNetwork } from "../shared/runtime/kernel.js";
+import { runAgent } from "../shared/runtime/runner.js";
+import { registerCommunityActions } from "../shared/community-actions.js";
 import { COMMUNITY_KEYS, COMMUNITY_META } from "../shared/catalog.js";
 import { HubState } from "../sites/hub/hub-state.js";
 import { TraceFeed } from "../sites/hub/trace-feed.js";
@@ -69,6 +71,88 @@ function setup() {
   }
   return { state, feed, engine, llm, modelRequests, approvals, requests, replies, search, check };
 }
+
+// Exercise the actual delegated agent and bridge actions without fetching a peer.
+function localFixit(engine, { origin, networkName } = COMMUNITY_META.fixit) {
+  const base = origin + "/";
+  const network = new AgentNetwork(read("fixit/fixit_swap_desk.network.json"), networkName);
+  const manifest = read("fixit/agent-manifest.json");
+  registerCommunityActions({ register: def => engine.actions.register({ base, network: network.name }, def) }, {
+    availability: "bridge", callerOrigins: ["*"], community: "fixit",
+    loadListings: async () => read("fixit/listings.json"), getToday: () => "2026-12-28",
+  });
+  const calls = [];
+  const llm = {
+    baseUrl: "https://example.invalid", mock: true,
+    async chat({ messages, tools, parentSpan }) {
+      engine.trace.end(engine.trace.start("model_call", { parent: parentSpan }), { verifiedReal: true, respModel: "fixture" });
+      calls.push(tools.map(t => t.function.name));
+      if (messages.at(-1).role === "tool") return { toolCalls: [], content: "Listings sent." };
+      const list = messages.at(-1).content === "List your open offers.";
+      const name = list ? "website_list_open_offers" : "website_submit_prescreen";
+      const args = list ? {} : { verdict: "clarify", clause_id: "", terms: "Which part is affected?" };
+      return { toolCalls: [{ id: "local", function: { name, arguments: JSON.stringify(args) } }] };
+    },
+  };
+  async function invoke(request, { parentSpan, chain = [], composition } = {}) {
+    const ctx = engine._makeCtx({ base, network, manifest, llm, isTop: false, slyData: {}, chain, composition });
+    const result = await runAgent(ctx, ctx.frontMan, request.user_message.text, parentSpan, chain);
+    return { result, slyData: engine.upstreamSlyData(network, ctx.slyData) };
+  }
+  return { invoke, calls };
+}
+
+it("delegates listings normally and binds only the pending check to a real board receipt", async () => {
+  const { engine, state, search, check } = setup();
+  const fixit = localFixit(engine);
+  const resolve = engine.resolveRemote;
+  engine.resolveRemote = ref => ref === COMMUNITY_META.fixit.networkUrl ? fixit : resolve(ref);
+  await search();
+  assert.equal(state.offersByCommunity.get("fixit").length, 15);
+  assert.deepEqual(fixit.calls[0], ["website_list_open_offers"]);
+  const unbound = await fixit.invoke({ user_message: { text: "Please check fixit-01 for riverside-01 using c1." } });
+  assert(!unbound.slyData.prescreen_fixit);
+  assert(fixit.calls.every(tools => !tools.includes("website_submit_prescreen")));
+  assert(!engine.trace.events.some(e => e.kind === "sly_data_written" && e.action === "submit_prescreen"));
+  assert.equal(state.ingestSlyData({ prescreen_fixit: [pass("fixit-01", "riverside-01")] }).prescreensAccepted, 0);
+  const gap = state.lastRingResult.gaps.find(g => g.fromCommunity === "fixit");
+  fixit.calls.length = 0;
+  const answer = await check([gap]);
+  assert.deepEqual(fixit.calls, [["website_submit_prescreen"]]);
+  const record = state.prescreens.get(`${gap.fromId}->${gap.toId}`);
+  assert.equal(record.verdict, "clarify");
+  assert.equal(record.terms, "Which part is affected?");
+  assert.equal(state.clarification.prescreen.terms, record.terms);
+  assert.deepEqual(state.retryGaps, []);
+  assert.match(answer.text, /needs more detail/);
+  assert.doesNotMatch(answer.text, /retry|declined|didn’t match/i);
+  await assert.rejects(check([gap]), /swap changed/);
+  assert.equal(fixit.calls.length, 1);
+  assert.equal(state.lastRingResult.activeRing, null);
+});
+
+it("blocks stale requests, altered questions and mismatched board identities before a delegated decision", async () => {
+  const { engine, state, search } = setup();
+  await search();
+  const gap = state.lastRingResult.gaps.find(g => g.fromCommunity === "fixit");
+  const board = COMMUNITY_META.fixit;
+  const fixit = localFixit(engine);
+  const wrongOrigin = localFixit(engine, { ...board, origin: COMMUNITY_META.maple.origin });
+  const wrongNetwork = localFixit(engine, { ...board, networkName: desk("maple") });
+  const rejected = async (peer, text = gap.prescreenPrompt) => {
+    await assert.rejects(peer.invoke({ user_message: { text } }), /current swap/);
+    assert.deepEqual(peer.calls, []);
+  };
+  await rejected(fixit);
+  state.beginGapChecks([gap]);
+  await rejected(wrongOrigin);
+  await rejected(wrongNetwork);
+  await rejected(fixit, gap.prescreenPrompt + " changed");
+  state.excludeMember("maple-01");
+  state.beginGapChecks([gap]);
+  await rejected(fixit);
+  assert(!engine.trace.events.some(e => e.tool === "website_submit_prescreen"));
+});
 
 it("uses one Hub model call to search four boards and none for exact-pair checks or retries", async () => {
   const { state, feed, engine, modelRequests, approvals, requests, replies, search, check } = setup();

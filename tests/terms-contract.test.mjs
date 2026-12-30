@@ -68,6 +68,36 @@ function isolateRepair(recipient, provider = sam, prescreens = []) {
   });
 }
 
+it("keeps a clarification private and the gap open until a fresh check passes", async () => {
+  const owner = load("riverside").listings[0];
+  const request = { ...owner, want: { ...owner.want, text: "My amplifier needs repair." } };
+  const terms = "What symptom does the amplifier have?";
+  const { result, slyData } = await boardActions(fixit)("submit_prescreen", {
+    ...check, verdict: "clarify", clause_id: "", terms,
+  });
+  assert.equal(result.verdict, "clarify");
+  assert.equal(result.clause_id, "");
+  assert.ok(!JSON.stringify(result).includes(terms));
+  const [record] = slyData.prescreen_fixit;
+  assert.equal(record.terms, terms);
+  assert.equal(record.clause_id, null);
+  assert.equal(record.clause_text, null);
+  const byId = new Map([[sam.id, sam], [request.id, request]]);
+  for (const patch of [{ terms: " " }, { terms: "x".repeat(201) }, { clause_id: "c1" }]) {
+    assert.equal(validatePrescreenRecord({ ...record, ...patch }, byId).ok, false);
+  }
+  const pending = isolateRepair(request, sam, [record]);
+  assert.equal(pending.status, "gaps");
+  assert.equal(pending.activeRing, null);
+  assert.deepEqual(pending.failedGaps, []);
+  const [gap] = pending.gaps;
+  assert.equal(gap.status, "open_gap");
+  assert.equal(gap.prescreen.verdict, "clarify");
+  assert.ok(gap.reason.includes(terms));
+  assert.equal(gap.prescreenPrompt, isolateRepair(request).gaps[0].prescreenPrompt);
+  assert.equal(isolateRepair(owner, sam, [record, check]).status, "ring");
+});
+
 it("distinguishes two faults under the same tag without forwarding listing prose or inferring a fault from a parts offer", () => {
   const drill = load("tool-library").listings[0];
   const owner = { ...drill, community: "tool_library" };
@@ -113,6 +143,19 @@ it("rejects optimistic passes when scope, specialty, budget or a required day co
     assert.equal(result.status, "gaps");
     assert.match(result.gaps[0].prescreenPrompt, evidence);
   }
+});
+
+it("never borrows a public meeting place from another date", () => {
+  const listing = load("maple").listings[0];
+  const attempt = (text, day) => findRings({
+    today, communityListings: [{ ...listing, concessions: [{ id: "c1", text }] }],
+    youListing: makeYouListing({ offer: listing.want, want: { ...listing.offer, text: day + " only" }, rules: { publicSpotOnly: true } }),
+    prescreens: [{ ...check, offer_id: listing.id, want_id: "you" }],
+  }).status;
+  const clause = "Friday at the public station. Wednesday at home.";
+  assert.equal(attempt(clause, "Wednesday"), "gaps");
+  assert.equal(attempt(clause, "Friday"), "ring");
+  assert.equal(attempt("Wednesday or Friday at home or at the park.", "Friday"), "gaps");
 });
 
 it("binds the reviewed task, scope, limited parts offer and visit to both invitations", async () => {

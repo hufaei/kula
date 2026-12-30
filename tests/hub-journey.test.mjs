@@ -115,6 +115,7 @@ it("only issues the reviewed route, with no model call for the proposal button",
     "offers_" + b.key, read(b.dir + "/listings.json").listings,
   ]));
   h.findRings({}, { slyData: offers });
+  state.beginGapChecks(state.lastRingResult.gaps);
   h.findRings({}, { slyData: {
     prescreen_maple: { offer_id: "maple-01", want_id: "you", clause_id: "c1", verdict: "pass" },
     prescreen_fixit: { offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass" },

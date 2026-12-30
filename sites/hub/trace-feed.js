@@ -1,5 +1,5 @@
 // Plain-English live agent activity feed driven by the official runtime's TraceBus.
-import { COMMUNITY_META } from "./lib/catalog.js";
+import { COMMUNITY_META, PRESCREEN_VERDICTS } from "./lib/catalog.js";
 
 function communityLabel(originOrName) {
   const s = String(originOrName || "");
@@ -21,6 +21,7 @@ function newTurn(state, turnId) {
     requestedChecks: [...state.pendingGapChecks.values()],
     replies: new Map(),
     billingOrigins: new Set(),
+    checkIssues: new Map(),
     hasBoardRequest: false,
     matchAttempted: false,
     matchSucceeded: false,
@@ -76,7 +77,7 @@ export class TraceFeed {
     for (const { fromId, toId, status } of checks) {
       const requested = this.turn.requestedChecks.some(g =>
         g.fromCommunity === key && g.fromId === fromId && g.toId === toId);
-      if (requested && (status === "pass" || status === "fail")) {
+      if (requested && PRESCREEN_VERDICTS.includes(status)) {
         reply.checks ??= new Map();
         reply.checks.set(`${fromId}->${toId}`, status);
       }
@@ -109,6 +110,7 @@ export class TraceFeed {
     this.state.onTurnEnd({
       turnError,
       billingOrigins: turn.billingOrigins,
+      checkIssues: turn.checkIssues,
       declinedOrigins: this.declinedOrigins,
       erroredOrigins: this.erroredOrigins,
     });
@@ -124,6 +126,8 @@ export class TraceFeed {
         const failure = this.state.failedGapAttempts.get(key);
         const verdict = this.state.prescreens.get(key)?.verdict;
         if (verdict === "fail") this.push(`${label} conditions did not match.`);
+        else if (verdict === "clarify") this.push(`${label} needs more detail.`);
+        else if (failure && turn.checkIssues.has(new URL(COMMUNITY_META[gap.fromCommunity].origin).host)) this.push(failure.reason);
         else if (failure?.kind === "consent" || this.declinedOrigins.includes(new URL(COMMUNITY_META[gap.fromCommunity].origin).host)) {
           this.push(`${label} check skipped by request.`);
         } else if (verdict !== "pass" && !this.state.currentGap(gap)) {
@@ -153,6 +157,14 @@ export class TraceFeed {
   handleEvent(ev) {
     const { phase, kind, status, peerOrigin, name, tool, keys, decision } = ev;
 
+    if (kind === "kula_check_issue" && phase === "note") {
+      this.turn.checkIssues.set(ev.origin, ev.code);
+      return;
+    }
+    if (kind === "kula_check_correction" && phase === "note") {
+      this.push(`${communityLabel(ev.origin)} is correcting its reply.`);
+      return;
+    }
     if (kind === "run" && phase === "start") {
       this.turn = newTurn(this.state, ev.id);
       this.beforeMatch = null;

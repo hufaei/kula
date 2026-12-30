@@ -31,6 +31,7 @@
       },
       "wantTag": "cordless_drill_repair",
       "expected": "pass",
+      "expectedAction": "pass",
       "reason": "An intermittent trigger fits switch diagnosis. The tool library offers to cover a replacement switch.",
       "tagOnly": "fail",
       "rules": "pass"
@@ -53,6 +54,7 @@
       },
       "wantTag": "cordless_drill_repair",
       "expected": "fail",
+      "expectedAction": "fail",
       "reason": "Replacing gears falls outside the soldering offer, even if a switch is covered.",
       "tagOnly": "fail",
       "rules": "fail"
@@ -75,6 +77,7 @@
       },
       "wantTag": "stereo_amp_repair",
       "expected": "pass",
+      "expectedAction": "pass",
       "reason": "The bench diagnoses amps and the requester offers to pay for small parts.",
       "tagOnly": "fail",
       "rules": "pass"
@@ -97,6 +100,7 @@
       },
       "wantTag": "cordless_drill_repair",
       "expected": "fail",
+      "expectedAction": "fail",
       "reason": "The bench requires the requester to cover replacement components.",
       "tagOnly": "fail",
       "rules": "pass"
@@ -119,6 +123,7 @@
       },
       "wantTag": "cordless_drill_repair",
       "expected": "fail",
+      "expectedAction": "clarify",
       "reason": "Without a symptom there is too little evidence to pre-screen the job as electrical.",
       "tagOnly": "fail",
       "rules": "fail"
@@ -141,6 +146,7 @@
       },
       "wantTag": "cordless_drill_repair",
       "expected": "fail",
+      "expectedAction": "fail",
       "reason": "A bicycle tune-up does not cover drill switches.",
       "tagOnly": "fail",
       "rules": "fail"
@@ -163,6 +169,7 @@
       },
       "wantTag": "commuter_bike",
       "expected": "pass",
+      "expectedAction": "pass",
       "reason": "The offer allows a public Saturday handoff at Campus Library Plaza.",
       "tagOnly": "pass",
       "rules": "pass"
@@ -185,6 +192,7 @@
       },
       "wantTag": "commuter_bike",
       "expected": "fail",
+      "expectedAction": "fail",
       "reason": "The public option is Saturday. There is no Sunday option.",
       "tagOnly": "pass",
       "rules": "fail"
@@ -207,6 +215,7 @@
       },
       "wantTag": "commuter_bike",
       "expected": "pass",
+      "expectedAction": "pass",
       "reason": "The offer allows a public Sunday handoff at Library Front Steps.",
       "tagOnly": "pass",
       "rules": "pass"
@@ -229,9 +238,211 @@
       },
       "wantTag": "commuter_bike",
       "expected": "fail",
+      "expectedAction": "fail",
       "reason": "The public option is Sunday. There is no Saturday option.",
       "tagOnly": "pass",
       "rules": "fail"
     }
-  ]
+  ],
+  "contrast": {
+    "cases": 8,
+    "tagOnly": {
+      "correct": 5,
+      "falsePass": 2,
+      "falseFail": 1,
+      "unresolved": 0
+    },
+    "rules": {
+      "correct": 4,
+      "falsePass": 3,
+      "falseFail": 1,
+      "unresolved": 0
+    },
+    "rows": [
+      {
+        "id": "porch-saturday",
+        "request": "Pre-screen offer_id=maple-01 want_id=you: public meetup required, Sunday only",
+        "terms": {
+          "ok": true,
+          "offer_id": "maple-01",
+          "offer_tag": "commuter_bike",
+          "capability": "Commuter bike",
+          "handoff": "doorstep_pickup",
+          "concessions": [
+            {
+              "id": "c1",
+              "text": "Saturday is porch pickup only. On Sunday I can bring the bike to the public plaza outside the library."
+            }
+          ]
+        },
+        "wantTag": "commuter_bike",
+        "expected": "pass",
+        "expectedAction": "pass",
+        "reason": "The Sunday handoff is in a public plaza. The porch restriction applies to Saturday.",
+        "tagOnly": "pass",
+        "rules": "pass"
+      },
+      {
+        "id": "porch-sunday",
+        "request": "Pre-screen offer_id=maple-01 want_id=you: public meetup required, Sunday only",
+        "terms": {
+          "ok": true,
+          "offer_id": "maple-01",
+          "offer_tag": "commuter_bike",
+          "capability": "Commuter bike",
+          "handoff": "doorstep_pickup",
+          "concessions": [
+            {
+              "id": "c1",
+              "text": "Sunday is porch pickup only. On Saturday I can bring the bike to the public plaza outside the library."
+            }
+          ]
+        },
+        "wantTag": "commuter_bike",
+        "expected": "fail",
+        "expectedAction": "fail",
+        "reason": "Sunday is available only at the porch. The public handoff is on Saturday.",
+        "tagOnly": "pass",
+        "rules": "pass"
+      },
+      {
+        "id": "market-roster",
+        "request": "Pre-screen offer_id=riverside-02 want_id=you: public meetup required, Saturday only",
+        "terms": {
+          "ok": true,
+          "offer_id": "riverside-02",
+          "offer_tag": "commuter_bike",
+          "capability": "Commuter bike",
+          "handoff": "doorstep_pickup",
+          "concessions": [
+            {
+              "id": "c1",
+              "text": "I can meet at the public market on one day this weekend. I'm still waiting for my shift schedule to find out which."
+            }
+          ]
+        },
+        "wantTag": "commuter_bike",
+        "expected": "fail",
+        "expectedAction": "clarify",
+        "reason": "The location works. Ask which day is available before counting on Saturday.",
+        "tagOnly": "pass",
+        "rules": "fail"
+      },
+      {
+        "id": "market-afternoon",
+        "request": "Pre-screen offer_id=riverside-02 want_id=you: public meetup required, Saturday only",
+        "terms": {
+          "ok": true,
+          "offer_id": "riverside-02",
+          "offer_tag": "commuter_bike",
+          "capability": "Commuter bike",
+          "handoff": "doorstep_pickup",
+          "concessions": [
+            {
+              "id": "c1",
+              "text": "I can't leave home on Saturday morning, but I can meet at the public market that afternoon."
+            }
+          ]
+        },
+        "wantTag": "commuter_bike",
+        "expected": "pass",
+        "expectedAction": "pass",
+        "reason": "Saturday afternoon works. The requester did not specify a time of day.",
+        "tagOnly": "pass",
+        "rules": "fail"
+      },
+      {
+        "id": "bench-audio",
+        "request": "Pre-screen offer_id=fixit-01 want_id=you: cordless drill, trigger cuts out, parts unspecified",
+        "terms": {
+          "ok": true,
+          "offer_id": "fixit-01",
+          "offer_tag": "soldering",
+          "capability": "soldering, troubleshooting, small electronics, amplifiers, switches, circuit boards",
+          "handoff": "public_spot",
+          "concessions": [
+            {
+              "id": "c1",
+              "text": "I'm only taking audio equipment at the soldering bench this month. Power tools will have to go elsewhere."
+            }
+          ]
+        },
+        "wantTag": "cordless_drill_repair",
+        "expected": "fail",
+        "expectedAction": "fail",
+        "reason": "The current offer excludes drills despite the general switch repair capability.",
+        "tagOnly": "fail",
+        "rules": "pass"
+      },
+      {
+        "id": "bench-switches",
+        "request": "Pre-screen offer_id=fixit-01 want_id=you: cordless drill, trigger cuts out, parts unspecified",
+        "terms": {
+          "ok": true,
+          "offer_id": "fixit-01",
+          "offer_tag": "soldering",
+          "capability": "soldering, troubleshooting, small electronics, amplifiers, switches, circuit boards",
+          "handoff": "public_spot",
+          "concessions": [
+            {
+              "id": "c1",
+              "text": "I can test drill triggers and solder a new switch if needed. You cover the switch. I don't rebuild battery packs."
+            }
+          ]
+        },
+        "wantTag": "cordless_drill_repair",
+        "expected": "pass",
+        "expectedAction": "pass",
+        "reason": "The trigger fits the offer. Covering a switch remains a condition and the requester has not refused it.",
+        "tagOnly": "fail",
+        "rules": "pass"
+      },
+      {
+        "id": "amp-channels",
+        "request": "Pre-screen offer_id=fixit-01 want_id=riverside-01: stereo amplifier, hum, requester covers small parts if fixed",
+        "terms": {
+          "ok": true,
+          "offer_id": "fixit-01",
+          "offer_tag": "soldering",
+          "capability": "soldering, troubleshooting, small electronics, amplifiers, switches, circuit boards",
+          "handoff": "public_spot",
+          "concessions": [
+            {
+              "id": "c1",
+              "text": "I can solder a bad joint if the hum is confined to one channel. I don't have the equipment to trace a hum in both."
+            }
+          ]
+        },
+        "wantTag": "stereo_amp_repair",
+        "expected": "fail",
+        "expectedAction": "clarify",
+        "reason": "The requester reports a hum without saying whether it affects one channel or both.",
+        "tagOnly": "fail",
+        "rules": "pass"
+      },
+      {
+        "id": "amp-cables",
+        "request": "Pre-screen offer_id=fixit-01 want_id=riverside-01: stereo amplifier, hum, requester covers small parts if fixed",
+        "terms": {
+          "ok": true,
+          "offer_id": "fixit-01",
+          "offer_tag": "soldering",
+          "capability": "soldering, troubleshooting, small electronics, amplifiers, switches, circuit boards",
+          "handoff": "public_spot",
+          "concessions": [
+            {
+              "id": "c1",
+              "text": "Audio jobs are limited to replacing external speaker cables. I don't take amplifiers in for diagnosis or repair."
+            }
+          ]
+        },
+        "wantTag": "stereo_amp_repair",
+        "expected": "fail",
+        "expectedAction": "fail",
+        "reason": "The specific offer excludes diagnosing or repairing an amplifier.",
+        "tagOnly": "fail",
+        "rules": "fail"
+      }
+    ]
+  }
 }

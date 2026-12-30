@@ -20,7 +20,7 @@
   {
     "id": "fault-unspecified", "supplier": "fixit-01", "recipient": "you", "tag": "cordless_drill_repair",
     "text": "I need someone to repair my cordless drill.",
-    "expected": "fail", "reason": "Without a symptom there is too little evidence to pre-screen the job as electrical."
+    "expected": "fail", "expectedAction": "clarify", "reason": "Without a symptom there is too little evidence to pre-screen the job as electrical."
   },
   {
     "id": "wrong-specialty", "supplier": "fixit-02", "recipient": "tool-01",
@@ -43,5 +43,51 @@
     "id": "steps-wrong-day", "supplier": "riverside-02", "recipient": "you", "tag": "commuter_bike",
     "text": "I need a commuter bike. I can meet Saturday only.",
     "expected": "fail", "reason": "The public option is Sunday. There is no Saturday option."
+  },
+  {
+    "id": "porch-saturday", "supplier": "maple-01", "recipient": "you", "tag": "commuter_bike",
+    "text": "I can pick up a bike on Sunday only.",
+    "clause": "Saturday is porch pickup only. On Sunday I can bring the bike to the public plaza outside the library.",
+    "expected": "pass", "reason": "The Sunday handoff is in a public plaza. The porch restriction applies to Saturday."
+  },
+  {
+    "id": "porch-sunday", "supplier": "maple-01", "recipient": "you", "tag": "commuter_bike",
+    "text": "I can pick up a bike on Sunday only.",
+    "clause": "Sunday is porch pickup only. On Saturday I can bring the bike to the public plaza outside the library.",
+    "expected": "fail", "reason": "Sunday is available only at the porch. The public handoff is on Saturday."
+  },
+  {
+    "id": "market-roster", "supplier": "riverside-02", "recipient": "you", "tag": "commuter_bike",
+    "text": "I can come for the bike Saturday only.",
+    "clause": "I can meet at the public market on one day this weekend. I'm still waiting for my shift schedule to find out which.",
+    "expected": "fail", "expectedAction": "clarify", "reason": "The location works. Ask which day is available before counting on Saturday."
+  },
+  {
+    "id": "market-afternoon", "supplier": "riverside-02", "recipient": "you", "tag": "commuter_bike",
+    "text": "I can come for the bike Saturday only.",
+    "clause": "I can't leave home on Saturday morning, but I can meet at the public market that afternoon.",
+    "expected": "pass", "reason": "Saturday afternoon works. The requester did not specify a time of day."
+  },
+  {
+    "id": "bench-audio", "supplier": "fixit-01", "recipient": "you", "tag": "cordless_drill_repair",
+    "text": "The trigger on my cordless drill cuts out.",
+    "clause": "I'm only taking audio equipment at the soldering bench this month. Power tools will have to go elsewhere.",
+    "expected": "fail", "reason": "The current offer excludes drills despite the general switch repair capability."
+  },
+  {
+    "id": "bench-switches", "supplier": "fixit-01", "recipient": "you", "tag": "cordless_drill_repair",
+    "text": "The trigger on my cordless drill cuts out.",
+    "clause": "I can test drill triggers and solder a new switch if needed. You cover the switch. I don't rebuild battery packs.",
+    "expected": "pass", "reason": "The trigger fits the offer. Covering a switch remains a condition and the requester has not refused it."
+  },
+  {
+    "id": "amp-channels", "supplier": "fixit-01", "recipient": "riverside-01",
+    "clause": "I can solder a bad joint if the hum is confined to one channel. I don't have the equipment to trace a hum in both.",
+    "expected": "fail", "expectedAction": "clarify", "reason": "The requester reports a hum without saying whether it affects one channel or both."
+  },
+  {
+    "id": "amp-cables", "supplier": "fixit-01", "recipient": "riverside-01",
+    "clause": "Audio jobs are limited to replacing external speaker cables. I don't take amplifiers in for diagnosis or repair.",
+    "expected": "fail", "reason": "The specific offer excludes diagnosing or repairing an amplifier."
   }
 ]

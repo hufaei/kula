@@ -1,0 +1,84 @@
+[
+  {
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "originalBefore": {
+      "cases": 10,
+      "binaryCorrect": 6,
+      "exactCorrect": null,
+      "unresolved": 3,
+      "falsePass": 1,
+      "falseFail": 0,
+      "blockedPasses": 1,
+      "modelCalls": null,
+      "elapsedMs": 248263
+    },
+    "originalAfter": {
+      "cases": 10,
+      "binaryCorrect": 8,
+      "exactCorrect": 8,
+      "unresolved": 1,
+      "falsePass": 1,
+      "falseFail": 0,
+      "blockedPasses": 1,
+      "modelCalls": 11,
+      "elapsedMs": 92441,
+      "replayChanges": []
+    },
+    "contrast": {
+      "cases": 8,
+      "binaryCorrect": 7,
+      "exactCorrect": 6,
+      "unresolved": 0,
+      "falsePass": 1,
+      "falseFail": 0,
+      "blockedPasses": 0,
+      "modelCalls": 9,
+      "elapsedMs": 60263,
+      "replayChanges": [
+        {
+          "id": "porch-sunday",
+          "hubAccepted": true,
+          "replayAccepted": false
+        }
+      ]
+    }
+  },
+  {
+    "model": "models/gemini-3.8-flash",
+    "originalBefore": {
+      "cases": 10,
+      "binaryCorrect": 9,
+      "exactCorrect": null,
+      "unresolved": 0,
+      "falsePass": 0,
+      "falseFail": 1,
+      "blockedPasses": 0,
+      "modelCalls": null,
+      "elapsedMs": 173353
+    },
+    "originalAfter": {
+      "cases": 10,
+      "binaryCorrect": 10,
+      "exactCorrect": 10,
+      "unresolved": 0,
+      "falsePass": 0,
+      "falseFail": 0,
+      "blockedPasses": 0,
+      "modelCalls": 10,
+      "elapsedMs": 44844,
+      "replayChanges": []
+    },
+    "contrast": {
+      "cases": 8,
+      "binaryCorrect": 8,
+      "exactCorrect": 8,
+      "unresolved": 0,
+      "falsePass": 0,
+      "falseFail": 0,
+      "blockedPasses": 0,
+      "modelCalls": 8,
+      "elapsedMs": 28643,
+      "replayChanges": []
+    }
+  }
+]

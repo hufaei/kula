@@ -73,8 +73,8 @@ function displayCycle(state, checks, manualMeetup) {
       status = "pending";
       label = "Pending";
     } else if (edge.status === "open_gap") {
-      const result = checks?.get(`${from.id}->${to.id}`);
-      const labels = { pass: "Check passed", fail: "Mismatch", checking: "Checking…",
+      const result = checks?.get(`${from.id}->${to.id}`) || edge.prescreen?.verdict;
+      const labels = { pass: "Check passed", clarify: "Need details", fail: "Mismatch", checking: "Checking…",
         skipped: "Skipped", error: "No reply", replied: "Replied" };
       status = result === "pass" ? "prescreened" : "gap";
       label = labels[result] || (edge.kind === "policy_gap" ? "Public spot?" : "Needs check");

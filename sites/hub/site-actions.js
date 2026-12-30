@@ -1,5 +1,5 @@
 // Hub actions expose counts, exact check IDs and outcomes. Listings stay in the browser.
-import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META } from "./lib/catalog.js";
+import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META, PRESCREEN_VERDICTS } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
 
 const OFFER_KEYS = COMMUNITY_KEYS.map(k => `offers_${k}`);
@@ -15,7 +15,7 @@ const matchOutput = receipt({
   status: { type: "string", enum: ["ring", "empty", "gaps", "incomplete", "failed", "none", "unmatched"] },
   rings: count, loadedListings: count, loadedCommunities: count,
   isRepaired: { type: "boolean" }, people: count, communities: list(text),
-  checks: list(object({ offer_id: text, want_id: text, status: { type: "string", enum: ["pass", "fail", "missing"] } })),
+  checks: list(object({ offer_id: text, want_id: text, status: { type: "string", enum: [...PRESCREEN_VERDICTS, "missing"] } })),
   gaps: list(object({ fromId: text, toId: text, community: text, network: text, kind: text, request: text })),
 });
 
@@ -61,6 +61,11 @@ export function matchReport(state, requested) {
     checks.some((c, i) => c.status === "missing" && !state.currentGap(requested[i])));
   if (!changed && (failed || (result.status === "none" && result.failedGaps.length))) {
     return { ...report, status: "failed", summary: "A published condition didn’t match. You can try another route." };
+  }
+  if (!changed && state.clarification) {
+    return { ...report, status: "incomplete", summary: state.clarification.toId === "you"
+      ? "Add the missing detail to your request before checking again."
+      : "A member’s listing needs more detail. You can try another route." };
   }
   if (!changed && (checks.some(c => c.status === "missing") || state.retryGaps.length)) {
     return { ...report, status: "incomplete", summary: "Some checks are still open. Retry only the missing checks when you’re ready." };

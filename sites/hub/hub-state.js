@@ -238,12 +238,10 @@ export class HubState {
         const check = validatePrescreenRecord(rec, listingsById, HUB_USER_ID);
         if (!check.ok) continue;
         const edgeKey = `${rec.offer_id}->${rec.want_id}`;
-        const requested = this.pendingGapChecks.size
-          ? this.pendingGapChecks.has(edgeKey)
-          : this.lastRingResult?.gaps.some(g => g.fromId === rec.offer_id && g.toId === rec.want_id);
-        if (!requested) continue;
+        const pending = this.pendingGapChecks.get(edgeKey);
+        if (pending?.fromCommunity !== key || !this.currentGap(pending)) continue;
         this.prescreens.set(edgeKey, check.record);
-        if (rec.verdict === "pass") {
+        if (rec.verdict !== "fail") {
           this.failedGapAttempts.delete(edgeKey);
         } else {
           this.failedGapAttempts.set(edgeKey, {
@@ -302,13 +300,14 @@ export class HubState {
     }));
   }
 
-  onTurnEnd({ declinedOrigins = [], erroredOrigins = [], billingOrigins = new Set(), turnError = false } = {}) {
+  onTurnEnd({ declinedOrigins = [], erroredOrigins = [], billingOrigins = new Set(), checkIssues = new Map(), turnError = false } = {}) {
     this.isTurnRunning = false;
     this.activeCommunities.clear();
     const statusFor = key => {
       const host = new URL(COMMUNITY_META[key].origin).host;
       if (declinedOrigins.some(origin => origin.includes(host))) return "consent";
       if (billingOrigins.has(host)) return "billing";
+      if (checkIssues.has(host)) return checkIssues.get(host);
       if (erroredOrigins.some(origin => origin.includes(host))) return "connection";
       // A Hub model refusal can stop the search before any board was asked.
       // Keep earlier board outcomes in that case.
@@ -324,11 +323,16 @@ export class HubState {
     }
     for (const [edgeKey, gap] of this.pendingGapChecks) {
       const ps = this.prescreens.get(edgeKey);
-      if (ps?.verdict === "pass") continue;
+      if (ps?.verdict === "pass" || ps?.verdict === "clarify") continue;
       const name = COMMUNITY_META[gap.fromCommunity].shortName;
       const kind = ps?.verdict === "fail" ? "terms" : statusFor(gap.fromCommunity) ?? "billing";
       const reason = {
         terms: ps?.terms,
+        model: `${name}’s model stopped before returning a complete answer.`,
+        invalid_decision: `${name} returned an invalid answer twice. Nothing was submitted.`,
+        receipt: `${name}’s receipt could not be verified. No swap was approved.`,
+        unavailable: `${name}’s check is unavailable. Refresh the listings.`,
+        concession: `${name}’s published conditions could not be verified.`,
         consent: `You chose not to contact ${name}. You can review the request again.`,
         billing: `The ${name} check needs AI credit. Retry after updating your model settings.`,
         connection: `The connection to ${name} failed. No member declined.`,
@@ -357,6 +361,12 @@ export class HubState {
   currentGap(gap) {
     return this.lastRingResult?.gaps.find(g => g.fromId === gap.fromId && g.toId === gap.toId &&
       g.fromCommunity === gap.fromCommunity && g.prescreenPrompt === gap.prescreenPrompt);
+  }
+
+  // A clarification stays attached to its edge until a listing changes.
+  // Retrying the same question cannot supply the missing information.
+  get clarification() {
+    return this.lastRingResult?.gaps.find(g => g.prescreen?.verdict === "clarify");
   }
 
   get retryGaps() {

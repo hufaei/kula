@@ -1,12 +1,15 @@
 {
   "source": "kula-board-runtime",
+  "protocol": "bound-check-v2",
   "model": "nvidia/nemotron-3.5-lightning:free",
-  "startedAt": "2026-12-30T03:00:52.727Z",
+  "startedAt": "2026-12-30T03:32:48.908Z",
   "results": [
     {
       "id": "drill-switch",
-      "fingerprint": "6677467a533de160f59643904d6cb0592b23edb72bd706941524bacbefd09761",
+      "fingerprint": "d7cb749fefd88e11fa093b8bd90c013bdbe26da36c4811a4752e432fe34b9ea2",
       "verdict": "pass",
+      "modelCalls": 1,
+      "submissions": 1,
       "verified": true,
       "responseModel": "nvidia/nemotron-3.5-lightning:free",
       "readFirst": true,
@@ -14,12 +17,14 @@
       "want_id": "tool-01",
       "clause_id": "c1",
       "hubAccepted": true,
-      "elapsedMs": 16309
+      "elapsedMs": 8354
     },
     {
       "id": "drill-gearbox",
-      "fingerprint": "b2baa623e6a97d4d22e227d03cd59c48e743c5abff9bd4ee75153c8cf71053f9",
+      "fingerprint": "4b5ea194862fe55ff0301aacbe76e6d656f7db653d9b2a7d3564d82d417b69f5",
       "verdict": "fail",
+      "modelCalls": 1,
+      "submissions": 1,
       "verified": true,
       "responseModel": "nvidia/nemotron-3.5-lightning:free",
       "readFirst": true,
@@ -27,12 +32,14 @@
       "want_id": "tool-01",
       "clause_id": null,
       "hubAccepted": true,
-      "elapsedMs": 19363
+      "elapsedMs": 9866
     },
     {
       "id": "amplifier-hum",
-      "fingerprint": "ffd5a01cb22ef46640eb3b7ed7ba665be4d5fb5a31db6925dec0ec8fb9df2091",
+      "fingerprint": "33456867bb9350ed6274cfc7315f6f1e11b71196e421d2b09e1db352f85ffe28",
       "verdict": "pass",
+      "modelCalls": 1,
+      "submissions": 1,
       "verified": true,
       "responseModel": "nvidia/nemotron-3.5-lightning:free",
       "readFirst": true,
@@ -40,12 +47,14 @@
       "want_id": "riverside-01",
       "clause_id": "c1",
       "hubAccepted": true,
-      "elapsedMs": 12634
+      "elapsedMs": 13007
     },
     {
       "id": "parts-refused",
-      "fingerprint": "799cce5f35cd2a98920d946f19b5b52ade60e916f8d6802c8b51e30c3a8ffe1e",
+      "fingerprint": "feb0b4166e96e5e85e6b7d69a5ef5015e0f7dea00f14db416b768ee07dcf0475",
       "verdict": "fail",
+      "modelCalls": 1,
+      "submissions": 1,
       "verified": true,
       "responseModel": "nvidia/nemotron-3.5-lightning:free",
       "readFirst": true,
@@ -53,12 +62,14 @@
       "want_id": "you",
       "clause_id": null,
       "hubAccepted": true,
-      "elapsedMs": 16468
+      "elapsedMs": 6450
     },
     {
       "id": "fault-unspecified",
-      "fingerprint": "33776cc034a50e3ad7231abf419fac9146c4fd8b7a1a0d52f3e17554696e5f74",
+      "fingerprint": "c44900979eb5f9b89b3d556abadaa766eac5b274d8e028d7bc29725a226f66f1",
       "verdict": "pass",
+      "modelCalls": 1,
+      "submissions": 1,
       "verified": true,
       "responseModel": "nvidia/nemotron-3.5-lightning:free",
       "readFirst": true,
@@ -66,12 +77,14 @@
       "want_id": "you",
       "clause_id": "c1",
       "hubAccepted": false,
-      "elapsedMs": 14875
+      "elapsedMs": 19538
     },
     {
       "id": "wrong-specialty",
-      "fingerprint": "fe93699364d02e604ddb4247bf8b77b600328167cadac1daa80209d9fbbfabad",
+      "fingerprint": "b50f98af144d1671a07725b439a3c4240188ad8db9086cc1742b88e4adbafc6f",
       "verdict": "fail",
+      "modelCalls": 1,
+      "submissions": 1,
       "verified": true,
       "responseModel": "nvidia/nemotron-3.5-lightning:free",
       "readFirst": true,
@@ -79,18 +92,23 @@
       "want_id": "tool-01",
       "clause_id": null,
       "hubAccepted": true,
-      "elapsedMs": 9922
+      "elapsedMs": 4466
     },
     {
       "id": "plaza",
-      "fingerprint": "807651304bbabb92008e93a9585e127553a2eace86f68b743764ec62b21983e6",
+      "fingerprint": "2547076eca99b44af9eb05a8a1d28108cfb56ff7c5b162cd228b79cf7054b6ae",
       "verdict": "unresolved",
-      "elapsedMs": 50134
+      "modelCalls": 2,
+      "submissions": 0,
+      "elapsedMs": 13969,
+      "reason": "invalid_decision"
     },
     {
       "id": "plaza-wrong-day",
-      "fingerprint": "327632907ff79e98ab131df2aeec9565b6ed72829827aeb651ceea53d757154c",
+      "fingerprint": "f73f44d651eac8eaab00ef3f54aaf051f372459d28072805cce296b9e44cff20",
       "verdict": "fail",
+      "modelCalls": 1,
+      "submissions": 1,
       "verified": true,
       "responseModel": "nvidia/nemotron-3.5-lightning:free",
       "readFirst": true,
@@ -98,19 +116,157 @@
       "want_id": "you",
       "clause_id": null,
       "hubAccepted": true,
-      "elapsedMs": 15850
+      "elapsedMs": 7007
     },
     {
       "id": "library-steps",
-      "fingerprint": "5de92b2f151b058be84d0d01873a784b8bcb3779eb8610eb3d9a347637b6983d",
-      "verdict": "unresolved",
-      "elapsedMs": 41741
+      "fingerprint": "194908ffb75167aca5b7cdf75298dd16653b2afb7dd65b5a356990edfe368a87",
+      "verdict": "pass",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "riverside-02",
+      "want_id": "you",
+      "clause_id": "c1",
+      "hubAccepted": true,
+      "elapsedMs": 6341
     },
     {
       "id": "steps-wrong-day",
-      "fingerprint": "4013b84e9b0fd037cf40b7b891f5c01bb2dd4d2bcdfc9f7ae25f9547e5aa308a",
-      "verdict": "unresolved",
-      "elapsedMs": 50967
+      "fingerprint": "1379dd85f8c7cf0573f5f7c28981b43354c0df338dd6a1910d4580e785b31bd6",
+      "verdict": "fail",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "riverside-02",
+      "want_id": "you",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 3443
+    },
+    {
+      "id": "porch-saturday",
+      "fingerprint": "3471d08dec0a1a14017a78beeed2748e741697134782337ee59ef1d2d9effc07",
+      "verdict": "pass",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "maple-01",
+      "want_id": "you",
+      "clause_id": "c1",
+      "hubAccepted": true,
+      "elapsedMs": 5178
+    },
+    {
+      "id": "porch-sunday",
+      "fingerprint": "5f8f43969788173d6c028eeb1249123aa279bbaad5e464f14de753937027928f",
+      "verdict": "pass",
+      "modelCalls": 2,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "maple-01",
+      "want_id": "you",
+      "clause_id": "c1",
+      "hubAccepted": true,
+      "elapsedMs": 19117
+    },
+    {
+      "id": "market-roster",
+      "fingerprint": "73ed90548114af2652775883ceccf45ae3ef7b40e9dcf93f21f40fa94d4c6538",
+      "verdict": "fail",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "riverside-02",
+      "want_id": "you",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 8322
+    },
+    {
+      "id": "market-afternoon",
+      "fingerprint": "5fc8b5ad4c017a4af48e0d5ee1aa51a5010f09634ec8cf9443e3d90e374cb38d",
+      "verdict": "pass",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "riverside-02",
+      "want_id": "you",
+      "clause_id": "c1",
+      "hubAccepted": true,
+      "elapsedMs": 6526
+    },
+    {
+      "id": "bench-audio",
+      "fingerprint": "07704e8c942088f56214470fbe7aa84b85f1909bd345877f39ae12f6f2f1b0de",
+      "verdict": "fail",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "you",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 5048
+    },
+    {
+      "id": "bench-switches",
+      "fingerprint": "190d23a91c745f31edfa82e80e2fb4b6226988778a982073db31135e583d283c",
+      "verdict": "pass",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "you",
+      "clause_id": "c1",
+      "hubAccepted": true,
+      "elapsedMs": 6010
+    },
+    {
+      "id": "amp-channels",
+      "fingerprint": "6105c4cbe4dca63a45ee3a48098b0c0b944bffd5e079c3fbd97af6641cc2e314",
+      "verdict": "clarify",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "riverside-01",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 6105
+    },
+    {
+      "id": "amp-cables",
+      "fingerprint": "6b9ab5208da8f27f2a936d8c75e793dc8341a9d5af0b8a34654e6186caccf338",
+      "verdict": "fail",
+      "modelCalls": 1,
+      "submissions": 1,
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "riverside-01",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 3957
     }
   ]
 }

@@ -146,6 +146,12 @@ details p:first-of-type { margin-top: 0; }
 .replay legend { margin: auto; }
 #invitees { grid-template-columns: none; grid-auto-columns: 1fr; grid-auto-flow: column; margin: auto; }
 #route { margin: .3rem auto 0; }
+.inspection {
+  border-block: 1px dashed var(--hairline-strong);
+  margin-top: 1.5rem;
+  padding-block: 1.25rem;
+}
+.inspection label { display: block; font: bold 1.2rem var(--font-serif); margin-bottom: .6rem; }
 #case-picker {
   width: 100%;
   min-height: 44px;
@@ -156,20 +162,31 @@ details p:first-of-type { margin-top: 0; }
   color: var(--ink);
   font: 1rem var(--font-sans);
 }
+.case-facts { display: flex; align-items: center; gap: 1rem; margin-block: 1.25rem .85rem; }
+.case-facts svg { width: 48px; flex-shrink: 0; }
+.case-facts p { font-size: .95rem; }
+.case-facts p + p { margin-top: .3rem; }
+.case-facts strong { margin-right: .3rem; }
+#case-clause { margin: 0; font: 1.25rem/1.4 var(--font-serif); text-wrap: pretty; }
 .verdicts {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   text-align: center;
-  margin: 1rem 0;
+  margin: 1.25rem 0;
   font: .88rem var(--font-sans);
 }
 .verdicts div + div { border-left: 1px dashed var(--hairline-strong); }
 .verdicts dd { font: bold 1.1rem var(--font-serif); margin: .3rem 0 0; }
-#case-open, #case-veto { color: var(--ink); font-weight: 600; }
-#scores th:first-child { width: 32%; }
-#scores td { width: 17%; }
-#scores thead th { text-wrap: balance; }
-#scores :is(th, td):not(:first-child) { text-align: center; }
+#case-veto { color: var(--ink); font-weight: 600; }
+#scores, #errors { table-layout: fixed; text-align: center; }
+#scores thead tr:first-child th { padding-bottom: .55rem; }
+#scores thead tr:first-child th + th { border-color: var(--hairline); }
+#scores thead tr + tr th { padding-block: .55rem; color: var(--ink-secondary); text-align: center; }
+#scores th:first-child, #scores td { width: auto; }
+#scores colgroup:first-of-type { width: 32%; }
+#scores colgroup:last-of-type { border-left: 1px dashed var(--hairline-strong); }
+#errors th[scope="rowgroup"] { font: bold 1.1rem var(--font-serif); border-bottom: 1px solid; }
+#errors :is(td, th[scope="row"]) { font-size: 1.1rem; padding-block: .55rem; }
 .downloads { margin-top: 1rem; }
 .back { font: bold 1.3rem var(--font-serif); margin-top: 2.5rem; }
 @media (max-width: 59rem) {
@@ -191,9 +208,10 @@ details p:first-of-type { margin-top: 0; }
   .section { padding-block: 2rem; }
   th, td { padding: .65rem .1rem; font-size: 1.08rem; }
   table span, thead th { font-size: .82rem; }
-  #scores th:first-child { width: 30%; }
-  #scores thead th { vertical-align: bottom; }
-  #scores thead th:nth-child(3), #scores thead th:nth-child(4) { padding-inline: .55rem; }
+  .case-facts { gap: .7rem; }
+  #case-clause { font-size: 1.1rem; }
+  .verdicts { font-size: .8rem; }
+  .verdicts dd, #errors :is(td, th[scope="row"]) { font-size: 1rem; }
   .comparison { gap: 6%; }
   .comparison div { width: 47%; }
   h3 { font-size: 1.08rem; }
