@@ -44,6 +44,64 @@ function setup() {
 }
 
 describe("Hub activity and turn outcomes", () => {
+  it("does not blame uncontacted boards when the Hub runs out of model credit", () => {
+    const { trace, state, feed } = setup();
+    state.requestedBoards = Object.keys(COMMUNITY_META);
+    const run = trace.start("run");
+    const model = trace.start("model_call", { origin: "kula-hub.pages.dev" });
+    trace.update(model, { httpStatus: 402, responseText: "private provider response" });
+    trace.fail(model, "refused");
+    trace.fail(run, "refused");
+    assert.equal(state.stage, "idle");
+    assert.equal(state.isTurnRunning, false);
+    assert.equal(state.boardIssues.size, 0);
+    assert.match(state.lastNotice.text, /credit.*402/i);
+    assert.equal(state.lastNotice.action, "model-settings");
+    assert.match(feed.entries[0].text, /credit/i);
+    assert.doesNotMatch(JSON.stringify([state.lastNotice, feed.entries]), /private provider response/);
+    trace.end(trace.start("run"));
+    assert.equal(state.lastNotice, null);
+  });
+
+  it("keeps credit failures separate from a declined request, offline board and valid reply", async () => {
+    const { trace, state, feed, call } = setup();
+    state.requestedBoards = Object.keys(COMMUNITY_META);
+    const run = trace.start("run");
+    const host = key => new URL(COMMUNITY_META[key].origin).host;
+    trace.note("consent", { peerOrigin: host("maple"), decision: "declined" });
+    trace.fail(trace.start("remote_fetch", { peerOrigin: host("riverside") }), "HTTP 402 from a website");
+    const peer = trace.start("remote_call", { peerOrigin: host("fixit") });
+    trace.end(trace.start("model_call", { origin: host("fixit") }), { status: "error", httpStatus: 402 });
+    trace.fail(peer, "model stopped");
+    await call("find_rings", { slyData: { offers_tool_library: boards.offers_tool_library } });
+    // The Hub can finish local matching even if a community's model call failed.
+    trace.end(run);
+    assert.equal(state.boardIssues.get("maple"), "consent");
+    assert.equal(state.boardIssues.get("fixit"), "billing");
+    assert.equal(state.boardIssues.get("riverside"), "connection");
+    assert.ok(state.receivedBoards.has("tool_library"));
+    assert.equal(state.boardIssues.size, 3);
+    assert.equal(state.lastNotice.action, "model-settings");
+    assert.doesNotMatch(JSON.stringify(feed.entries), /Fixit Cafe request failed/);
+  });
+
+  it("keeps an unpaid check retryable alongside a verified check", async () => {
+    const { trace, state, call } = setup();
+    await call("find_rings", { slyData: boards });
+    state.beginGapChecks(state.lastRingResult.gaps);
+    const run = trace.start("run");
+    const origin = new URL(COMMUNITY_META.fixit.origin).host;
+    trace.end(trace.start("model_call", { origin }), { status: "error", httpStatus: 402 });
+    await call("find_rings", { slyData: {
+      prescreen_maple: [{ offer_id: "maple-01", want_id: "you", clause_id: "c1", verdict: "pass" }],
+    } });
+    trace.end(run);
+    assert.deepEqual(state.retryGaps.map(g => g.fromCommunity), ["fixit"]);
+    assert.equal(state.stage, "failed_prescreen");
+    assert.equal([...state.failedGapAttempts.values()][0].kind, "billing");
+    assert.match(state.lastNotice.text, /credit/i);
+  });
+
   it("distinguishes a malformed call, a corrected search and a rejected search with a stale result", async () => {
     const { trace, state, turns, feed, call } = setup();
     const run = trace.start("run");

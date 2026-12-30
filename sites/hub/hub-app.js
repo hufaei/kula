@@ -89,6 +89,38 @@ function displayValueFor(item) {
   return example ? labelForTag(item.category, item.tag) : item.text || "";
 }
 
+const SEARCH_DRAFT = "kula:search";
+const SETUP_BUTTONS = new Set(["ns-apply", "ns-connect-otari", "ns-connect-otari-eu", "ns-connect-openrouter"]);
+
+export function takeSearchDraft() {
+  try {
+    const draft = sessionStorage.getItem(SEARCH_DRAFT);
+    sessionStorage.removeItem(SEARCH_DRAFT);
+    return JSON.parse(draft);
+  } catch { return null; }
+}
+
+export function bindSwapSession({ assistant, resetButton, state, selectedBoards, onReset }) {
+  // The runtime mounts these buttons after the Hub. Save before it navigates
+  // away, including when a provider sends the visitor back without a key.
+  assistant.addEventListener("click", event => {
+    if (!SETUP_BUTTONS.has(event.target.closest("button")?.id)) return;
+    try {
+      sessionStorage.setItem(SEARCH_DRAFT, JSON.stringify({
+        youConfig: state.youConfig, boards: [...selectedBoards], excludedIds: [...state.excludedIds],
+      }));
+    } catch {}
+  }, true);
+
+  // Only an explicit swap reset closes invitations. New chat is handled by
+  // the runtime and must leave the swap and its activity intact.
+  resetButton.addEventListener("click", () => {
+    try { sessionStorage.removeItem(SEARCH_DRAFT); } catch {}
+    onReset();
+    assistant.querySelector("#ns-newchat")?.click();
+  });
+}
+
 export function initHubApp({ getEngine, keyStorage } = {}) {
   const offerInput = document.querySelector("#offer-input");
   const wantInput = document.querySelector("#want-input");
@@ -193,11 +225,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   const scope = document.querySelector("#data-scope");
   const boardStatus = document.querySelector("#board-status");
   const boardLinks = document.querySelector("#board-links");
-  let draft;
-  try {
-    draft = JSON.parse(sessionStorage.getItem("kula:search"));
-    sessionStorage.removeItem("kula:search");
-  } catch {}
+  const draft = takeSearchDraft();
   const savedBoards = Array.isArray(draft?.boards) ? draft.boards.filter(key => COMMUNITY_KEYS.includes(key)) : [];
   const selectedBoards = new Set((savedBoards.length ? savedBoards : COMMUNITY_KEYS).slice(0, MAX_BOARDS));
   for (const key of COMMUNITY_KEYS) {
@@ -302,7 +330,6 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   let inspectorTrigger;
   let declinedRoute = null;
   let traceEntryCount = 0;
-  let syncingNewChat = false;
 
   let returnFocus;
   let consentDrawer = false;
@@ -436,24 +463,15 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     presetBox.append(btn);
   }
 
-  function fullReset({ clickNewChat = true } = {}) {
-    try { sessionStorage.removeItem("kula:search"); } catch {}
-    selectedNode = null;
-    editing = false;
-    hubState.resetSession();
-    traceFeed.clear();
-    if (clickNewChat) {
-      const newChatBtn = [...document.querySelectorAll("#agent-app button")]
-        .find(b => /new chat/i.test(b.textContent || ""));
-      if (newChatBtn) {
-        syncingNewChat = true;
-        newChatBtn.click();
-        syncingNewChat = false;
-      }
-    }
-  }
-
-  resetBtn?.addEventListener("click", () => fullReset({ clickNewChat: true }));
+  bindSwapSession({
+    assistant: document.querySelector("#agent-app"), resetButton: resetBtn, state: hubState, selectedBoards,
+    onReset() {
+      selectedNode = null;
+      editing = false;
+      hubState.resetSession();
+      traceFeed.clear();
+    },
+  });
 
   function promptForKey() {
     hubState.setNotice(null, "");
@@ -478,7 +496,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
         msgs.append(el("div", "ns-msg bot", answer.text));
       } catch (err) {
         msgs.append(el("div", "ns-msg bot", err.message));
-        hubState.setNotice("error", "The assistant stopped. Open the assistant for details.");
+        if (!hubState.lastNotice) hubState.setNotice("error", "The assistant stopped. Open the assistant for details.");
       } finally {
         for (const control of controls) control.disabled = false;
         msgs.scrollTop = msgs.scrollHeight;
@@ -699,7 +717,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     if (state.activeProposal || state.isTurnRunning) return;
     const missing = missingBoards(state);
     if (!missing.length || (!state.boardIssues.size && !state.offersByCommunity.size)) return;
-    const labels = { consent: "permission declined", connection: "connection failed", missing: "no response" };
+    const labels = { consent: "permission declined", billing: "AI credit required", connection: "connection failed", missing: "no response" };
     const unavailable = missing.map(key => `${COMMUNITY_META[key].shortName} (${labels[state.boardIssues.get(key)] || "not checked"})`);
     const cached = missing.some(key => state.offersByCommunity.has(key));
     boardStatus.append(el("p", "kula-muted", `Not updated — ${unavailable.join(", ")}.${cached ? " Earlier listings are still displayed." : ""}`));
@@ -856,7 +874,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       li.dataset.memberId = gap.fromId;
       const top = el("div", "kula-gap-item-head");
       const category = gap.kind === "policy_gap" ? "Meetup" : "Item match";
-      const labels = { consent: "Permission", connection: "Connection", terms: "Mismatch", missing: "Incomplete" };
+      const labels = { consent: "Permission", billing: "AI credit", connection: "Connection", terms: "Mismatch", missing: "Incomplete" };
       const progress = checks?.get(`${gap.fromId}->${gap.toId}`);
       const stages = {
         waiting: "Waiting", checking: "Checking…", skipped: "Skipped", error: "No reply",
@@ -990,6 +1008,13 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       noticeBox.hidden = false;
       noticeBox.className = `kula-banner kula-banner--${state.lastNotice.kind}`;
       noticeBox.replaceChildren(el("span", "", state.lastNotice.text));
+      if (state.lastNotice.action === "model-settings") {
+        const settings = el("button", "kula-btn", "Model settings");
+        settings.type = "button";
+        settings.setAttribute("aria-controls", "assistant-drawer");
+        settings.addEventListener("click", () => openDrawer({ focusSettings: true }));
+        noticeBox.append(settings);
+      }
       if (state.lastNotice.code) {
         const code = el("code", "", state.lastNotice.code);
         const copy = el("button", "kula-btn", "Copy reply");
@@ -1158,21 +1183,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       traceFeed.attach(booted.trace);
       if (!drawer.hidden) setDrawerView(drawer.dataset.panel);
       bindVerifiedReplies(booted.engine, hubState, traceFeed);
-      document.querySelector("#ns-apply")?.addEventListener("click", () => {
-        try {
-          sessionStorage.setItem("kula:search", JSON.stringify({
-            youConfig: hubState.youConfig, boards: [...selectedBoards], excludedIds: [...hubState.excludedIds],
-          }));
-        } catch {}
-      }, true);
       render(hubState);
-      document.querySelector("#agent-app")?.addEventListener("click", evt => {
-        if (syncingNewChat) return;
-        const btn = evt.target?.closest?.("button");
-        if (btn && /new chat/i.test(btn.textContent || "")) {
-          fullReset({ clickNewChat: false });
-        }
-      });
     },
   };
 }

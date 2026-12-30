@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { HubState } from "../sites/hub/hub-state.js";
+import { bindSwapSession, takeSearchDraft } from "../sites/hub/hub-app.js";
 import { createHubActionHandlers } from "../sites/hub/site-actions.js";
 import { buildConfirmReturnLink } from "../shared/proposal.js";
 
@@ -30,6 +31,68 @@ function loadOffersSlyData() {
 }
 
 describe("Hub actions & HubState behavior", () => {
+  function session(t) {
+    const storage = makeMemoryStorage();
+    globalThis.sessionStorage = makeMemoryStorage();
+    t.after(() => { delete globalThis.sessionStorage; });
+    const state = new HubState({ storage, getToday: () => "2026-12-28" });
+    const assistant = new EventTarget();
+    const resetButton = new EventTarget();
+    const selectedBoards = new Set(["maple", "riverside"]);
+    let cleared = 0;
+    const click = id => {
+      assistant.closest = () => ({ id, textContent: id === "ns-newchat" ? "New chat" : "" });
+      if (id === "ns-newchat") cleared++;
+      assistant.dispatchEvent(new Event("click"));
+    };
+    assistant.querySelector = selector => selector === "#ns-newchat" ? { click: () => click("ns-newchat") } : null;
+    bindSwapSession({ assistant, resetButton, state, selectedBoards, onReset: () => state.resetSession() });
+    return { state, storage, click, resetButton, cleared: () => cleared };
+  }
+
+  it("keeps the 2/3 proposal and final reply valid across New chat, but clears both on Start over", async t => {
+    const { state, storage, click, resetButton, cleared } = session(t);
+    state.setYouConfig(HUB_PRESETS[1]);
+    createHubActionHandlers(state).findRings({}, { slyData: loadOffersSlyData() });
+    const { proposal } = await state.createProposalFromActiveRing();
+    const reply = i => buildConfirmReturnLink("https://kula-hub.pages.dev", proposal.id,
+      proposal.members[i].listingId, proposal.termsHash).code;
+    assert.equal(state.handleReturnCode(reply(1)).ok, true);
+    click("ns-newchat");
+    assert.equal(state.activeProposal.id, proposal.id);
+    const restored = new HubState({ storage });
+    assert.equal(restored.restoreActiveProposal(), true);
+    assert.equal(restored.handleReturnCode(reply(2)).ok, true);
+    state.syncFromStorage();
+    assert.equal(state.stage, "complete");
+    click("ns-newchat");
+    assert.equal(state.stage, "complete");
+    resetButton.dispatchEvent(new Event("click"));
+    assert.equal(state.stage, "idle");
+    assert.equal(state.activeProposal, null);
+    assert.equal(restored.restoreActiveProposal(), false);
+    assert.equal(cleared(), 3);
+  });
+
+  it("restores only the latest swap draft once for manual keys and each sign-in path", t => {
+    const { state, click, resetButton } = session(t);
+    state.setYouConfig({ ...HUB_PRESETS[0], rules: { publicSpotOnly: false } });
+    state.excludeMember("maple-01");
+    click("ns-newchat");
+    assert.equal(takeSearchDraft(), null);
+    for (const id of ["ns-apply", "ns-connect-otari", "ns-connect-otari-eu", "ns-connect-openrouter"]) {
+      state.setYouConfig({ offer: { category: "custom", tag: "free_text", text: "A monitor " + id } });
+      click(id);
+      assert.deepEqual(takeSearchDraft(), {
+        youConfig: state.youConfig, boards: ["maple", "riverside"], excludedIds: ["maple-01"],
+      });
+      assert.equal(takeSearchDraft(), null);
+    }
+    click("ns-connect-otari");
+    resetButton.dispatchEvent(new Event("click"));
+    assert.equal(takeSearchDraft(), null);
+  });
+
   it("handles empty find_rings without refusal, caches offers across turns, blocks spoofed prescreens, purges you-prescreens on config edit, and marks failed turns", () => {
     const state = new HubState({ storage: makeMemoryStorage(), getToday: () => "2026-12-28" });
     const h = createHubActionHandlers(state);

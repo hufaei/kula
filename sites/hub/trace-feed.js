@@ -20,6 +20,7 @@ function newTurn(state, turnId) {
     requestedBoards: [...state.requestedBoards],
     requestedChecks: [...state.pendingGapChecks.values()],
     replies: new Map(),
+    billingOrigins: new Set(),
     hasBoardRequest: false,
     matchAttempted: false,
     matchSucceeded: false,
@@ -107,11 +108,14 @@ export class TraceFeed {
     if (this.state.requestedBoards.length) turn.requestedBoards = [...this.state.requestedBoards];
     this.state.onTurnEnd({
       turnError,
+      billingOrigins: turn.billingOrigins,
       declinedOrigins: this.declinedOrigins,
       erroredOrigins: this.erroredOrigins,
     });
     turn.proposalCreated = !!this.createdProposalId && this.state.activeProposal?.id === this.createdProposalId;
-    if (turnError) {
+    if (turn.billingOrigins.size) {
+      this.push("AI credit required (HTTP 402). Check your balance or switch providers.");
+    } else if (turnError) {
       this.push("Assistant stopped with an error.");
     } else if (turn.requestedChecks.length) {
       for (const gap of turn.requestedChecks) {
@@ -166,6 +170,13 @@ export class TraceFeed {
       return;
     }
 
+    // A board's model can fail even when the Hub finishes the turn. Only use
+    // the runtime's HTTP status, never provider text or a board's response.
+    if (kind === "model_call" && phase === "end" && status === "error" && ev.httpStatus === 402) {
+      this.turn.billingOrigins.add(ev.origin);
+      return;
+    }
+
     if (kind === "consent" && phase === "note") {
       this.turn.hasBoardRequest = true;
       const label = communityLabel(peerOrigin);
@@ -200,7 +211,8 @@ export class TraceFeed {
       this.state.setCommunityActive(peerOrigin || name, false);
       if (status !== "ok") {
         this.erroredOrigins.push(String(peerOrigin || ""));
-        this.push(`${label} request failed.`);
+        this.push(this.turn.billingOrigins.has(peerOrigin)
+          ? `${label} needs AI credit to continue.` : `${label} request failed.`);
       } else if (kind === "remote_call") {
         this.push(`${label} replied.`);
       }
