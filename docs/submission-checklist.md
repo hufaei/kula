@@ -21,7 +21,8 @@
 
 ### 给评委的体验入口
 
-- [免密钥演示](https://kula-hub.pages.dev/?tour=1) 也可从 **Examples → Try the full swap** 进入。明确说明四个条件核验结果来自上次 Gemini 3.8 Flash 实测，匹配、改道和角色决定均在当前浏览器完成。现场体验真实 Agent 时请走普通首页入口。
+- [免密钥演示](https://kula-hub.pages.dev/?tour=1) 也可从空白首页的 **Try a full swap** 进入。明确说明显示器换自行车的四个条件核验结果来自上次 Gemini 3.8 Flash 实测，匹配、改道和角色决定均在当前浏览器完成。现场体验真实 Agent 时请走普通首页入口。
+- [实验页](https://kula-hub.pages.dev/experiments/) 分开展示历史读者覆盖、虚构目录、单人拒绝后的改道和十条语义核验。演示时可以切换拒绝者。528 条模拟拒绝里有 301 条仍能精确匹配，不能据此推算真实成交率。
 - [实验页](https://kula-hub.pages.dev/experiments/) 可切换交换人数，另附[实验方法、数据和复现脚本](../experiments/README.md)。BookMooch 的历史清单统计人数，Kula 示例目录统计可匹配的查询数。两项实验都没有测量成交率。
 
 ## 2. <2 分钟 YouTube 演示视频结构提纲（本人出声讲解）

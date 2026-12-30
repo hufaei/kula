@@ -38,3 +38,8 @@
   text-align: center;
 }
 [data-tour] .kula-proposal-rail > .kula-disclosure { margin-block: 4px; }
+
+.swap-evidence { display: flex; align-items: center; min-height: 44px; width: fit-content; font-size: .96rem; }
+@media print { .swap-evidence { display: none; } }
+.member-terms { margin-top: .6rem; }
+.member-terms strong { color: var(--ink); }

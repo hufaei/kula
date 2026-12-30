@@ -1,5 +1,7 @@
 // Shared community swap-desk action definitions and validation.
 // Used by site-actions.js (availability: "local-only") and bridge/bridge-actions.js (availability: "bridge").
+import { isValidCategoryTag, offerCapability } from "./catalog.js";
+
 const ID_RE = /^[a-z0-9_-]{1,48}$/;
 
 function isActiveListing(listing, today) {
@@ -60,7 +62,8 @@ export function createCommunityHandlers({
       return {
         ok: true,
         offer_id: listing.id,
-        offer_tag: listing.offer?.tag,
+        offer_tag: isValidCategoryTag(listing.offer?.category, listing.offer?.tag) ? listing.offer.tag : "unspecified",
+        capability: offerCapability(listing.offer),
         handoff: listing.handoff,
         concessions: (listing.concessions || []).map(({ id, text }) => ({ id, text })),
       };
@@ -106,6 +109,7 @@ export function createCommunityHandlers({
 
       const record = {
         offer_id: listing.id,
+        capability: offerCapability(listing.offer),
         want_id,
         clause_id: clause ? clause.id : null,
         clause_text: clause ? clause.text : null,
@@ -174,7 +178,7 @@ export function registerCommunityActions(actions, {
 
   actions.register({
     name: "check_concession",
-    description: "Read the offer's handoff and published clauses before a pre-screen. Use only IDs returned for this offer.",
+    description: "Read the offer’s capability, handoff and published clauses before a pre-screen. Use only IDs returned for this offer.",
     effect: "read",
     ...baseMeta,
     slyData: { reads: [], writes: [] },
@@ -187,6 +191,7 @@ export function registerCommunityActions(actions, {
     outputSchema: result({
       offer_id: id,
       offer_tag: text,
+      capability: text,
       handoff: text,
       concessions: {
         type: "array",

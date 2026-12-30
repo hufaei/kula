@@ -16,8 +16,13 @@ const labels = new Map(Object.entries({
   cookbooks: "Cookbooks", board_games: "Board games",
 }));
 
-export function itemLabel(item) {
+export function itemLabel(item, recipient) {
   const tag = item?.tag || item?.itemId;
+  if (tag === "soldering") {
+    const request = recipient?.want?.tag || recipient?.wantTag;
+    if (request === "cordless_drill_repair" || (item.itemId && /\bcordless drill\b/i.test(item.text))) return "Drill check";
+    if (request === "stereo_amp_repair" || (item.itemId && /\bstereo amplifier\b/i.test(item.text))) return "Amp check";
+  }
   return labels.get(tag) || catalog.get(tag)?.tagLabel || item?.text || "Swap item";
 }
 

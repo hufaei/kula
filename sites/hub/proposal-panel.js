@@ -70,7 +70,7 @@ function inviteActions(row, actions, proposal, member, confirmUrl) {
   actions.append(share);
 }
 
-function memberActions(row, state, member, tour) {
+function memberActions(row, state, member, tour, sample) {
   const proposal = state.activeProposal;
   const actions = el("div", "kula-member-actions");
   row.append(actions);
@@ -80,6 +80,7 @@ function memberActions(row, state, member, tour) {
 
   const mode = new URLSearchParams({ demo: "1" });
   if (tour) mode.set("tour", "1");
+  if (tour && sample) mode.set("sample", sample);
   const ticket = state.localOnly ? "" : demoTicket(proposal.id, member.listingId);
   if (!ticket) mode.set("manual", "1");
   const link = el("a", tour ? "kula-btn" : "kula-btn kula-btn--quiet", `Demo as ${member.member}`);
@@ -103,7 +104,7 @@ function memberActions(row, state, member, tour) {
   actions.append(exclude);
 }
 
-export function renderProposalPanel(container, state, { previewReply, tour = false } = {}) {
+export function renderProposalPanel(container, state, { previewReply, tour = false, sample = "" } = {}) {
   const proposal = state.activeProposal;
   if (!proposal) {
     container.hidden = true;
@@ -198,7 +199,11 @@ export function renderProposalPanel(container, state, { previewReply, tour = fal
     if (proposal.serviceTime) ticket.append(el("p", "pass-service", "Separate visit · " + proposal.serviceTime));
     const print = el("button", "kula-btn", "Print / save PDF");
     print.addEventListener("click", () => window.print());
-    panel.append(ticket, print);
+    const evidence = el("a", "swap-evidence", "How many more people could swap? ↗");
+    evidence.href = "experiments/";
+    evidence.target = "_blank";
+    evidence.rel = "noopener";
+    panel.append(ticket, print, evidence);
   }
 
   const list = el("ul", "kula-member-list");
@@ -233,7 +238,7 @@ export function renderProposalPanel(container, state, { previewReply, tour = fal
       row.append(el("p", "kula-muted", member.contactChannel));
     }
     if (!isComplete && !declined.length && member.status === "pending") {
-      memberActions(row, state, member, tour);
+      memberActions(row, state, member, tour, sample);
     }
 
     list.append(row);
@@ -245,14 +250,30 @@ export function renderProposalPanel(container, state, { previewReply, tour = fal
     previous.append(el("summary", "", isComplete ? "Everyone who confirmed" : "Previous invitations"), list);
     panel.append(previous);
   } else panel.append(list);
-  const terms = new Set(proposal.members.flatMap(m => (m.termsSummary || "").split("\n")).filter(Boolean));
-  if (terms.size) {
-    const details = el("details", "kula-disclosure kula-muted");
-    details.open = Boolean(container.querySelector("details.kula-muted")?.open);
-    details.append(el("summary", "", "Swap conditions"));
-    for (const term of terms) details.append(el("p", "", term));
-    panel.append(details);
+  // The signed-off item text travels with the actual proposal. Relate
+  // published conditions to the giver and recipient, even after a reload.
+  const terms = el("details", "kula-disclosure kula-muted");
+  terms.open = Boolean(container.querySelector("details.kula-muted")?.open);
+  terms.append(el("summary", "", "Swap conditions"));
+  proposal.members.forEach((giver, i, members) => {
+    const receiver = members[(i + 1) % members.length];
+    const edge = state.ringSnapshot?.edges?.[i];
+    if (edge?.status !== "prescreened_pass") return;
+    const block = el("div", "member-terms");
+    const board = COMMUNITY_META[giver.community]?.shortName;
+    const label = [`${giver.member} → ${receiver.member}`, board, edge.clauseId].filter(Boolean).join(" · ");
+    block.append(el("strong", "", label));
+    if (edge.kind === "semantic_gap") block.append(el("p", "", giver.gives.text));
+    // Older snapshots only saved the outgoing term in the first line.
+    const source = edge.publishedTerm || giver.termsSummary?.split("\n")[0];
+    if (source) block.append(el("p", "", source));
+    terms.append(block);
+  });
+  if (terms.children.length === 1) {
+    const legacyTerms = new Set(proposal.members.flatMap(m => (m.termsSummary || "").split("\n")).filter(Boolean));
+    for (const term of legacyTerms) terms.append(el("p", "", term));
   }
+  if (terms.children.length > 1) panel.append(terms);
 
   if (!isComplete && !declined.length) {
     const pasteRow = el("form", "kula-paste-row");

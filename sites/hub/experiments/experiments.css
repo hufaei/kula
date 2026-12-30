@@ -56,7 +56,21 @@ legend { padding: 0 0 .6rem; font: bold 1.2rem var(--font-serif); }
 .limits input:checked + span { color: var(--bg); background: var(--ink); }
 .limits input:focus-visible + span { outline: 2px dashed currentColor; outline-offset: -5px; }
 .finding p:first-child { color: var(--ink); font: 1.65rem var(--font-serif); }
-.finding p:last-child { font-size: 1rem; margin-top: .45rem; }
+.finding p + p, #difference { font-size: 1rem; margin-top: .45rem; }
+.finding strong { color: var(--ink); }
+#reader-share {
+  display: block;
+  appearance: none;
+  width: min(100%, 23rem);
+  height: .65rem;
+  margin-top: .65rem;
+  border: 0;
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+#reader-share::-webkit-progress-bar { background: var(--surface-muted); }
+#reader-share::-webkit-progress-value { background: var(--ink); }
+#reader-share::-moz-progress-bar { background: var(--ink); }
 .shelves { display: block; width: 100%; }
 .paper { fill: var(--bg); }
 #spines use { color: var(--hairline); }
@@ -101,6 +115,61 @@ details p:first-of-type { margin-top: 0; }
 .comparison svg { display: block; width: 100%; margin-block: 1rem; fill: var(--hairline); }
 .comparison svg path + path { fill: var(--ink); }
 .comparison p { color: var(--ink); font: 1.4rem var(--font-serif); }
+.replay {
+  margin: 1.75rem auto;
+  padding: 1.25rem 0;
+  border-block: 1px dashed var(--hairline-strong);
+  text-align: center;
+}
+.browse {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  max-width: 34rem;
+  margin: auto;
+}
+.browse button { display: grid; place-items: center; min-height: 44px; }
+.browse button:hover { background: var(--surface-muted); }
+.browse button svg { width: 26px; fill: currentColor; shape-rendering: crispEdges; }
+#query-position { font-size: .95rem; }
+.swap-items {
+  display: grid;
+  grid-template-columns: 1fr 1.5rem 1fr;
+  font: bold 1.18rem/1.2 var(--font-serif);
+  margin-top: .7rem;
+  text-wrap: balance;
+  min-height: 6.5rem;
+}
+.swap-items svg { display: block; width: 48px; margin: 0 auto .4rem; }
+.swap-items > span { line-height: 48px; font-size: 1.45rem; }
+.replay fieldset { margin: 1rem auto; }
+.replay legend { margin: auto; }
+#invitees { grid-template-columns: none; grid-auto-columns: 1fr; grid-auto-flow: column; margin: auto; }
+#route { margin: .3rem auto 0; }
+#case-picker {
+  width: 100%;
+  min-height: 44px;
+  padding: .4rem;
+  border: 2px solid;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1rem var(--font-sans);
+}
+.verdicts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  margin: 1rem 0;
+  font: .88rem var(--font-sans);
+}
+.verdicts div + div { border-left: 1px dashed var(--hairline-strong); }
+.verdicts dd { font: bold 1.1rem var(--font-serif); margin: .3rem 0 0; }
+#case-open, #case-veto { color: var(--ink); font-weight: 600; }
+#scores th:first-child { width: 32%; }
+#scores td { width: 17%; }
+#scores thead th { text-wrap: balance; }
+#scores :is(th, td):not(:first-child) { text-align: center; }
 .downloads { margin-top: 1rem; }
 .back { font: bold 1.3rem var(--font-serif); margin-top: 2.5rem; }
 @media (max-width: 59rem) {
@@ -118,14 +187,19 @@ details p:first-of-type { margin-top: 0; }
   p { font-size: 1rem; }
   fieldset { margin: 1.2rem 0; }
   .limits { max-width: none; }
-  .finding p:last-child { font-size: .95rem; }
+  .finding p + p, #difference { font-size: .95rem; }
   .section { padding-block: 2rem; }
   th, td { padding: .65rem .1rem; font-size: 1.08rem; }
   table span, thead th { font-size: .82rem; }
+  #scores th:first-child { width: 30%; }
+  #scores thead th { vertical-align: bottom; }
+  #scores thead th:nth-child(3), #scores thead th:nth-child(4) { padding-inline: .55rem; }
   .comparison { gap: 6%; }
   .comparison div { width: 47%; }
   h3 { font-size: 1.08rem; }
   .comparison p { font-size: 1.2rem; }
+  .swap-items { font-size: 1rem; min-height: 7.1rem; }
+  .replay { margin-block: 1.25rem; }
   .downloads { flex-direction: column; align-items: start; }
   .back { margin-top: 1rem; }
 }

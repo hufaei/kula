@@ -25,7 +25,7 @@
     <section class="books" aria-labelledby="question">
       <div>
         <h1 id="question">Who could swap books?</h1>
-        <p>We checked a year of BookMooch lists for circles where everyone gives a book and gets one they want.</p>
+        <p>We looked for swaps among BookMooch readers who listed both offers and wishes over one year.</p>
         <fieldset hidden>
           <legend>How many people in a swap?</legend>
           <div class="limits">
@@ -36,7 +36,9 @@
         </fieldset>
         <div class="finding" role="status" aria-atomic="true">
           <p><strong id="matched">153</strong> of 4,506 readers <span id="share">(3.40%)</span></p>
+          <progress id="reader-share" aria-label="Readers with a possible swap" value="153" max="4506"></progress>
           <p id="difference">125 more than the 28 who could swap in pairs.</p>
+          <p>Some swaps need the same reader. At most <strong id="one-round">94</strong> could trade in one round<span id="pair-limit">, up from 22 in pairs</span>. We have no record of completed trades.</p>
         </div>
       </div>
 
@@ -83,13 +85,13 @@
           <use href="#shelf" y="208"/>
           <g id="spines"></g>
         </svg>
-        <figcaption>Each dark book stands for one reader with a possible swap.</figcaption>
+        <figcaption>The shelf shows 153 of the 4,506 readers. Each dark book marks one reader with a possible swap at your limit.</figcaption>
       </figure>
     </section>
 
     <section aria-labelledby="history" class="section">
       <h2 id="history">Does a fourth person always help?</h2>
-      <p>On RateBeer, most people could already swap in pairs. Adding a fourth person brought in no new matches there.</p>
+      <p>On RateBeer, most people could already swap in pairs. The same 1,521 people qualified with a three- or four-person limit.</p>
       <table>
         <caption>People with a possible swap on each historical list</caption>
         <thead>
@@ -113,7 +115,7 @@
       <p class="note">We counted each person once per column. The BookMooch periods overlap. Even at four, 4,353 readers in the yearlong sample had no match.</p>
       <details>
         <summary>Could all 153 readers trade at once?</summary>
-        <p>Some swaps need the same reader. If everyone trades at most once, the largest possible round on the yearlong lists includes 22 readers in pairs, 67 with up to three people, or 94 with up to four.</p>
+        <p id="rounds">Some swaps need the same reader. If everyone trades at most once, the largest possible round on the yearlong lists includes <b>22</b> readers in pairs, <b>67</b> with up to three people, or <b>94</b> with up to four.</p>
         <p>We matched exact item IDs for people with both offers and wishes. These lists tell us nothing about consent, shipping or whether the books were available together. The counts measure possibilities. We observed no handoffs.</p>
       </details>
     </section>
@@ -143,6 +145,90 @@
       </details>
     </section>
 
+    <section id="declines" aria-labelledby="decline" class="section">
+      <h2 id="decline">What if someone says no?</h2>
+      <p>We took the first exact route for each of those 242 queries and removed one invitee at a time. A route with three invitees gives three separate cases.</p>
+      <div class="replay" hidden>
+        <div class="browse">
+          <button type="button" id="previous" aria-label="Previous query">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v2H7v2H5v1h10v2H5v1h2v2h2v2H7v-2H5v-2H3V9H1V7h2V6h2V4h2z"/></svg>
+          </button>
+          <div aria-live="polite" aria-atomic="true">
+            <p id="query-position"></p>
+            <div class="swap-items">
+              <div><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span id="offer"></span></div>
+              <span aria-hidden="true">→</span>
+              <div><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span id="want"></span></div>
+            </div>
+          </div>
+          <button type="button" id="next" aria-label="Next query">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2H7v2h2v2h2v1H1v2h10v1H9v2H7v2h2v-2h2v-2h2V9h2V7h-2V6h-2V4H9z"/></svg>
+          </button>
+        </div>
+        <fieldset>
+          <legend>Who declines?</legend>
+          <div id="invitees" class="limits"></div>
+        </fieldset>
+        <div role="status" aria-atomic="true">
+          <h3 id="alternative"></h3>
+          <p id="route"></p>
+        </div>
+      </div>
+      <p>Of <strong>528 single declines</strong>, 301 left another exact route, 175 left a route needing checks and 52 left no route.</p>
+      <p class="note">For <strong>125 of the 242 queries</strong>, an exact route survived every single decline we tried. Each refusal was hypothetical. We don’t know how often people would say yes.</p>
+    </section>
+
+    <section id="checks" aria-labelledby="scope" class="section">
+      <h2 id="scope">What can a tag miss?</h2>
+      <p>A drill with a faulty trigger and one with broken gears both have the tag “Cordless drill fix”. A soldering bench can check the switch. Its offer says nothing about replacing gears.</p>
+      <p class="note">We compared three methods on ten hand-labeled examples. The board agent used NVIDIA Nemotron 3.5 Lightning in one run.</p>
+      <table id="scores">
+        <caption>Decisions compared with ten hand-labeled examples</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Correct</th><th scope="col">False pass</th><th scope="col">False fail</th><th scope="col">Open</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Tags only</th><td>6</td><td>2</td><td>2</td><td>0</td></tr>
+          <tr><th scope="row">Keyword rules</th><td>9</td><td>1</td><td>0</td><td>0</td></tr>
+          <tr><th scope="row">Board agent</th><td>6</td><td>1</td><td>0</td><td>3</td></tr>
+        </tbody>
+      </table>
+      <p class="note">The agent distinguished the switch from the gearbox, but passed a drill with no fault described. The Hub blocked that pass. Three meetup checks stayed open because we had no verified verdict.</p>
+      <details id="decisions" hidden>
+        <summary>Inspect the ten decisions</summary>
+        <select id="case-picker" aria-label="Choose a fictional request">
+          <option value="drill-switch">1. Drill · faulty trigger</option>
+          <option value="drill-gearbox">2. Drill · broken gears</option>
+          <option value="amplifier-hum">3. Amplifier · hum</option>
+          <option value="parts-refused">4. Drill · won’t pay for parts</option>
+          <option value="fault-unspecified">5. Drill · no symptom given</option>
+          <option value="wrong-specialty">6. Drill · bicycle specialist</option>
+          <option value="plaza">7. Library plaza · public meetup</option>
+          <option value="plaza-wrong-day">8. Library plaza · Sunday only</option>
+          <option value="library-steps">9. Library steps · public meetup</option>
+          <option value="steps-wrong-day">10. Library steps · Saturday only</option>
+        </select>
+        <div aria-live="polite" aria-atomic="true">
+          <dl class="verdicts">
+            <div><dt>Expected</dt><dd id="expected"></dd></div>
+            <div><dt>Tags</dt><dd id="tag-result"></dd></div>
+            <div><dt>Rules</dt><dd id="rules-result"></dd></div>
+            <div><dt>Agent</dt><dd id="agent-result"></dd></div>
+          </dl>
+          <p id="case-reason"></p>
+          <p id="case-veto" hidden>The Hub blocked this pass. The repair needs a specific symptom.</p>
+          <p id="case-open" hidden>No verified agent decision came back.</p>
+        </div>
+      </details>
+      <details>
+        <summary>How did we label the ten checks?</summary>
+        <p>We wrote ten fictional cases covering repair skills, parts costs and public meetups. A pass means the published terms plausibly cover the request. Missing details or conflicting conditions count as a fail.</p>
+        <p>Tags alone pass any two identical tags. The keyword rules check for repair symptoms or a public location and compatible day. They missed a refusal to pay for parts. We chose the examples and wrote the rules ourselves. A test this small cannot establish a general AI benefit.</p>
+        <p>We scored each board decision before the Hub checked it. The agent saw the request and published terms. We kept the expected answers out of its prompts.</p>
+        <a href="data/semantic.json" download>Requests and labels (JSON)</a> · <a href="data/board-run.json" download>Recorded decisions (JSON)</a>
+      </details>
+    </section>
+
     <section id="sources" aria-labelledby="download" class="section">
       <h2 id="download">Data &amp; code</h2>
       <p>We recalculated coverage from the historical lists released by <a href="https://swapit.github.io/">SwapIt</a> for their <a href="https://swapit.github.io/data/wsdm238-rappazA.pdf">2017 study</a>. Get the <a href="https://swapit.github.io/data/swapit-data.zip">original lists</a> from the authors.</p>
@@ -150,6 +236,9 @@
         <a href="kula-experiments.zip" download>Code, methods &amp; results (ZIP)</a>
         <a href="data/results.csv" download>Historical counts (CSV)</a>
         <a href="data/coverage.csv" download>Demo queries (CSV)</a>
+        <a href="data/one-decline.csv" download>Single declines (CSV)</a>
+        <a href="data/semantic.json" download>Labels and rules (JSON)</a>
+        <a href="data/board-run.json" download>Board run (JSON)</a>
       </nav>
       <a class="back" href="../">Back to Kula</a>
     </section>

@@ -42,15 +42,25 @@ function exchange(payload, leg) {
 
   row("You give", leg.givesText, `To ${partner(next)}`);
   row("You receive", leg.receivesText, `From ${partner(previous)}`);
-  row("Proposed handoff", `${meetingPlace} · ${meetingTime}`);
+  row("Item handoff", `${meetingPlace} · ${meetingTime}`);
   if (serviceTime) row("Repair visit", serviceTime);
-  if (leg.termsSummary) row("Proposed terms", leg.termsSummary);
+  if (leg.termsSummary) {
+    const details = el("details", "kula-reply-clauses");
+    details.append(el("summary", "", "Read the published terms"), el("p", "", leg.termsSummary));
+    const description = el("dd");
+    description.append(details);
+    terms.append(el("dt", "", "Board terms"), description);
+  }
   return terms;
 }
 
 function demoReturn(url) {
   const target = new URL(url);
-  if (params.get("tour") === "1") target.searchParams.set("tour", "1");
+  if (params.get("tour") === "1") {
+    target.searchParams.set("tour", "1");
+    const sample = params.get("sample");
+    if (/^[a-z0-9_-]{1,64}\.[a-z0-9_-]{1,64}\.[01]$/.test(sample || "")) target.searchParams.set("sample", sample);
+  }
   target.searchParams.set("demo", "1");
   const ticket = new URLSearchParams(location.hash.slice(1)).get("ticket");
   if (/^[a-f0-9]{32}$/.test(ticket)) target.hash += `&ticket=${ticket}`;

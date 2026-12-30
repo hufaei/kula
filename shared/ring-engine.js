@@ -1,5 +1,5 @@
 // Deterministic, domain-agnostic multi-party swap ring finder.
-import { HANDOFF_MODES, HUB_USER_ID, labelForTag } from "./catalog.js";
+import { HANDOFF_MODES, HUB_USER_ID, isValidCategoryTag, labelForTag, offerCapability, repairNeed, supportsRepair } from "./catalog.js";
 
 export function makeYouListing(hubInput) {
   const publicSpotOnly = Boolean(hubInput?.rules?.publicSpotOnly);
@@ -31,7 +31,7 @@ export function validatePrescreenRecord(record, listingsById, validYouId = HUB_U
     return { ok: false, reason: "Pre-screen record must be an object." };
   }
   const { offer_id, want_id, clause_id, verdict, terms } = record;
-  if (typeof offer_id !== "string" || !listingsById.has(offer_id)) {
+  if (typeof offer_id !== "string" || offer_id === validYouId || !listingsById.has(offer_id)) {
     return { ok: false, reason: `Unknown offer_id: ${offer_id}` };
   }
   if (typeof want_id !== "string" || (want_id !== validYouId && !listingsById.has(want_id))) {
@@ -50,6 +50,13 @@ export function validatePrescreenRecord(record, listingsById, validYouId = HUB_U
     if (record.clause_text != null && record.clause_text !== clause.text) {
       return { ok: false, reason: "The published clause changed. Refresh the listing before checking again." };
     }
+    if (record.capability != null && record.capability !== offerCapability(offer.offer)) {
+      return { ok: false, reason: "The offer changed. Check the current listing again." };
+    }
+    const recipient = listingsById.get(want_id);
+    if (recipient && !canUseClause(offer, recipient, clause)) {
+      return { ok: false, reason: "The published offer and condition don’t cover this request." };
+    }
     return { ok: true, record: { ...record, clause_text: clause.text, terms: clause.text } };
   }
   const cleanTerms = typeof terms === "string" ? terms.trim() : "";
@@ -67,26 +74,45 @@ function isExpired(listing, today) {
   return String(listing.expiresAt) < String(today);
 }
 
-function clampWords(text, max) {
-  const clean = String(text || "").replace(/\s+/g, " ").trim();
-  if (clean.length <= max) return clean;
-  const slice = clean.slice(0, Math.max(0, max - 3));
-  const lastSpace = slice.lastIndexOf(" ");
-  const cut = lastSpace > max * 0.6 ? slice.slice(0, lastSpace) : slice;
-  return cut.replace(/[,;:\s-]+$/, "") + "...";
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(day => ({
+  day, pattern: new RegExp(`\\b(?:only (?:meet )?(?:on )?${day}|${day} only)\\b`, "i"),
+}));
+
+function requiredDay(want) {
+  return DAYS.find(({ pattern }) => pattern.test(want?.text || ""))?.day;
 }
 
-function buildPrescreenPrompt(from, to, kind, policyConflict) {
-  if (kind === "policy_gap") {
-    return clampWords(
-      `Pre-screen offer_id=${from.id} want_id=${to.id}: can member meet at a public place instead of doorstep pickup?`,
-      140
-    );
+const INCOMPLETE = "insufficient detail";
+
+function buildPrescreenPrompt(from, to) {
+  const details = [];
+  if (from.offer.tag !== to.want.tag) {
+    const need = repairNeed(to);
+    if (need) details.push(need.item, need.fault,
+      need.parts === "parts unspecified" ? need.parts : `requester ${need.parts}`);
+    else details.push(isValidCategoryTag(to.want.category, to.want.tag)
+      ? labelForTag(to.want.category, to.want.tag) : "item unspecified");
   }
-  const suffix = policyConflict ? " (public meetup required)" : "";
-  const prefix = `Pre-screen offer_id=${from.id} want_id=${to.id}: `;
-  const wantHint = clampWords(labelForTag(to.want.category, to.want.tag), 140 - prefix.length - suffix.length);
-  return `${prefix}${wantHint}${suffix}`;
+  if (to.rules?.publicSpotOnly && from.handoff === HANDOFF_MODES.DOORSTEP) details.push("public meetup required");
+  const day = requiredDay(to.want);
+  if (day) details.push(day + " only");
+
+  // Budget both IDs first. Never truncate a constraint or send private text.
+  const prefix = `offer_id=${from.id} want_id=${to.id}: `;
+  const prompt = prefix + details.join(", ");
+  if (("Pre-screen " + prompt).length <= 140) return "Pre-screen " + prompt;
+  return prompt.length <= 140 ? prompt : prefix + INCOMPLETE;
+}
+
+// A board still has to select a published clause. These checks can veto an
+// unsupported or stale pass, never grant a match or override a board's fail.
+function canUseClause(from, to, clause) {
+  if (!from.offer || !to.want) return false;
+  if (buildPrescreenPrompt(from, to).endsWith(INCOMPLETE)) return false;
+  const day = requiredDay(to.want);
+  if (day && !clause.text.toLowerCase().includes(day.toLowerCase())) return false;
+  const need = repairNeed(to);
+  return !need || from.offer.tag === to.want.tag || supportsRepair(from.offer, need, clause.text);
 }
 
 function classifyEdge(from, to, prescreenMap) {
@@ -108,7 +134,8 @@ function classifyEdge(from, to, prescreenMap) {
   }
 
   // Only community offers with published concessions can be pre-screened.
-  if (kind !== "exact" && (from.community === "hub" || !from.concessions?.length)) {
+  if (kind !== "exact" && (from.community === "hub" || !from.concessions?.length
+    || ![from.id, to.id].every(id => /^[a-z0-9_-]{1,48}$/.test(id)))) {
     return null;
   }
 
@@ -133,7 +160,7 @@ function classifyEdge(from, to, prescreenMap) {
     prescreen: ps,
   };
   if (kind !== "exact") {
-    edge.prescreenPrompt = buildPrescreenPrompt(from, to, kind, policyConflict);
+    edge.prescreenPrompt = buildPrescreenPrompt(from, to);
   }
   return edge;
 }
@@ -185,12 +212,11 @@ export function findRings({
 
   const you = youListing?.id === HUB_USER_ID ? youListing : makeYouListing(youListing);
   const allNodes = [you, ...activeCommunity];
-  const listingsById = new Map(activeCommunity.map(l => [l.id, l]));
   const nodesById = new Map(allNodes.map(n => [n.id, n]));
 
   const prescreenMap = new Map();
   for (const rec of prescreens) {
-    const check = validatePrescreenRecord(rec, listingsById, HUB_USER_ID);
+    const check = validatePrescreenRecord(rec, nodesById, HUB_USER_ID);
     if (check.ok) {
       prescreenMap.set(`${rec.offer_id}->${rec.want_id}`, check.record);
     }

@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { createTour } from "../sites/hub/tour.js";
 import { bindReplyReview } from "../sites/hub/review-reply.js";
 import { demoTicket } from "../sites/hub/demo-ticket.js";
+import { sampleId, sampleSwap, demoUrl } from "../sites/hub/demo-selection.js";
+import { HUB_PRESETS } from "../sites/hub/lib/catalog.js";
+import { itemLabel } from "../sites/hub/item-icons.js";
 
 function memory() {
   const data = new Map([["kula:activeProposalId", "live"]]);
@@ -27,6 +30,11 @@ it("recomputes both routes and restores replies across roles without touching th
   assert.deepEqual(ids(first), ["you", "fixit-01", "riverside-01", "maple-01"]);
 
   const role = createTour(storage).state;
+  assert.equal(itemLabel(first.members[1].gives), "Amp check");
+  const [, sam, leo] = role.ringSnapshot.nodes;
+  assert.equal(itemLabel(sam.offer, leo), "Amp check");
+  assert.equal(role.ringSnapshot.edges[1].clauseId, "c1");
+  assert.equal(role.ringSnapshot.edges[1].publishedTerm, first.members[1].termsSummary);
   const decline = code(first, "maple-01") + ".decline";
   assert.equal(role.previewReturnCode(decline).member.status, "declined");
   assert.equal(role.activeProposal.members.at(-1).status, "pending");
@@ -38,6 +46,8 @@ it("recomputes both routes and restores replies across roles without touching th
   replayChecks();
   const { proposal: next } = await state.createProposalFromActiveRing();
   assert.deepEqual(ids(next), ["you", "fixit-01", "tool-01", "riverside-02"]);
+  assert.equal(itemLabel(next.members[1].gives), "Drill check");
+  assert.equal(itemLabel(sam.offer, state.ringSnapshot.nodes[2]), "Drill check");
   assert.equal(state.handleReturnCode(code(first, "fixit-01")).ok, false);
 
   const returnTabs = ids(next).slice(1).map(id => [createTour(storage).state, id]);
@@ -114,4 +124,44 @@ it("keeps the recovery code visible when a role tab cannot save its reply", asyn
   assert.equal(state.lastNotice.code, reply);
   assert.equal(state.activeProposal.members.at(-1).status, "pending");
   assert.equal(url.search, "?tour=1");
+});
+
+it("keeps all three examples, meetup choice and role replies in the right demo", async () => {
+  const storage = memory();
+  const [monitor, tent, headphones] = HUB_PRESETS;
+  assert.equal(demoUrl(monitor), "?tour=1");
+  const tentId = new URLSearchParams(demoUrl(tent)).get("sample");
+  const a = createTour(storage, tentId);
+  assert.equal(a.state.stage, "ring");
+  assert.equal(a.state.youConfig.offer.tag, tent.offer.tag);
+  const { proposal } = await a.state.createProposalFromActiveRing();
+  assert.equal(proposal.members.length, 3);
+  const b = createTour(storage, sampleId(headphones));
+  assert.equal(b.state.activeProposal, null);
+  const plan = b.checkPlan();
+  assert.equal(plan.kind, "manual");
+  b.replayChecks();
+  assert.equal(b.state.stage, "gaps");
+  b.chooseMeetup(plan);
+  assert.equal(b.state.stage, "ring");
+  assert.ok(b.hasManualCheck);
+  assert.equal(b.hasRecording, false);
+  const role = createTour(storage, tentId);
+  assert.equal(role.state.activeProposal.id, proposal.id);
+  assert.equal(role.state.handleReturnCode(code(proposal, ids(proposal)[1])).ok, true);
+  a.state.syncFromStorage();
+  assert.equal(a.state.activeProposal.members[1].status, "confirmed");
+  assert.equal(createTour(storage).state.activeProposal, null);
+  const noPublic = sampleSwap(sampleId({ ...headphones, rules: { publicSpotOnly: false } }));
+  assert.equal(noPublic.rules.publicSpotOnly, false);
+  assert.equal(createTour(null, sampleId(noPublic)).state.stage, "ring");
+});
+
+it("only accepts catalog values in sample URLs and never sends a typed description", () => {
+  const custom = { ...HUB_PRESETS[0], want: { category: "custom", tag: "free_text", text: "Private description" } };
+  assert.equal(demoUrl(custom), "?tour=1");
+  assert.equal(sampleSwap("../custom"), null);
+  assert.equal(sampleSwap("fake.unknown.1"), null);
+  assert.equal(sampleSwap("monitor_24.commuter_bike.1.extra"), null);
+  assert.throws(() => createTour(null, "fake.unknown.1"), /Unknown demo/);
 });

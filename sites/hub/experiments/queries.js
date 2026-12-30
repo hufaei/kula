@@ -16,3 +16,29 @@ export function queryMatrices(csv) {
   });
   return paths;
 }
+
+// The reference file has one quoted row per first-route invitee. Every
+// alternative shown on the page is read straight from this experiment.
+export function declineQueries(csv) {
+  const groups = [];
+  for (const line of csv.trimEnd().split(/\r?\n/).slice(1)) {
+    const fields = [...line.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g)].map(m => m[1].replaceAll('""', '"'));
+    const [offer, want, initial, id, name, status, route, checks] = fields;
+    if (fields.length !== 10 || !["exact", "needsChecks", "none"].includes(status)) {
+      throw new Error("Unexpected decline data.");
+    }
+    if (groups.at(-1)?.offer !== offer || groups.at(-1)?.want !== want) {
+      groups.push({ offer, want, initial: initial.split(" -> "), cases: [] });
+    }
+    const group = groups.at(-1);
+    const alternative = route ? route.split(" -> ") : [];
+    if (group.initial[group.cases.length] !== id || alternative.includes(id)) {
+      throw new Error("Unexpected excluded listing.");
+    }
+    group.cases.push({ id, name, status, alternative, checks: Number(checks) });
+  }
+  if (groups.length !== 242 || groups.some(g => g.initial.length !== g.cases.length)) {
+    throw new Error("Incomplete decline data.");
+  }
+  return groups;
+}

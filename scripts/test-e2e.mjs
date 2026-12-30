@@ -85,9 +85,6 @@ function makeDecider({ failMaple = false } = {}) {
                 want_id: wantId,
                 clause_id: "c1",
                 verdict: "pass",
-                terms: isFixit
-                  ? "Saturday diagnosis. The owner covers any replacement parts."
-                  : "Meet at Campus Library Plaza on Saturday.",
               },
             }],
           };
@@ -113,10 +110,10 @@ function makeDecider({ failMaple = false } = {}) {
       const mapleTool = offered.find(n => /maple_swap_desk$/.test(n));
       const pending = [];
       if (fixitTool && !called.has(fixitTool)) {
-        pending.push({ name: fixitTool, args: { request: "Pre-screen offer_id=fixit-01 want_id=riverside-01: Vintage stereo amp repair" } });
+        pending.push({ name: fixitTool, args: { request: "Pre-screen offer_id=fixit-01 want_id=riverside-01: stereo amplifier, hum, requester covers small parts if fixed" } });
       }
       if (mapleTool && !called.has(mapleTool)) {
-        pending.push({ name: mapleTool, args: { request: "Pre-screen offer_id=maple-01 want_id=you: can member meet at a public place instead of doorstep pickup?" } });
+        pending.push({ name: mapleTool, args: { request: "Pre-screen offer_id=maple-01 want_id=you: public meetup required" } });
       }
       if (pending.length) return { toolCalls: pending };
       if (!called.has("website_find_rings")) {

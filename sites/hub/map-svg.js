@@ -46,7 +46,7 @@ function emblem(meta, y, size) {
   });
 }
 
-function displayCycle(state, checks) {
+function displayCycle(state, checks, manualMeetup) {
   const proposal = state.activeProposal;
   const result = state.lastRingResult;
   const cycle = proposal ? state.ringSnapshot : result?.activeRing || result?.candidateRing;
@@ -80,7 +80,7 @@ function displayCycle(state, checks) {
       label = labels[result] || (edge.kind === "policy_gap" ? "Public spot?" : "Needs check");
     } else if (edge.status === "prescreened_pass") {
       status = "prescreened";
-      label = "Check passed";
+      label = manualMeetup && edge.kind === "policy_gap" ? "You selected" : "Check passed";
     }
     return { from, to, status, label, declined };
   });
@@ -477,7 +477,7 @@ function drawRing(view, cycle) {
       "marker-end": `url(#kula-arrow-${status})`,
     });
     if (gap || status === "pending") path.setAttribute("stroke-dasharray", "5 7");
-    const name = itemLabel(from.offer);
+    const name = itemLabel(from.offer, to);
     const title = `${from.member} → ${to.member} · ${name} · ${label}`;
     const underlay = svgEl("path", { d, stroke: "white", opacity: .85, fill: "none" });
     group.append(svgEl("title", {}, title), underlay, path);
@@ -578,7 +578,7 @@ function drawRing(view, cycle) {
       transform: translate(pos), "data-community-node": node.community, "data-member-node": node.id,
       ...(interactive ? { role: "button", tabindex: 0, "aria-pressed": selected === node.id } : { role: "group" }),
       "aria-label": [interactive ? `Inspect ${node.member}` : node.member, !you && board,
-        `Offers ${itemLabel(node.offer)}`, node.status].filter(Boolean).join(", "),
+        `Offers ${itemLabel(node.offer, edges[i].to)}`, node.status].filter(Boolean).join(", "),
     });
     const disc = svgEl("g", { class: "kula-disc" });
     const size = compact ? 65 : 88;
@@ -644,7 +644,7 @@ export function renderNetworkMap(container, state, options = {}) {
   const previous = maps.get(container);
   const width = mapWidth(container);
   const compact = width < 510;
-  const cycle = options.progress?.boards ? null : displayCycle(state, options.progress?.checks);
+  const cycle = options.progress?.boards ? null : displayCycle(state, options.progress?.checks, options.manualMeetup);
   const height = options.progress?.boards && compact ? 200 : (compact ? 370 : 428) + (cycle ? 0 : Math.max(0, COMMUNITY_KEYS.length - 4) * 36);
   const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const reduced = Boolean(motion?.matches);
@@ -740,11 +740,13 @@ function drawBoards(view) {
   );
   hub.inner.append(svgEl("circle", { r: hubRadius, fill: INK }), pair, text(compact ? 23 : 32, "You", compact ? 17 : 22, 650, "#fff"));
 
+  const today = state.getToday?.();
   COMMUNITY_KEYS.forEach((key, index) => {
     const meta = COMMUNITY_META[key];
     const busy = state.activeCommunities.has(key);
     const issue = state.boardIssues?.get(key);
-    const listings = state.offersByCommunity.get(key);
+    const listings = state.offersByCommunity.get(key)?.filter(listing =>
+      !state.excludedIds?.has(listing.id) && (!listing.expiresAt || !today || listing.expiresAt >= today));
     const loaded = Boolean(listings);
     const off = view.options.selectedBoards?.has(key) === false;
     const status = off ? "Off" : (busy ? "Checking…" : issue === "consent" ? "Skipped" : issue ? "No reply"

@@ -224,6 +224,7 @@ export class HubState {
     }
 
     const listingsById = new Map(this.allCommunityListings().map(l => [l.id, l]));
+    listingsById.set(HUB_USER_ID, makeYouListing(this.youConfig));
     let prescreensAccepted = 0;
 
     for (const key of COMMUNITY_KEYS) {
@@ -497,8 +498,11 @@ export class HubState {
     const ringSnapshot = {
       isRepaired: cycle.isRepaired,
       communityKeys: cycle.communityKeys,
-      nodes: cycle.nodes.map(n => ({ id: n.id, member: n.member, community: n.community, offer: n.offer, offerText: n.offer?.text || "" })),
-      edges: cycle.edges.map(e => ({ fromId: e.fromId, toId: e.toId, kind: e.kind, status: e.status, reason: e.reason })),
+      nodes: cycle.nodes.map(n => ({ id: n.id, member: n.member, community: n.community, wantTag: n.want?.tag, offer: n.offer, offerText: n.offer?.text || "" })),
+      edges: cycle.edges.map(e => ({
+        fromId: e.fromId, toId: e.toId, kind: e.kind, status: e.status, reason: e.reason,
+        publishedTerm: e.prescreen?.terms, clauseId: e.prescreen?.clause_id,
+      })),
     };
     this.activeProposal = proposal;
     this.ringSnapshot = ringSnapshot;

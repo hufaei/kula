@@ -74,7 +74,8 @@ describe("community actions contract", () => {
     const okConc = await bridge.get("check_concession").execute({ offer_id: "fixit-01" });
     assert.equal(okConc.ok, true);
     assert.equal(okConc.concessions[0].id, "c1");
-    assert.deepEqual(Object.keys(okConc).sort(), ["concessions", "handoff", "offer_id", "offer_tag", "ok"]);
+    assert.equal(okConc.capability, "soldering");
+    assert.deepEqual(Object.keys(okConc).sort(), ["capability", "concessions", "handoff", "offer_id", "offer_tag", "ok"]);
 
     const badConc = await bridge.get("check_concession").execute({ offer_id: "fixit-old" });
     assert.equal(badConc.ok, false);

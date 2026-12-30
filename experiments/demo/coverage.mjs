@@ -2,17 +2,8 @@
 // node experiments/demo/coverage.mjs > coverage.csv
 // This measures route availability on the fictional boards. No model calls or approvals.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { pathToFileURL } from 'node:url';
-const { allCatalogOptions } = await import(pathToFileURL('shared/catalog.js'));
-const { findRings, makeYouListing } = await import(pathToFileURL('shared/ring-engine.js'));
-const boards = ['maple', 'riverside', 'fixit', 'tool-library'].map(dir => {
-  const board = JSON.parse(fs.readFileSync('sites/' + dir + '/listings.json', 'utf8'));
-  return board.listings.map(row => ({ ...row, community:board.community, communityOrigin:board.origin }));
-});
-const all = boards.flat();
-const asOf = '2026-12-30';
-const items = allCatalogOptions().map(({category,tag,tagLabel}) => ({category,tag,text:tagLabel}));
+import { asOf, items, boards, all } from './catalog.mjs';
+import { findRings, makeYouListing } from '../../shared/ring-engine.js';
 const stats = {catalog: items.length, listings: all.length, pairs:0, direct:0, anySingleBoard:0, allBoards:0, needsChecksOnly:0, noRoute:0};
 const csv = row => console.log(row.map(value => '"' + String(value).replaceAll('"','""') + '"').join(','));
 csv(['Offer','Want','Direct across all boards (2 people)','Any single board (2 to 4 people)','All boards (2 to 4 people)','Best route status','People in best or provisional route','Listings in order after organizer','Checks needed','As of UTC','Public meetup only']);

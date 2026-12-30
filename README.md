@@ -64,7 +64,9 @@ All five sites are deployed as independent static origins on Cloudflare Pages. E
 
 ## Try It Live
 
-**Without a key** open [the interactive demo](https://kula-hub.pages.dev/?tour=1) or choose **Examples → Try the full swap**. Replay the two board checks, create a proposal and decline as Maya. Find another route, check its terms and play the remaining roles. The Hub calculates both routes locally. The four [recorded check outcomes](docs/interactive-demo.md) come from a previous Gemini 3.8 Flash walkthrough. You decide every member’s response. The demo keeps separate progress and sends no model requests.
+**Without a key** open [the interactive demo](https://kula-hub.pages.dev/?tour=1) or select **Try a full swap** below the search form. Replay the two board checks, create a proposal and decline as Maya. Find another route, check its terms and play the remaining roles. The Hub calculates both routes locally. The four [recorded check outcomes](docs/interactive-demo.md) come from a previous Gemini 3.8 Flash walkthrough. You decide every member’s response. The demo keeps separate progress and sends no model requests.
+
+To try a different path, choose an example and select **Try this swap**. The tent swap needs no checks. The headphones swap lets you review Elena’s published meetup option yourself. Each example keeps its own replies.
 
 ### With a live model
 
@@ -102,7 +104,11 @@ The screenshots use local sample states and scripted model replies. A live provi
 
 On [SwapIt’s historical BookMooch lists](https://swapit.github.io/), 4,506 readers listed both offers and wishes in the yearlong sample. **28** had a possible two-person swap. Allowing up to three people raised that count to **84**, and up to four raised it to **153**. Some routes need the same reader. With each person used once, at most 94 could participate in a single round of swaps of up to four people.
 
-On **Kula’s fictional boards**, we ran all 992 ordered offer and request combinations for 32 distinct items. Two-person swaps covered 51 queries. Up to four people on any one board covered 92. Keeping that limit and allowing all four boards together covered 242. These counts measure exact matching opportunities. Neither experiment measures completed exchanges or the effect of AI.
+On **Kula’s fictional boards**, we ran all 992 ordered offer and request combinations for 32 distinct items. Two-person swaps covered 51 queries. Up to four people on any one board covered 92. Keeping that limit and allowing all four boards together covered 242. These counts measure exact matching opportunities. These counts cannot tell us how many exchanges would finish.
+
+**After a refusal** we removed one invitee at a time from each first exact route. Of [528 simulated declines](sites/hub/experiments/data/one-decline.csv), **301** left another exact route, **175** needed checks and **52** left no route. For 125 of the 242 queries, a backup exact route existed for every individual refusal. [Try changing who declines](https://kula-hub.pages.dev/experiments/#declines).
+
+**Can a board distinguish a faulty trigger from broken gears?** In [ten fictional checks](experiments/README.md), tags alone got 6 right and keyword rules got 9. In [one OpenRouter run](sites/hub/experiments/data/board-run.json), the board agent got 6 right, passed one unspecified fault that the Hub blocked and returned no verified verdict for 3 meetups. We wrote the cases and rules. This small comparison cannot establish an advantage for AI.
 
 ## How It Works
 
@@ -133,7 +139,7 @@ flowchart LR
 ### What leaves the browser
 
 - **Matching** runs in [ring-engine.js](shared/ring-engine.js). Boards publish public JSON. The board actions pass bulk listings and validated checks through allowlisted `sly_data` fields. The solver looks for cycles through you with up to four participants.
-- **AI requests** include chat, custom item descriptions when mapping them to catalog tags, and ordinary tool results. Checks use listing IDs and short catalog or meetup questions. A board's AI sees the offer tag, handoff method and published concessions. A passing check requires a valid clause on that offer. The Hub also checks board ownership and the requested listing ID.
+- **AI requests** include chat, custom item descriptions when mapping them to catalog tags, and ordinary tool results. Checks use listing IDs and short catalog, repair or meetup details from a fixed vocabulary. A board’s AI sees the offer tag, relevant skills, handoff method and published concessions. A passing check requires a valid clause on that offer. The Hub also checks board ownership and the requested listing ID.
 - **Invitations** include participants' display names, items and terms in the URL fragment. Share them only with the group. The 12-character terms reference detects accidental edits. Anyone holding the invitation can generate a reply, so verify the sender in your community chat.
 - **Replies** apply to the current proposal. Dismissing it, resetting or changing routes closes it. A replacement proposal needs fresh replies. If browser storage is unavailable, keep the original tab open.
 
@@ -141,7 +147,7 @@ flowchart LR
 
 The form owns the selected items and meetup rule. A search can classify an unresolved description using a valid category and tag pair. Change an existing item or meetup rule with **Edit**. Each website action declares its input and public result schemas. The four partner tools use the runtime’s single text request field.
 
-The Hub matches each pre-screen to the requested board, offer and recipient. A passing check identifies a published clause. The route and invitation use the original wording. Meeting times are suggestions, and repair appointments are listed separately.
+The Hub matches each pre-screen to the requested board, offer and recipient. A passing check identifies a published clause. The Hub can veto an unsupported repair even if a board approves it. Unknown repair symptoms can remain unmatched. Both parties see the same task, conditions for paying for parts and original clause. Meeting times are suggestions. Repairs have a separate appointment.
 
 For catalog items, the [Hub workflow](sites/hub/workflow-runner.js) asks the broker to select board tools once. Each approved board runs its own agent. The map counts replies as they arrive, then the browser matches the listings. **Ask boards to check** sends the displayed questions directly to the relevant board agents. **Retry open checks** requests only missing checks for the current route. Chat and searches that need free-text mapping use the ordinary agent loop.
 
@@ -149,7 +155,13 @@ For catalog items, the [Hub workflow](sites/hub/workflow-runner.js) asks the bro
 
 ## Add Your Own Community Board
 
-Follow the [community template guide](templates/community/README.md) to build a static board and register its origin, network and data keys. The Hub keeps a closed peer list. With more than four registered boards, choose up to four for a search. Each visitor message allows up to four partner calls and one call per board.
+Run this command from a checkout with Node.js 22 or later.
+
+```sh
+npm run create-board -- --key oak --name "Oak Exchange" --origin https://oak.example.org
+```
+
+This generates a standalone static site and a registration file locally. See [Start a community swap board](docs/board-onboarding.md) to supply your own public listings, preview the board and register it with the Hub. The Hub keeps a closed peer list. With more than four registered boards, choose up to four for a search. Each visitor message allows up to four partner calls and one call per board.
 
 ## Local Development & Verification
 

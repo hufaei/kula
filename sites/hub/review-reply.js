@@ -35,6 +35,7 @@ export function bindReplyReview(state, review, tour, closeRoleTab = () => window
         "Gives": itemLabel(member.gives),
         "Gets": itemLabel(member.receives),
         "Handoff": proposal.meetingPlace + " · " + proposal.meetingTime,
+        ...(proposal.serviceTime ? { "Separate visit": proposal.serviceTime } : {}),
       },
       confirm: "Record reply",
       decline: "Cancel",

@@ -8,7 +8,7 @@ Kula helps neighbors trade things and skills. The hand-lettered wordmark ends in
 
 Both fields start empty. Visitors can type a description, browse catalog suggestions using the keyboard, or select an example. If a description falls outside the catalog, keep the original words editable. Show the other item as entered.
 
-The search button keeps its label when either field loses focus so **Examples** stays under the pointer. **Try the full swap** opens the [interactive demo](docs/interactive-demo.md). The header identifies recorded checks throughout. Exit returns to the visitor’s search.
+The search button keeps its label when either field loses focus so **Examples** stays under the pointer. **Try a full swap** opens the [interactive demo](docs/interactive-demo.md). When both fields contain catalog items, **Try this swap** keeps the selected pair. Distinguish recorded checks, personal meetup choices and live agent decisions. Exit returns to the visitor’s search.
 
 The screenshots here use local sample listings and scripted model responses. No example decision represents a real member's commitment.
 

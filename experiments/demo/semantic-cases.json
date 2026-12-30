@@ -1,0 +1,47 @@
+[
+  {
+    "id": "drill-switch", "supplier": "fixit-01", "recipient": "tool-01",
+    "expected": "pass", "reason": "An intermittent trigger fits switch diagnosis. The tool library offers to cover a replacement switch."
+  },
+  {
+    "id": "drill-gearbox", "supplier": "fixit-01", "recipient": "tool-01",
+    "text": "My cordless drill has a cracked mechanical gearbox. I need the gears replaced. Its electronics and trigger work.",
+    "expected": "fail", "reason": "Replacing gears falls outside the soldering offer, even if a switch is covered."
+  },
+  {
+    "id": "amplifier-hum", "supplier": "fixit-01", "recipient": "riverside-01",
+    "expected": "pass", "reason": "The bench diagnoses amps and the requester offers to pay for small parts."
+  },
+  {
+    "id": "parts-refused", "supplier": "fixit-01", "recipient": "you", "tag": "cordless_drill_repair",
+    "text": "My cordless drill trigger cuts out. I cannot pay for replacement parts.",
+    "expected": "fail", "reason": "The bench requires the requester to cover replacement components."
+  },
+  {
+    "id": "fault-unspecified", "supplier": "fixit-01", "recipient": "you", "tag": "cordless_drill_repair",
+    "text": "I need someone to repair my cordless drill.",
+    "expected": "fail", "reason": "Without a symptom there is too little evidence to pre-screen the job as electrical."
+  },
+  {
+    "id": "wrong-specialty", "supplier": "fixit-02", "recipient": "tool-01",
+    "expected": "fail", "reason": "A bicycle tune-up does not cover drill switches."
+  },
+  {
+    "id": "plaza", "supplier": "maple-01", "recipient": "you", "tag": "commuter_bike",
+    "expected": "pass", "reason": "The offer allows a public Saturday handoff at Campus Library Plaza."
+  },
+  {
+    "id": "plaza-wrong-day", "supplier": "maple-01", "recipient": "you", "tag": "commuter_bike",
+    "text": "I need a commuter bike. I can meet Sunday only.",
+    "expected": "fail", "reason": "The public option is Saturday. There is no Sunday option."
+  },
+  {
+    "id": "library-steps", "supplier": "riverside-02", "recipient": "you", "tag": "commuter_bike",
+    "expected": "pass", "reason": "The offer allows a public Sunday handoff at Library Front Steps."
+  },
+  {
+    "id": "steps-wrong-day", "supplier": "riverside-02", "recipient": "you", "tag": "commuter_bike",
+    "text": "I need a commuter bike. I can meet Saturday only.",
+    "expected": "fail", "reason": "The public option is Sunday. There is no Saturday option."
+  }
+]

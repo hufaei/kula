@@ -1,0 +1,116 @@
+{
+  "source": "kula-board-runtime",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "startedAt": "2026-12-30T03:00:52.727Z",
+  "results": [
+    {
+      "id": "drill-switch",
+      "fingerprint": "6677467a533de160f59643904d6cb0592b23edb72bd706941524bacbefd09761",
+      "verdict": "pass",
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "tool-01",
+      "clause_id": "c1",
+      "hubAccepted": true,
+      "elapsedMs": 16309
+    },
+    {
+      "id": "drill-gearbox",
+      "fingerprint": "b2baa623e6a97d4d22e227d03cd59c48e743c5abff9bd4ee75153c8cf71053f9",
+      "verdict": "fail",
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "tool-01",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 19363
+    },
+    {
+      "id": "amplifier-hum",
+      "fingerprint": "ffd5a01cb22ef46640eb3b7ed7ba665be4d5fb5a31db6925dec0ec8fb9df2091",
+      "verdict": "pass",
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "riverside-01",
+      "clause_id": "c1",
+      "hubAccepted": true,
+      "elapsedMs": 12634
+    },
+    {
+      "id": "parts-refused",
+      "fingerprint": "799cce5f35cd2a98920d946f19b5b52ade60e916f8d6802c8b51e30c3a8ffe1e",
+      "verdict": "fail",
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "you",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 16468
+    },
+    {
+      "id": "fault-unspecified",
+      "fingerprint": "33776cc034a50e3ad7231abf419fac9146c4fd8b7a1a0d52f3e17554696e5f74",
+      "verdict": "pass",
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-01",
+      "want_id": "you",
+      "clause_id": "c1",
+      "hubAccepted": false,
+      "elapsedMs": 14875
+    },
+    {
+      "id": "wrong-specialty",
+      "fingerprint": "fe93699364d02e604ddb4247bf8b77b600328167cadac1daa80209d9fbbfabad",
+      "verdict": "fail",
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "fixit-02",
+      "want_id": "tool-01",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 9922
+    },
+    {
+      "id": "plaza",
+      "fingerprint": "807651304bbabb92008e93a9585e127553a2eace86f68b743764ec62b21983e6",
+      "verdict": "unresolved",
+      "elapsedMs": 50134
+    },
+    {
+      "id": "plaza-wrong-day",
+      "fingerprint": "327632907ff79e98ab131df2aeec9565b6ed72829827aeb651ceea53d757154c",
+      "verdict": "fail",
+      "verified": true,
+      "responseModel": "nvidia/nemotron-3.5-lightning:free",
+      "readFirst": true,
+      "offer_id": "maple-01",
+      "want_id": "you",
+      "clause_id": null,
+      "hubAccepted": true,
+      "elapsedMs": 15850
+    },
+    {
+      "id": "library-steps",
+      "fingerprint": "5de92b2f151b058be84d0d01873a784b8bcb3779eb8610eb3d9a347637b6983d",
+      "verdict": "unresolved",
+      "elapsedMs": 41741
+    },
+    {
+      "id": "steps-wrong-day",
+      "fingerprint": "4013b84e9b0fd037cf40b7b891f5c01bb2dd4d2bcdfc9f7ae25f9547e5aa308a",
+      "verdict": "unresolved",
+      "elapsedMs": 50967
+    }
+  ]
+}

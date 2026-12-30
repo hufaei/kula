@@ -87,6 +87,16 @@
 
 .kula-reply-terms dd { white-space: pre-line; }
 
+.kula-reply-clauses summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.kula-reply-clauses p { color: var(--ink-muted); }
+
 .kula-reply-partner {
   display: block;
   font-size: .875rem;

@@ -103,6 +103,7 @@
         <button id="primary-cta" class="kula-cta" data-testid="primary-cta">Find a swap</button>
         <button id="choose-example" aria-haspopup="dialog">Examples</button>
       </div>
+      <a class="demo-entry" data-try-swap href="?tour=1"><span>Try a full swap</span> <small>No key needed</small></a>
       <footer class="kula-rail-foot">
         <button id="live-ticker-btn" aria-controls="assistant-drawer"><span id="live-ticker-text">Activity</span></button>
         <button id="rail-drawer-link" aria-controls="assistant-drawer">Model settings</button>
@@ -113,9 +114,9 @@
   <dialog id="examples-menu" aria-labelledby="examples-title">
     <form method="dialog"><h2 id="examples-title">Examples</h2><button aria-label="Close">×</button></form>
     <div id="preset-buttons"></div>
-    <a class="tour-link" href="?tour=1">
+    <a class="tour-link" data-try-swap href="?tour=1">
       <img src="assets/shell-a.svg" width="48" height="42" alt="">
-      <span><strong>Try the full swap</strong>Play every role · No key needed</span>
+      <span><strong>Try a full swap</strong>Play every role · No key needed</span>
       <span aria-hidden="true">→</span>
     </a>
   </dialog>
@@ -147,6 +148,7 @@
       <button data-panel="settings" aria-pressed="false">Settings</button>
     </div>
     <div class="kula-drawer-body">
+      <a class="demo-entry" data-try-swap href="?tour=1"><span>Try a full swap</span> <small>No key needed</small></a>
       <p class="model-note">Your AI provider receives chat messages and custom item descriptions. Leave out personal details.</p>
       <div class="kula-key-guard">
         <label class="kula-guard-toggle">

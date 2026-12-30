@@ -1,7 +1,7 @@
 // Single module entry for Kula Hub: enforces 3-day BYOK TTL + optional clear-on-close, mounts official runtime, wires HubApp, and owns P4 confirmation dialog.
 import { COMMUNITY_META } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
-import { deriveMeetingDefaults } from "./lib/proposal.js";
+import { deriveMeetingDefaults, describeExchange } from "./lib/proposal.js";
 import { initHubApp } from "./hub-app.js";
 
 const KEY_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
@@ -102,7 +102,8 @@ export class AssistantMount {
       "Proposed time": meeting.meetingTime,
       ...(meeting.serviceTime ? { "Separate service": meeting.serviceTime } : {}),
       ...Object.fromEntries(ring.edges.flatMap((edge, i) => edge.prescreen?.terms
-        ? [[`${ring.nodes[i].member} → ${ring.nodes[(i + 1) % ring.nodes.length].member}`, edge.prescreen.terms]]
+        ? [[`${ring.nodes[i].member} → ${ring.nodes[(i + 1) % ring.nodes.length].member}`,
+            ring.nodes[i].offer.category === "repair" ? describeExchange(ring, edge) : edge.prescreen.terms]]
         : [])),
       "Confirmation status": ring.isRepaired
         ? "Pre-screen passed only — every member must confirm on their own board."
@@ -135,7 +136,15 @@ export class AssistantMount {
       const { createTour } = await import("./tour.js");
       let storage;
       try { storage = window.localStorage; } catch {}
-      const tour = createTour(storage);
+      const selection = params.get("sample") || "";
+      if (selection) {
+        const { sampleSwap } = await import("./demo-selection.js");
+        if (!sampleSwap(selection)) {
+          location.replace("./");
+          return;
+        }
+      }
+      const tour = createTour(storage, selection);
       initHubApp({ tour, review, reviewDetails: () => {
         const details = AssistantMount.reviewDetails("issue_proposal", tour.state);
         delete details.Privacy;
