@@ -1,0 +1,45 @@
+/* Keep the board and reply controls usable in the narrow organizer column. */
+.kula-member-top { flex-wrap: wrap; row-gap: 4px; }
+.kula-member-actions .kula-btn,
+.kula-paste-row .kula-btn,
+.kula-rail-dismiss .kula-btn { min-height: 44px; }
+.kula-member-actions a:not(.kula-btn--quiet) { text-decoration: none; }
+.kula-member-actions .kula-btn--quiet:hover { text-decoration-thickness: 2px; }
+.kula-member-row .share-note:empty { margin: 0; }
+.kula-member-row textarea {
+  margin-top: 8px;
+  min-height: 8rem;
+  resize: vertical;
+  line-height: 1.45;
+}
+.kula-paste-row { gap: 8px; }
+.kula-paste-row input { flex: 1 1 12.25rem; }
+.kula-paste-row input::placeholder { color: var(--ink-tertiary); opacity: 1; }
+.paste-fallback summary { min-height: 44px; }
+.paste-fallback .kula-paste-row { margin-top: 0; }
+
+/* In the demo there is one action per person. Keep it beside their terms. */
+[data-tour] .kula-member-list { margin-top: 4px; }
+[data-tour] .kula-member-row { padding-block: 10px; }
+[data-tour] .kula-member-top { justify-content: flex-start; gap: 2px 12px; }
+[data-tour] .kula-member-row:has(.kula-member-actions) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  column-gap: 12px;
+}
+[data-tour] .kula-member-actions {
+  grid-area: 1 / 2 / 3;
+  margin: 0;
+  align-self: center;
+}
+[data-tour] .kula-member-actions .kula-btn {
+  justify-content: center;
+  padding-inline: 10px;
+  text-align: center;
+}
+[data-tour] .kula-proposal-rail > .kula-disclosure { margin-block: 4px; }
+
+.swap-evidence { display: flex; align-items: center; min-height: 44px; width: fit-content; font-size: .96rem; }
+@media print { .swap-evidence { display: none; } }
+.member-terms { margin-top: .6rem; }
+.member-terms strong { color: var(--ink); }

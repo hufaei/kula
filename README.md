@@ -21,6 +21,8 @@
     &nbsp;·&nbsp;
     <a href="#try-it-live">Try It Live</a>
     &nbsp;·&nbsp;
+    <a href="#matching-experiments">Matching Experiments</a>
+    &nbsp;·&nbsp;
     <a href="#how-it-works">How It Works</a>
     &nbsp;·&nbsp;
     <a href="#add-your-own-community-board">Add a Board</a>
@@ -62,13 +64,19 @@ All five sites are deployed as independent static origins on Cloudflare Pages. E
 
 ## Try It Live
 
-1. Open the [Hub](https://kula-hub.pages.dev). Type your own descriptions, pick catalog suggestions, or select **Examples** → **24-inch monitor → Commuter bike** for this walkthrough. Select **Set up AI to search** if prompted. Use your own provider key and **Save and start**. The default router is Mozilla Otari with `alibaba/qwen3.8-flash`. Browsing a board requires no key.
-2. Select **Find a swap** and review each board request in place. With all four available, the sample data gives two open questions. **What will AI see?** previews the checks.
-3. Select **Ask 2 boards to check**. Fixit Cafe checks the repair and Maple Hall checks the meetup. If both pass, select **Create proposal** and review the route and times. Creating links counts the organizer as confirmed.
-4. For a single-browser demo, open **Demo as Maya** on Maple Hall. Choose **Confirm my part** or **Decline**, then **Record this reply in Kula Hub**. Return to the original Hub tab. If Maya declined, **Find another route** uses Sam, Nadia and Devon. Review the new checks and create a fresh proposal. Sam's Saturday repair visit is separate from the proposed Sunday handoff.
+**Without a key** open [the interactive demo](https://kula-hub.pages.dev/?tour=1) or select **Try a full swap** below the search form. Replay the two board checks, create a proposal and decline as Maya. Find another route, check its terms and play the remaining roles. The Hub calculates both routes locally. The four [recorded check outcomes](docs/interactive-demo.md) come from a previous Gemini 3.8 Flash walkthrough. You decide every member’s response. The demo keeps separate progress and sends no model requests.
+
+To try a different path, choose an example and select **Try this swap**. The tent swap needs no checks. The headphones swap lets you review Elena’s published meetup option yourself. Each example keeps its own replies.
+
+### With a live model
+
+1. Open the [Hub](https://kula-hub.pages.dev). Type your own descriptions, pick catalog suggestions or select **Examples → 24-inch monitor → Commuter bike**. Select **Find a swap**. If prompted, configure your provider key, choose **Save and start** and repeat the search.
+2. Review each board request in place. When all four boards reply, this example has two open questions. **What will AI see?** previews them.
+3. Select **Ask 2 boards to check**. Fixit Cafe checks the repair and Maple Hall checks the meetup. If both pass, select **Create proposal** and review the route and times. The organizer counts as confirmed.
+4. To play a role in the same browser, open **Demo as Maya** on Maple Hall. Choose **Confirm my part** or **Decline**, then **Record & return to Kula**. The original Hub tab updates. If Maya declined, **Find another route** uses Sam, Nadia and Devon. Review the new checks and create a fresh proposal. Sam’s Saturday repair visit is separate from the proposed Sunday handoff.
 5. Repeat for the remaining participants. The **Kula Handoff Pass** appears when everyone confirms. Choose **New search** and open **Examples** to try the three-person tent swap or the turntable swap with a meetup check.
 
-For separate devices, use **Copy invite** and send it in the member's usual community chat. The member returns a response code in that chat. Paste the code in the original Hub and select **Record**. The Hub stores the open proposal in that browser. Kula has no message delivery service or cross-device sync.
+For separate devices, use **Copy invite** or **Share** and send the invitation in the member’s community chat. Have them send a reply link or code back in that chat. Open the link in the organizer’s browser or paste it and choose **Review**. Check the sender and terms before selecting **Record reply**. The Hub stores the proposal in that browser. Kula has no message delivery service or cross-device sync.
 
 Select an item on the ring or use **Follow the swap** to step through each handoff. See the [illustrated interaction guide](DESIGN.md) for the four boards, phone views and revised route.
 
@@ -89,6 +97,18 @@ The screenshots use local sample states and scripted model replies. A live provi
 
 > **Key storage**
 > The model provider you select receives your requests. Use **Forget key** on a shared browser. Each site has its own saved settings.
+
+## Matching experiments
+
+[Explore the results](https://kula-hub.pages.dev/experiments/) · [Reproduce the calculations](experiments/README.md) · [Download code and results](sites/hub/experiments/kula-experiments.zip)
+
+On [SwapIt’s historical BookMooch lists](https://swapit.github.io/), 4,506 readers listed both offers and wishes in the yearlong sample. **28** had a possible two-person swap. Allowing up to three people raised that count to **84**, and up to four raised it to **153**. Some routes need the same reader. With each person used once, at most 94 could participate in a single round of swaps of up to four people.
+
+On **Kula’s fictional boards**, we ran all 992 ordered offer and request combinations for 32 distinct items. Two-person swaps covered 51 queries. Up to four people on any one board covered 92. Keeping that limit and allowing all four boards together covered 242. These counts measure exact matching opportunities. These counts cannot tell us how many exchanges would finish.
+
+**After a refusal** we removed one invitee at a time from each first exact route. Of [528 simulated declines](sites/hub/experiments/data/one-decline.csv), **301** left another exact route, **175** needed checks and **52** left no route. For 125 of the 242 queries, a backup exact route existed for every individual refusal. [Try changing who declines](https://kula-hub.pages.dev/experiments/#declines).
+
+**Can the board tell which day works?** We kept [10 original checks and added 8 paired cases](experiments/README.md). Each pair changes only the published condition. In one run Gemini 3.8 Flash got 10/10 and 8/8 on the binary decision. Nemotron 3.5 Lightning got 8/10 and 7/8. Keyword rules got 9/10 and 4/8. Nemotron mistakenly accepted Sunday porch pickup for a public meetup. The Hub missed it too. [Offline replay](sites/hub/experiments/data/comparison.json) shows the later Hub fix separately. The examples are small, fictional and hand-labeled.
 
 ## How It Works
 
@@ -119,7 +139,7 @@ flowchart LR
 ### What leaves the browser
 
 - **Matching** runs in [ring-engine.js](shared/ring-engine.js). Boards publish public JSON. The board actions pass bulk listings and validated checks through allowlisted `sly_data` fields. The solver looks for cycles through you with up to four participants.
-- **AI requests** include chat, custom item descriptions when mapping them to catalog tags, and ordinary tool results. Checks use listing IDs and short catalog or meetup questions. A board's AI sees the offer tag, handoff method and published concessions. A passing check requires a valid clause on that offer. The Hub also checks board ownership and the requested listing ID.
+- **AI requests** include chat, custom item descriptions when mapping them to catalog tags, and ordinary tool results. Checks use listing IDs and short catalog, repair or meetup details from a fixed vocabulary. A board’s AI sees the offer tag, relevant skills, handoff method and published concessions. A passing check requires a valid clause on that offer. The Hub also checks board ownership and the requested listing ID.
 - **Invitations** include participants' display names, items and terms in the URL fragment. Share them only with the group. The 12-character terms reference detects accidental edits. Anyone holding the invitation can generate a reply, so verify the sender in your community chat.
 - **Replies** apply to the current proposal. Dismissing it, resetting or changing routes closes it. A replacement proposal needs fresh replies. If browser storage is unavailable, keep the original tab open.
 
@@ -127,7 +147,7 @@ flowchart LR
 
 The form owns the selected items and meetup rule. A search can classify an unresolved description using a valid category and tag pair. Change an existing item or meetup rule with **Edit**. Each website action declares its input and public result schemas. The four partner tools use the runtime’s single text request field.
 
-The Hub matches each pre-screen to the requested board, offer and recipient. A passing check identifies a published clause. The route and invitation use the original wording. Meeting times are suggestions, and repair appointments are listed separately.
+The [board check](sites/hub/board-check.js) reads the terms for the pending pair. The model sees the public evidence and a short question. The browser supplies the listing IDs. One invalid decision can be corrected once, before submission. An incomplete or conflicting receipt stops the check. A board can request more information without rejecting the route. The Hub matches each pre-screen to the requested board, offer and recipient. A passing check identifies a published clause. The Hub can veto an unsupported repair even if a board approves it. Unknown repair symptoms can remain unmatched. Both parties see the same task, conditions for paying for parts and original clause. Meeting times are suggestions. Repairs have a separate appointment.
 
 For catalog items, the [Hub workflow](sites/hub/workflow-runner.js) asks the broker to select board tools once. Each approved board runs its own agent. The map counts replies as they arrive, then the browser matches the listings. **Ask boards to check** sends the displayed questions directly to the relevant board agents. **Retry open checks** requests only missing checks for the current route. Chat and searches that need free-text mapping use the ordinary agent loop.
 
@@ -135,7 +155,13 @@ For catalog items, the [Hub workflow](sites/hub/workflow-runner.js) asks the bro
 
 ## Add Your Own Community Board
 
-Follow the [community template guide](templates/community/README.md) to build a static board and register its origin, network and data keys. The Hub keeps a closed peer list. With more than four registered boards, choose up to four for a search. Each visitor message allows up to four partner calls and one call per board.
+Run this command from a checkout with Node.js 22 or later.
+
+```sh
+npm run create-board -- --key oak --name "Oak Exchange" --origin https://oak.example.org
+```
+
+This generates a standalone static site and a registration file locally. See [Start a community swap board](docs/board-onboarding.md) to supply your own public listings, preview the board and register it with the Hub. The Hub keeps a closed peer list. With more than four registered boards, choose up to four for a search. Each visitor message allows up to four partner calls and one call per board.
 
 ## Local Development & Verification
 

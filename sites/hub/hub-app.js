@@ -1,8 +1,13 @@
 // Hub controls, route inspector and native assistant integration.
+import { demoUrl, sampleId } from "./demo-selection.js";
+import { EnterKey } from "./runtime/enter-key.js";
+import { deriveMeetingDefaults, describeExchange } from "./lib/proposal.js";
 import { bindCatalog } from "./catalog-input.js";
 import { itemLabel, itemIcon } from "./item-icons.js";
-import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META, HUB_PRESETS, isValidCategoryTag, labelForTag } from "./lib/catalog.js";
-import { hubState } from "./hub-state.js";
+import { allCatalogOptions, COMMUNITY_KEYS, COMMUNITY_META, HUB_PRESETS, isValidCategoryTag, labelForTag, offerCapability, repairNeed } from "./lib/catalog.js";
+import { hubState as liveHubState } from "./hub-state.js";
+import { bindReplyReview } from "./review-reply.js";
+import { clearDemoTickets } from "./demo-ticket.js";
 import { renderNetworkMap, updateRingSelection } from "./map-svg.js";
 import { renderProposalPanel } from "./proposal-panel.js";
 import { bindVerifiedReplies, runButtonTurn } from "./verified-replies.js";
@@ -100,17 +105,26 @@ export function takeSearchDraft() {
   } catch { return null; }
 }
 
-export function bindSwapSession({ assistant, resetButton, state, selectedBoards, onReset }) {
-  // The runtime mounts these buttons after the Hub. Save before it navigates
-  // away, including when a provider sends the visitor back without a key.
-  assistant.addEventListener("click", event => {
-    if (!SETUP_BUTTONS.has(event.target.closest("button")?.id)) return;
+export function bindSwapSession({ assistant, resetButton, draftLinks = [], state, selectedBoards, onReset }) {
+  function saveDraft() {
     try {
       sessionStorage.setItem(SEARCH_DRAFT, JSON.stringify({
         youConfig: state.youConfig, boards: [...selectedBoards], excludedIds: [...state.excludedIds],
       }));
     } catch {}
+  }
+  // Capture the draft before the runtime leaves for provider setup. A demo
+  // or experiment in this tab should keep the original search too.
+  assistant.addEventListener("click", event => {
+    if (SETUP_BUTTONS.has(event.target.closest("button")?.id)) saveDraft();
   }, true);
+  for (const link of draftLinks) {
+    link.addEventListener("click", event => {
+      if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      saveDraft();
+      link.closest("dialog")?.close();
+    });
+  }
 
   // Only an explicit swap reset closes invitations. New chat is handled by
   // the runtime and must leave the swap and its activity intact.
@@ -121,13 +135,25 @@ export function bindSwapSession({ assistant, resetButton, state, selectedBoards,
   });
 }
 
-export function initHubApp({ getEngine, keyStorage } = {}) {
+export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails, closeRoleTab } = {}) {
+  const hubState = tour?.state ?? liveHubState;
   const offerInput = document.querySelector("#offer-input");
   const wantInput = document.querySelector("#want-input");
   const chooseExample = document.querySelector("#choose-example");
   const publicToggle = document.querySelector("#public-spot-toggle");
   const examplesMenu = document.querySelector("#examples-menu");
   const presetBox = document.querySelector("#preset-buttons");
+  const tourLinks = document.querySelectorAll("[data-try-swap]");
+  function updateTourLinks(config) {
+    const chosen = sampleId(config);
+    const partial = config.offer.text || config.want.text;
+    for (const link of tourLinks) {
+      link.href = demoUrl(config);
+      const title = link.querySelector("strong") || link.querySelector("span");
+      const label = chosen ? "Try this swap" : partial ? "Try monitor → bike" : "Try a full swap";
+      if (title.textContent !== label) title.textContent = label;
+    }
+  }
   const exclusionBox = document.querySelector("#exclusion-chips");
   const primaryCtaWrap = document.querySelector("#primary-cta-wrap");
   const primaryCta = document.querySelector("#primary-cta");
@@ -202,7 +228,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     if (leg < 0) return;
     const from = nodes[leg];
     const to = nodes[(leg + 1) % nodes.length];
-    const label = itemLabel(from.offer);
+    const label = itemLabel(from.offer, to);
     const question = gapListSlot.querySelector(`[data-member-id="${CSS.escape(from.id)}"] p`);
     const note = !gapListSlot.hidden && question ? question.textContent : "";
     if (walkNote.textContent !== note) walkNote.textContent = note;
@@ -225,7 +251,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   const scope = document.querySelector("#data-scope");
   const boardStatus = document.querySelector("#board-status");
   const boardLinks = document.querySelector("#board-links");
-  const draft = takeSearchDraft();
+  const draft = tour ? null : takeSearchDraft();
   const savedBoards = Array.isArray(draft?.boards) ? draft.boards.filter(key => COMMUNITY_KEYS.includes(key)) : [];
   const selectedBoards = new Set((savedBoards.length ? savedBoards : COMMUNITY_KEYS).slice(0, MAX_BOARDS));
   for (const key of COMMUNITY_KEYS) {
@@ -337,6 +363,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
   let selectedNode = null;
   let inspectorTrigger;
   let declinedRoute = null;
+  let previousHandoff = "";
   let traceEntryCount = 0;
 
   let returnFocus;
@@ -473,15 +500,74 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     presetBox.append(btn);
   }
 
-  bindSwapSession({
+  if (tour) {
+    const label = document.querySelector("#tour-label");
+    label.hidden = false;
+    const evidence = document.querySelector("#about .experiment-link");
+    evidence.href = "experiments/" + demoUrl(hubState.youConfig);
+    evidence.addEventListener("click", () => evidence.closest("dialog").close());
+    if (!tour.hasRecording) label.querySelector("span").textContent = "Sample listings";
+    const exit = document.querySelector("#exit-tour");
+    exit.hidden = false;
+    exit.addEventListener("click", () => {
+      clearDemoTickets(hubState.activeProposal);
+      hubState.resetSession();
+    });
+    drawerToggle.hidden = true;
+    document.querySelector(".kula-rail-foot").hidden = true;
+    resetBtn.addEventListener("click", restartTour);
+  } else bindSwapSession({
     assistant: document.querySelector("#agent-app"), resetButton: resetBtn, state: hubState, selectedBoards,
+    draftLinks: document.querySelectorAll("[data-try-swap], .experiment-link, .experiment-entry"),
     onReset() {
       selectedNode = null;
       editing = false;
+      clearDemoTickets(hubState.activeProposal);
       hubState.resetSession();
       traceFeed.clear();
     },
   });
+
+  function restartTour() {
+    selectedNode = null;
+    clearDemoTickets(hubState.activeProposal);
+    tour.restart();
+    mapHeading.focus();
+  }
+
+  async function tourAction() {
+    if (hubState.stage === "gaps") {
+      const plan = tour.checkPlan();
+      if (plan?.kind === "recorded") tour.replayChecks();
+      else if (plan?.kind === "manual") {
+        const ok = await review({
+          title: "Use the public meetup?",
+          sentence: "Choose a published option for this demo. The member still needs to agree.",
+          details: { [plan.member + " · Maple Hall"]: plan.clause.text },
+          confirm: "Use this meetup", decline: "Cancel", testid: "select-meetup",
+        });
+        if (ok) tour.chooseMeetup(plan);
+      } else document.querySelector("#exit-tour").click();
+    } else if (hubState.stage === "ring") {
+      const ring = hubState.lastRingResult.activeRing;
+      const ok = await review({
+        title: "Create a demo proposal?",
+        sentence: "You’ll play each role on its own board. No invitations will be sent.",
+        details: reviewDetails(),
+        confirm: "Create proposal",
+        decline: "Cancel",
+        testid: "create-demo-proposal",
+      });
+      if (!ok || ring !== hubState.lastRingResult?.activeRing) return;
+      try {
+        const result = await hubState.createProposalFromActiveRing();
+        if (!result.ok) hubState.setNotice("error", result.reason);
+      } catch {
+        hubState.setNotice("error", "Couldn’t create the demo proposal. Restart the demo and try again.");
+      }
+    } else if (hubState.excludedIds.size) restartTour();
+    else document.querySelector("#exit-tour").click();
+  }
 
   function promptForKey() {
     hubState.setNotice(null, "");
@@ -536,6 +622,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
 
   function runStageAction() {
     if (hubState.isTurnRunning || hubState.activeProposal) return;
+    if (tour) return tourAction();
     closeOffer();
     closeWant();
     for (const [side, field] of [["offer", offerInput], ["want", wantInput]]) {
@@ -563,6 +650,17 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     if (stage === "none" && !missingBoards(state).length && state.excludedIds.size && !needsAiMapping(state.youConfig)) {
       editing = false;
       state.clearExclusions();
+      return;
+    }
+    if (state.clarification) {
+      if (state.clarification.toId === "you") {
+        editing = true;
+        render(state);
+        wantInput.focus();
+      } else {
+        selectedNode = null;
+        state.excludeMember(state.clarification.fromId);
+      }
       return;
     }
     if (stage === "failed_prescreen" && !state.retryGaps.length) {
@@ -615,8 +713,8 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     const metaWrap = el("div", "kula-node-inspector-meta");
     metaWrap.append(
       el("strong", "", `${selectedNode.member} · ${boardName}`),
-      el("span", "", `Gets ${itemLabel(before.offer)} from ${before.member === "You" ? "you" : before.member}`),
-      el("span", "", `Gives ${itemLabel(selectedNode.offer)} to ${after.member === "You" ? "you" : after.member}`),
+      el("span", "", `Gets ${itemLabel(before.offer, selectedNode)} from ${before.member === "You" ? "you" : before.member}`),
+      el("span", "", `Gives ${itemLabel(selectedNode.offer, after)} to ${after.member === "You" ? "you" : after.member}`),
       el("span", "kula-muted", selectedNode.offer?.text || "—")
     );
     const actions = el("div", "kula-node-inspector-actions");
@@ -640,7 +738,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       state.excludeMember(targetId);
     });
     actions.append(closeBtn);
-    if (!state.activeProposal) actions.append(excludeBtn);
+    if (!state.activeProposal && !tour) actions.append(excludeBtn);
     nodeInspector.replaceChildren(metaWrap, actions);
   }
 
@@ -649,12 +747,23 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     const { stage, youConfig, isTurnRunning: busy } = state;
     const canEdit = ["none", "idle"].includes(stage);
     const searching = Boolean(progress?.boards);
-    preferences.hidden = Boolean(state.activeProposal) || searching || (!canEdit && !editing);
+    preferences.hidden = Boolean(tour || state.activeProposal) || searching || (!canEdit && !editing);
     chooseExample.hidden = preferences.hidden || busy;
     const choices = preferences.querySelector("fieldset");
     if (choices) choices.disabled = busy;
     if (state.activeProposal) return;
 
+    if (tour && canEdit) {
+      const tried = Boolean(state.excludedIds.size);
+      const noTaker = tried && state.youConfig.offer.category !== "repair" &&
+        !state.allCommunityListings().some(l => !state.excludedIds.has(l.id) && l.want.tag === state.youConfig.offer.tag);
+      railPhaseSlot.append(el("h2", "kula-serif-title", tried ? "No other route" : "No swap in this sample"),
+        el("p", "kula-story", noTaker
+          ? `No one else here wants your ${itemLabel(state.youConfig.offer).toLowerCase()}. Restart to try a different decision.`
+          : tried ? "No one else in these listings can close the swap. Try another decision in a fresh demo."
+          : "These sample boards have no route for this pair. Try different items or connect to the live boards."));
+      return;
+    }
     if (!searching) seenReplies.clear();
     if (searching) {
       const list = el("ul", "search-list");
@@ -692,7 +801,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
         render(state);
         offerInput.focus();
       });
-      swap.append(change);
+      if (!tour) swap.append(change);
       railPhaseSlot.append(swap);
       return;
     }
@@ -742,29 +851,45 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     const expanded = scope.querySelector("details")?.open;
     scope.replaceChildren();
     if (state.activeProposal || document.body.dataset.view === "search") return;
+    if (tour) {
+      if (state.stage === "gaps") {
+        const kind = tour.checkPlan()?.kind;
+        if (kind === "recorded") {
+          const details = el("details", "kula-disclosure");
+          details.open = Boolean(expanded);
+          details.append(el("summary", "", "How this demo works"),
+            el("p", "", "Kula matches 60 sample listings locally. The board decisions replay a Gemini 3.8 Flash run. You decide how each person replies."));
+          scope.append(details);
+        } else if (kind === "manual") scope.textContent = "You can review the published meetup option yourself in this demo.";
+        else scope.textContent = "This route needs a live board check. Your original search is saved.";
+      }
+      return;
+    }
     if (editing && !["idle", "none"].includes(state.stage)) {
       scope.textContent = "Kula will use the listings already in this browser.";
       return;
     }
+    if (state.clarification) return;
     const gaps = state.stage === "failed_prescreen" ? state.retryGaps : state.lastRingResult?.gaps;
     if (gaps?.length) {
       const details = el("details", "kula-disclosure");
       details.open = Boolean(expanded);
-      details.append(el("summary", "", "What will AI see?"));
-      details.append(el("p", "", "The AI receives these questions. Each board’s AI checks the offer tag, pickup method and published conditions. Nobody has agreed yet."));
+      details.append(el("summary", "", "What will each board receive?"));
+      details.append(el("p", "", "The board uses the two listing IDs. Its model sees the question and public terms without those IDs."));
       for (const gap of gaps) {
         const offer = state.offersByCommunity.get(gap.fromCommunity)?.find(l => l.id === gap.fromId);
         details.append(el("strong", "", COMMUNITY_META[gap.fromCommunity].shortName), el("p", "", gap.prescreenPrompt));
-        if (offer) details.append(el("p", "", [offer.offer.tag, offer.handoff, ...offer.concessions.map(c => c.text)].join(" · ")));
+        if (offer) details.append(el("p", "", [offer.offer.tag, offerCapability(offer.offer), offer.handoff, ...offer.concessions.map(c => c.text)].join(" · ")));
       }
       scope.append(details);
     } else if (state.stage === "ring") {
       scope.textContent = "You’ll review the terms before creating links. Each person decides for themselves.";
     } else if (["idle", "none"].includes(state.stage)) {
       if (state.isTurnRunning || ![state.youConfig.offer, state.youConfig.want].some(item => item.text)) return;
-      scope.textContent = needsAiMapping(state.youConfig)
-        ? "AI reads custom descriptions. Leave out personal details."
-        : "Listings are matched in this browser. You approve each board request.";
+      const typed = [state.youConfig.offer, state.youConfig.want].some(item => item.text && item.tag === "free_text");
+      scope.textContent = typed ? "AI reads custom descriptions. Leave out personal details."
+        : hasUsableKey(getEngine?.()) ? "You approve each request to a live board."
+        : "Live search needs an AI key.";
     }
   }
 
@@ -801,6 +926,10 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     return btn;
   }
 
+  function handoffLabel(meeting) {
+    return meeting.meetingTime + " · " + meeting.meetingPlace;
+  }
+
   function renderResultCard(state) {
     const ring = state.lastRingResult?.activeRing;
     if (!ring || state.activeProposal) {
@@ -813,10 +942,11 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     card.dataset.testid = "result-card";
 
     const head = el("div", "kula-rail-head");
+    const reviewLabel = tour?.hasManualCheck ? "You selected" : tour ? "Recorded" : "Pre-screened";
     head.append(
       el("h2", "kula-serif-title", "Ready to propose"),
       ring.isRepaired
-        ? el("span", "kula-pill kula-pill--amber", "Pre-screened")
+        ? el("span", "kula-pill kula-pill--amber", tour?.hasManualCheck ? "Meetup selected" : reviewLabel)
         : el("span", "kula-pill kula-pill--navy", "Exact match")
     );
 
@@ -831,27 +961,53 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       top.append(
         i ? memberButton(from, `${from.member} → ${to.member}`) : el("strong", "", `You → ${to.member}`),
         edge.status === "prescreened_pass"
-          ? el("span", "kula-pill kula-pill--amber", "✓ Pre-screened")
+          ? el("span", "kula-pill kula-pill--amber", reviewLabel)
           : el("span", "kula-pill kula-pill--navy", "Exact")
       );
-      li.append(top, el("span", "item-name", itemLabel(from.offer)));
+      li.append(top, el("span", "item-name", itemLabel(from.offer, to)));
       li.dataset.memberId = from.id;
-      li.append(el("p", "kula-muted", from.offer?.text || ""));
+      li.append(el("p", "kula-muted", describeExchange(ring, edge)));
       routeList.append(li);
     }
 
     const handoffs = el("details", "kula-disclosure");
-    handoffs.open = Boolean(resultSlot.querySelector("details")?.open);
+    handoffs.classList.add("handoff-list");
+    handoffs.open = Boolean(resultSlot.querySelector(".handoff-list")?.open);
     handoffs.append(el("summary", "", `All ${n} handoffs`), routeList);
     card.append(head);
+    if (previousHandoff) {
+      const next = handoffLabel(deriveMeetingDefaults(ring));
+      if (previousHandoff !== next) {
+        const change = el("p", "changed-meetup");
+        change.append(el("span", "", "Handoff changed"), el("del", "", previousHandoff), el("strong", "", next));
+        card.append(change);
+      }
+    }
     if (ring.isRepaired) {
       const terms = el("ul", "checked-terms");
       for (const edge of ring.edges) {
         if (!edge.prescreen?.terms) continue;
         const item = el("li");
         item.dataset.memberId = edge.fromId;
-        item.append(el("strong", "", `${state.memberNameForId(edge.fromId)} → ${state.memberNameForId(edge.toId)}`),
-          el("p", "", edge.prescreen.terms));
+        const provider = ring.nodes.find(n => n.id === edge.fromId);
+        const recipient = ring.nodes.find(n => n.id === edge.toId);
+        const repair = provider.offer.category === "repair" && edge.kind === "semantic_gap";
+        const board = COMMUNITY_META[provider.community]?.shortName || provider.community;
+        item.append(el("strong", "", `${provider.member} → ${recipient.member}`),
+          el("p", "", repair ? describeExchange(ring, edge) : edge.prescreen.terms));
+        if (repair) {
+          const evidence = el("details", "kula-disclosure");
+          const index = ring.edges.indexOf(edge);
+          evidence.dataset.edge = index;
+          evidence.open = Boolean(resultSlot.querySelector(`[data-edge="${index}"]`)?.open);
+          evidence.append(el("summary", "", `See ${board} terms and request`),
+            el("b", "", recipient.member + " requested"), el("p", "", recipient.want.text),
+            el("b", "", provider.member + " offered"), el("p", "", provider.offer.text),
+            el("b", "", `${board} · ${edge.prescreen.clause_id}`), el("p", "", edge.prescreen.terms));
+          const source = repairNeed(recipient)?.partsClause;
+          if (source) evidence.append(el("b", "", recipient.member + " · parts offer"), el("p", "", source.text));
+          item.append(evidence);
+        }
         terms.append(item);
       }
       card.append(terms);
@@ -870,12 +1026,14 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       for (const gap of state.lastRingResult.failedGaps) failures.push({ gap, kind: "terms", reason: gap.reason });
     }
     if (!gaps.length && !failures.length) return;
-    const heading = checks ? "Checking this route…" : failures.length
+    const heading = checks ? "Checking this route…" : state.clarification ? "More detail needed" : failures.length
       ? (state.retryGaps.length ? "Checks still open" : "Conditions don’t match")
       : gaps.length === 1 ? "One detail to check" : `${gaps.length === 2 ? "Two" : gaps.length} details to check`;
     gapListSlot.append(el("h2", "kula-serif-title", heading));
     const ul = el("ul", "kula-gap-list");
-    const items = failures.length ? failures : gaps.map(gap => ({ gap }));
+    const items = state.clarification
+      ? gaps.filter(g => g.prescreen?.verdict === "clarify").map(gap => ({ gap, kind: "clarify", reason: gap.prescreen.terms }))
+      : failures.length ? failures : gaps.map(gap => ({ gap }));
     for (const { gap, kind, reason } of items) {
       const from = state.memberNameForId(gap.fromId);
       const to = state.memberNameForId(gap.toId);
@@ -884,20 +1042,29 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       li.dataset.memberId = gap.fromId;
       const top = el("div", "kula-gap-item-head");
       const category = gap.kind === "policy_gap" ? "Meetup" : "Item match";
-      const labels = { consent: "Permission", billing: "AI credit", connection: "Connection", terms: "Mismatch", missing: "Incomplete" };
+      const labels = { clarify: "Question", invalid_decision: "Invalid reply", receipt: "Unverified",
+        model: "No decision", concession: "Unverified terms", unavailable: "Unavailable",
+        consent: "Permission", billing: "AI credit", connection: "Connection", terms: "Mismatch", missing: "Incomplete" };
       const progress = checks?.get(`${gap.fromId}->${gap.toId}`);
       const stages = {
         waiting: "Waiting", checking: "Checking…", skipped: "Skipped", error: "No reply",
-        replied: "Replied", pass: "✓ Pre-screened", fail: "Mismatch",
+        replied: "Replied", pass: "✓ Pre-screened", fail: "Mismatch", clarify: "Question",
       };
       const pair = `${from} → ${to}`;
       top.append(!kind && node ? memberButton(node, pair) : el("strong", "", pair),
         el("span", "kula-pill kula-pill--amber",
           awaitingPermission(gap.fromCommunity) ? "Needs permission" : stages[progress] || labels[kind] || category));
+      const target = state.allCommunityListings().find(l => l.id === gap.toId) || state.youConfig;
+      const need = repairNeed(target);
+      const owner = to === "You" ? "your" : to + "’s";
+      const task = need?.skill === "amplifiers" ? `the hum in ${owner} amplifier`
+        : need?.skill === "switches" ? `the trigger switch on ${owner} drill`
+        : need?.skill === "wiring" ? `the wiring on ${owner} drill`
+        : `${owner} ${need?.item || itemLabel(target.want).toLowerCase()}`;
       const question = gap.kind === "policy_gap"
         ? `Can ${from} meet in public instead of arranging a doorstep pickup?`
         : node?.offer?.category === "repair"
-          ? `Can ${from} help with ${to === "You" ? "your" : to + "’s"} ${itemLabel(state.allCommunityListings().find(l => l.id === gap.toId)?.want || state.youConfig.want).toLowerCase()}?`
+          ? `Can ${from} check ${task}?`
           : gap.reason;
       li.append(top, el("p", "kula-muted", reason || question),
         el("span", "kula-gap-target", COMMUNITY_META[gap.fromCommunity]?.shortName || gap.fromCommunity));
@@ -925,9 +1092,17 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     }
     if (state.activeProposal) {
       const { members } = state.activeProposal;
-      declinedRoute = members.some(m => m.status === "declined")
-        ? members.map(({ status, listingId }) => ({ status, listingId })) : null;
-    } else if (!state.excludedIds.size) declinedRoute = null;
+      if (members.some(m => m.status === "declined")) {
+        declinedRoute = members.map(({ status, listingId }) => ({ status, listingId }));
+        previousHandoff = handoffLabel(state.activeProposal);
+      } else {
+        declinedRoute = null;
+        previousHandoff = "";
+      }
+    } else if (!state.excludedIds.size) {
+      declinedRoute = null;
+      previousHandoff = "";
+    }
 
     const offerVal = displayValueFor(state.youConfig.offer);
     const wantVal = displayValueFor(state.youConfig.want);
@@ -954,12 +1129,14 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
 
     const canReset = state.stage !== "idle" || state.excludedIds.size > 0 || state.offersByCommunity.size > 0;
     if (resetBtn) {
-      resetBtn.hidden = !canReset || Boolean(state.activeProposal);
+      resetBtn.hidden = Boolean(tour) || !canReset || Boolean(state.activeProposal);
       resetBtn.disabled = state.isTurnRunning;
     }
 
     const engine = getEngine?.();
     const readyKey = hasUsableKey(engine);
+    if (!tour) updateTourLinks(state.youConfig);
+    drawer.querySelector("[data-try-swap]").hidden = Boolean(readyKey || state.isTurnRunning || state.activeProposal);
     if (statusDot) {
       statusDot.dataset.state = state.isTurnRunning ? "busy" : readyKey ? "ready" : "needs-key";
     }
@@ -971,6 +1148,10 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     exclusionBox.hidden = Boolean(state.activeProposal) || !state.excludedIds.size;
     for (const id of state.excludedIds) {
       const name = state.memberNameForId(id);
+      if (tour) {
+        exclusionBox.append(el("span", "kula-muted", name + " declined. "));
+        continue;
+      }
       const chip = el("button", "kula-chip", `Excluded: ${name} ×`);
       chip.type = "button";
       chip.disabled = state.isTurnRunning || Boolean(state.activeProposal);
@@ -997,6 +1178,9 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       primaryCta.textContent = "View updated swap";
     } else if (state.stage === "idle") {
       primaryCta.textContent = hasIssues ? "Review board requests" : "Find a swap";
+    } else if (state.clarification) {
+      primaryCta.textContent = state.clarification.toId === "you" ? "Edit what you need"
+        : `Exclude ${state.memberNameForId(state.clarification.fromId)} & reroute`;
     } else if (state.stage === "gaps") {
       const n = new Set(state.lastRingResult.gaps.map(g => g.fromCommunity)).size;
       primaryCta.textContent = `Ask ${n} ${n === 1 ? "board" : "boards"} to check`;
@@ -1012,7 +1196,16 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       primaryCta.textContent = hasIssues ? "Ask missing boards" : needsAiMapping(state.youConfig) ? "Match with AI"
         : state.excludedIds.size ? "Clear exclusions" : "Refresh boards";
     }
-    if (!state.isTurnRunning && !readyKey && state.stage === "idle" && offerVal && wantVal) primaryCta.textContent = "Set up AI to search";
+    // The entry CTA stays the same width when the last field loses focus.
+    // Otherwise the Examples target moves out from under the pointer.
+    if (tour) {
+      const kind = tour.checkPlan()?.kind;
+      primaryCta.textContent = kind === "recorded" ? "Replay board checks"
+        : kind === "manual" ? "Review meetup"
+        : kind === "unavailable" ? "Return to live search"
+        : state.stage === "ring" ? "Create proposal"
+        : state.excludedIds.size ? "Restart demo" : "Choose other items";
+    }
 
     if (state.lastNotice) {
       noticeBox.hidden = false;
@@ -1053,7 +1246,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     renderGapList(state, progress?.checks);
     renderResultCard(state);
     if (view === "search" || editing) resultSlot.hidden = true;
-    renderProposalPanel(proposalSlot, state);
+    renderProposalPanel(proposalSlot, state, { previewReply, tour: Boolean(tour), sample: tour?.sample });
     const hasRoute = Boolean(state.activeProposal || state.lastRingResult?.activeRing || state.lastRingResult?.candidateRing);
     const unrecognized = !hasRoute && Boolean(unknownItem(state.youConfig));
     mapToggle.hidden = view !== "route" || unrecognized;
@@ -1114,7 +1307,8 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     } else if (progress) {
       metric = progress.metric;
     } else if (count) {
-      metric = `${total} listings · ${selectedBoards.size - missingBoards(state).length}/${selectedBoards.size} boards`;
+      metric = tour ? `${total} sample listings · ${count} boards`
+        : `${total} listings · ${selectedBoards.size - missingBoards(state).length}/${selectedBoards.size} boards`;
     } else {
       metric = `${selectedBoards.size} ${selectedBoards.size === 1 ? "board" : "boards"}`;
     }
@@ -1131,6 +1325,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       leg,
       progress,
       selectedBoards,
+      manualMeetup: tour?.hasManualCheck,
       selectedNodeId: selectedNode?.id || null,
       onSelectNode: selectNode,
       onFollow: startWalk,
@@ -1153,31 +1348,25 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     }
   }
 
+  let previewReply;
   hubState.subscribe(render);
-
-  function processHash() {
-    if (location.hash && location.hash.includes("confirm=")) {
-      const reply = hubState.handleReturnCode(location.hash);
-      if (reply.ok) {
-        hubState.setNotice("ok", "Reply recorded in this browser. Continue in your original Hub tab.");
-      }
-      try { history.replaceState(null, "", location.pathname + location.search); } catch {}
-    }
-  }
   if (draft?.youConfig) {
     hubState.excludedIds = new Set(draft.excludedIds || []);
     hubState.setYouConfig(draft.youConfig);
   }
-  hubState.restoreActiveProposal();
-  processHash();
-  window.addEventListener("hashchange", processHash);
+  if (!tour) hubState.restoreActiveProposal();
+  previewReply = bindReplyReview(hubState, review, Boolean(tour), closeRoleTab);
+  const prefix = tour?.prefix || "";
+  function sync() {
+    hubState.syncFromStorage();
+    if (tour && !hubState.offersByCommunity.size) tour.restart();
+  }
   window.addEventListener("storage", event => {
-    if (!event.key || event.key === "kula:activeProposalId" || event.key === "kula:proposal:" + hubState.activeProposal?.id) {
-      hubState.syncFromStorage();
-    }
+    if (!event.key || event.key === prefix + "kula:activeProposalId" ||
+        event.key === prefix + "kula:proposal:" + hubState.activeProposal?.id) sync();
   });
   window.addEventListener("pageshow", event => {
-    if (event.persisted) hubState.syncFromStorage();
+    if (event.persisted) sync();
   });
 
   render(hubState);
@@ -1190,6 +1379,22 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
       render(hubState);
     },
     attachRuntime(booted) {
+      // Leave the runtime's composer and IME behavior intact. Without a
+      // provider, open setup once and retain the unsent message in the field.
+      const sendButton = drawer.querySelector("#ns-send");
+      const composer = drawer.querySelector("#ns-input");
+      if (sendButton && composer && !hasUsableKey(booted.engine)) {
+        sendButton.textContent = "Set up AI";
+        sendButton.title = "Connect an AI provider before sending";
+        function beforeSend(event) {
+          if (hasUsableKey(booted.engine) || event.key && !EnterKey.sendsMessage(event)) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          openDrawer({ focusSettings: true });
+        }
+        sendButton.addEventListener("click", beforeSend, true);
+        composer.addEventListener("keydown", beforeSend, true);
+      }
       traceFeed.attach(booted.trace);
       if (!drawer.hidden) setDrawerView(drawer.dataset.panel);
       bindVerifiedReplies(booted.engine, hubState, traceFeed);

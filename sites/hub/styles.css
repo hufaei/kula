@@ -572,3 +572,83 @@ dialog form button { width: 44px; height: 44px; margin-right: -10px; font-size: 
   body[data-stage="complete"] .kula-workspace { width: 100%; display: block; padding: 0; }
   .kula-ticket { color: black; break-inside: avoid; max-width: 35rem; }
 }
+
+/* Deliberate sample entry. Keep the blank live form and its controls intact. */
+.tour-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 0 2px;
+  border-top: 1px solid var(--ink);
+  text-decoration: none;
+}
+.tour-link img { flex: none; }
+.tour-link strong { display: block; color: var(--ink); font: bold 1.3rem/1.5 var(--font-serif); }
+.tour-link span:first-of-type { color: var(--ink-secondary); font-size: .89rem; }
+.tour-link span:last-child { margin-left: auto; font-size: 1.4rem; }
+.experiment-link { display: block; margin-top: 18px; padding: 12px 0 0; border-top: 1px dashed var(--hairline-strong); }
+#tour-label { color: var(--ink-secondary); font-size: .9rem; }
+#tour-label span::before { content: "· "; }
+#exit-tour { padding: 12px 0; white-space: nowrap; }
+@media (hover:hover) and (pointer:fine) {
+  .tour-link:hover strong { text-decoration: underline; text-underline-offset: .18em; }
+}
+@media (max-width: 480px) {
+  #tour-label { font-size: .8rem; text-align: right; }
+  #tour-label span { display: block; }
+  #tour-label span::before { content: none; }
+  #exit-tour { font-size: .92rem; }
+  .tour-link { gap: 8px; }
+  .tour-link img { width: 38px; }
+  .tour-link strong { font-size: 1.15rem; }
+}
+
+/* Keep the alternate entry under the same anchor as the primary action.
+   The click target must stay put while a catalog field commits on blur. */
+.demo-entry {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: .55rem;
+  font: bold 1.13rem/1.3 var(--font-serif);
+  text-decoration: none;
+}
+.demo-entry::before {
+  content: "";
+  width: 12px;
+  height: 14px;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(0 0,25% 0,25% 14%,50% 14%,50% 29%,75% 29%,75% 43%,100% 43%,100% 57%,75% 57%,75% 71%,50% 71%,50% 86%,25% 86%,25% 100%,0 100%);
+}
+.demo-entry small { color: var(--ink-secondary); font: .87rem/1.3 var(--font-sans); }
+.entry-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  margin-top: calc(6px - var(--gap,16px));
+}
+.experiment-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 1rem var(--font-serif);
+  text-underline-offset: .18em;
+}
+body:not([data-view="entry"]) .entry-links,
+[data-tour="true"] .entry-links,
+[data-tour="true"] .demo-entry,
+.kula-drawer:not([data-panel="settings"]) .demo-entry { display: none; }
+.kula-drawer .demo-entry { margin-bottom: 0; }
+@media (hover:hover) and (pointer:fine) {
+  .demo-entry:hover span { text-decoration: underline; text-underline-offset: .18em; }
+}
+@media (max-width: 420px) {
+  .demo-entry { font-size: 1rem; gap: .42rem; }
+  .demo-entry small { font-size: .8rem; }
+}
+.changed-meetup { display: grid; gap: .15em; padding-block: 12px; border-bottom: 1px dashed var(--hairline-strong); }
+.changed-meetup :is(del,span) { color: var(--ink-secondary); font: .92rem/1.45 var(--font-sans); }
+.changed-meetup strong { font: bold 1.1rem/1.5 var(--font-serif); }

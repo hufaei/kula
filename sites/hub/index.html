@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="map.css">
   <link rel="stylesheet" href="assistant.css">
+  <link rel="stylesheet" href="replies.css">
   <script type="module" src="site.js"></script>
 </head>
 <body class="kula-hub" data-stage="idle" data-view="entry">
@@ -21,6 +22,8 @@
       </svg>
     </button>
     <div class="tools">
+      <span id="tour-label" hidden>Demo <span>Recorded checks</span></span>
+      <a id="exit-tour" href="./" hidden>Exit demo</a>
       <button id="reset-session-btn" hidden>Start over</button>
       <button id="assistant-toggle" aria-controls="assistant-drawer" aria-expanded="false" data-testid="assistant-toggle">
         <span id="assistant-dot" aria-hidden="true"></span>Assistant
@@ -100,6 +103,10 @@
         <button id="primary-cta" class="kula-cta" data-testid="primary-cta">Find a swap</button>
         <button id="choose-example" aria-haspopup="dialog">Examples</button>
       </div>
+      <div class="entry-links">
+        <a class="demo-entry" data-try-swap href="?tour=1"><span>Try a full swap</span> <small>No key needed</small></a>
+        <a class="experiment-entry" href="experiments/">Experiments</a>
+      </div>
       <footer class="kula-rail-foot">
         <button id="live-ticker-btn" aria-controls="assistant-drawer"><span id="live-ticker-text">Activity</span></button>
         <button id="rail-drawer-link" aria-controls="assistant-drawer">Model settings</button>
@@ -110,6 +117,11 @@
   <dialog id="examples-menu" aria-labelledby="examples-title">
     <form method="dialog"><h2 id="examples-title">Examples</h2><button aria-label="Close">×</button></form>
     <div id="preset-buttons"></div>
+    <a class="tour-link" data-try-swap href="?tour=1">
+      <img src="assets/shell-a.svg" width="48" height="42" alt="">
+      <span><strong>Try a full swap</strong>Play every role · No key needed</span>
+      <span aria-hidden="true">→</span>
+    </a>
   </dialog>
   <dialog id="about" aria-labelledby="about-title">
     <form method="dialog"><h2 id="about-title">Why Kula?</h2><button aria-label="Close">×</button></form>
@@ -118,6 +130,7 @@
     <h3>Community boards</h3>
     <p>Try a swap with sample listings. Each person decides whether to take part.</p>
     <nav id="about-links" aria-label="Explore sample boards"></nav>
+    <a class="experiment-link" href="experiments/">How many more people can swap? →</a>
   </dialog>
 
   <!-- Slide-over Assistant Drawer (fluid responsive + resizable left edge) -->
@@ -138,6 +151,7 @@
       <button data-panel="settings" aria-pressed="false">Settings</button>
     </div>
     <div class="kula-drawer-body">
+      <a class="demo-entry" data-try-swap href="?tour=1"><span>Try a full swap</span> <small>No key needed</small></a>
       <p class="model-note">Your AI provider receives chat messages and custom item descriptions. Leave out personal details.</p>
       <div class="kula-key-guard">
         <label class="kula-guard-toggle">

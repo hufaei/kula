@@ -1,7 +1,7 @@
 // Single module entry for Kula Hub: enforces 3-day BYOK TTL + optional clear-on-close, mounts official runtime, wires HubApp, and owns P4 confirmation dialog.
 import { COMMUNITY_META } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
-import { deriveMeetingDefaults } from "./lib/proposal.js";
+import { deriveMeetingDefaults, describeExchange } from "./lib/proposal.js";
 import { initHubApp } from "./hub-app.js";
 
 const KEY_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
@@ -9,6 +9,8 @@ const BYOK_STORE_KEY = "nsweb-byok-profiles-v1";
 const CLEAR_ON_EXIT_KEY = "kula:clearKeyOnExit";
 const BYOK_SESSION_KEYS = ["nsweb-byok-tab-key", "nsweb-byok-key", "nsweb-byok-router", "nsweb-byok-model"];
 
+const params = new URLSearchParams(globalThis.location?.search);
+const isTour = params.get("tour") === "1";
 let suppressClearOnReload = false;
 
 export function clearStoredByokKeys() {
@@ -58,7 +60,7 @@ export function markInternalKeyReload() {
   suppressClearOnReload = true;
 }
 
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && !isTour) {
   enforceByokTtl();
   window.addEventListener("pagehide", () => {
     if (!suppressClearOnReload && getClearOnExitPref()) {
@@ -79,9 +81,9 @@ export class AssistantMount {
     },
   };
 
-  static reviewDetails(action) {
+  static reviewDetails(action, state = hubState) {
     if (action !== "issue_proposal") return {};
-    const ring = hubState.lastRingResult?.activeRing;
+    const ring = state.lastRingResult?.activeRing;
     // Always open the confirmation dialog (never return { refusal }) so Stage 1 P4 passes reliably.
     if (!ring) {
       return {
@@ -100,7 +102,8 @@ export class AssistantMount {
       "Proposed time": meeting.meetingTime,
       ...(meeting.serviceTime ? { "Separate service": meeting.serviceTime } : {}),
       ...Object.fromEntries(ring.edges.flatMap((edge, i) => edge.prescreen?.terms
-        ? [[`${ring.nodes[i].member} → ${ring.nodes[(i + 1) % ring.nodes.length].member}`, edge.prescreen.terms]]
+        ? [[`${ring.nodes[i].member} → ${ring.nodes[(i + 1) % ring.nodes.length].member}`,
+            ring.nodes[i].offer.category === "repair" ? describeExchange(ring, edge) : edge.prescreen.terms]]
         : [])),
       "Confirmation status": ring.isRepaired
         ? "Pre-screen passed only — every member must confirm on their own board."
@@ -112,7 +115,7 @@ export class AssistantMount {
   static dialogContent(item) {
     let details = {};
     try {
-      details = AssistantMount.reviewDetails(item.action, item.arguments) || {};
+      details = AssistantMount.reviewDetails(item.action) || {};
     } catch (error) {
       console.error("Could not add details to the confirmation dialog", error);
     }
@@ -126,7 +129,61 @@ export class AssistantMount {
 
   static async start() {
     const status = document.querySelector("#assistant-status");
+    const review = content => new Promise(AssistantMount.openDialog.bind(null, content));
+    if (isTour) {
+      document.title = "Kula — Interactive demo";
+      document.body.dataset.tour = "true";
+      const { createTour } = await import("./tour.js");
+      let storage;
+      try { storage = window.localStorage; } catch {}
+      const selection = params.get("sample") || "";
+      if (selection) {
+        const { sampleSwap } = await import("./demo-selection.js");
+        if (!sampleSwap(selection)) {
+          location.replace("./");
+          return;
+        }
+      }
+      let session;
+      try { session = window.sessionStorage; } catch {}
+      const tour = createTour(storage, selection, session);
+      const source = document.referrer && new URL(document.referrer);
+      const fromExperiments = source && source.origin === location.origin && source.pathname === "/experiments/"
+        && source.searchParams.get("tour") === "1" && (source.searchParams.get("sample") || "") === tour.sample;
+      const returning = history.state?.tour === tour.prefix || fromExperiments;
+      const roleReply = !!new URLSearchParams(location.hash.slice(1)).get("confirm");
+      if (!roleReply) history.replaceState({ ...history.state, tour: tour.prefix }, "");
+
+      initHubApp({ tour, review, reviewDetails: () => {
+        const details = AssistantMount.reviewDetails("issue_proposal", tour.state);
+        delete details.Privacy;
+        delete details["Confirmation status"];
+        return details;
+      } });
+      // A fresh demo visit is a choice. Back, reload and role returns should
+      // go straight back to the current step without a second decision.
+      if (tour.restored && !returning && !roleReply) {
+        const { activeProposal: proposal } = tour.state;
+        const step = proposal?.members.some(m => m.status === "declined") ? "A member declined."
+          : proposal ? `${proposal.members.filter(m => m.status === "confirmed").length} of ${proposal.members.length} confirmed.`
+          : tour.state.stage === "ring" ? "Your swap is ready to propose." : "You left a route in progress.";
+        const restart = await review({
+          title: "Saved demo", sentence: step + " Starting over clears this demo’s progress.",
+          details: {}, confirm: "Start over", decline: "Continue demo", testid: "restart-saved-demo",
+        });
+        if (restart) document.querySelector("#reset-session-btn").click();
+      }
+      return;
+    }
     const app = initHubApp({
+      review,
+      closeRoleTab() {
+        // Only a verified role return may close without clearing the original
+        // organizer's keys. Restore the preference if closing is blocked.
+        suppressClearOnReload = true;
+        window.close();
+        setTimeout(() => { suppressClearOnReload = false; }, 0);
+      },
       getEngine: () => AssistantMount.engine,
       keyStorage: {
         clearKeys: clearStoredByokKeys,
@@ -272,13 +329,14 @@ export class AssistantMount {
 
     const confirmButton = document.createElement("button");
     confirmButton.textContent = content.confirm;
+    if (content.testid) confirmButton.dataset.testid = content.testid;
     confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
     const declineButton = document.createElement("button");
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
     declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
     dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
-    details.append(exact);
+    if (content.exact) details.append(exact);
     const actions = document.createElement("div");
     actions.className = "review-actions";
     actions.append(confirmButton, declineButton);

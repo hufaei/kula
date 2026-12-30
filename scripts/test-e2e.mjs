@@ -53,6 +53,12 @@ function makeDecider({ failMaple = false } = {}) {
     const sys = String((body.messages || []).find(m => m.role === "system")?.content || "");
     const userText = lastUserMessage(body);
 
+    if (offered.length === 1 && offered[0] === "website_submit_prescreen") {
+      const reject = failMaple && JSON.parse(userText).offer_tag === "commuter_bike";
+      const args = reject ? { verdict: "fail", clause_id: "", terms: "No public meetup." }
+        : { verdict: "pass", clause_id: "c1" };
+      return { toolCalls: [{ name: offered[0], args }] };
+    }
     // Community swap_desk agent
     if (offered.includes("website_list_open_offers")) {
       if (/check concessions|submit_prescreen|pre-screen|fixit-01|maple-01/i.test(userText)) {
@@ -85,9 +91,6 @@ function makeDecider({ failMaple = false } = {}) {
                 want_id: wantId,
                 clause_id: "c1",
                 verdict: "pass",
-                terms: isFixit
-                  ? "Saturday diagnosis. The owner covers any replacement parts."
-                  : "Meet at Campus Library Plaza on Saturday.",
               },
             }],
           };
@@ -113,10 +116,10 @@ function makeDecider({ failMaple = false } = {}) {
       const mapleTool = offered.find(n => /maple_swap_desk$/.test(n));
       const pending = [];
       if (fixitTool && !called.has(fixitTool)) {
-        pending.push({ name: fixitTool, args: { request: "Pre-screen offer_id=fixit-01 want_id=riverside-01: Vintage stereo amp repair" } });
+        pending.push({ name: fixitTool, args: { request: "Pre-screen offer_id=fixit-01 want_id=riverside-01: stereo amplifier, hum, requester covers small parts if fixed" } });
       }
       if (mapleTool && !called.has(mapleTool)) {
-        pending.push({ name: mapleTool, args: { request: "Pre-screen offer_id=maple-01 want_id=you: can member meet at a public place instead of doorstep pickup?" } });
+        pending.push({ name: mapleTool, args: { request: "Pre-screen offer_id=maple-01 want_id=you: public meetup required" } });
       }
       if (pending.length) return { toolCalls: pending };
       if (!called.has("website_find_rings")) {
@@ -264,21 +267,20 @@ try {
     const returnCode = await mayaPage.locator('[data-testid="confirm-return-code"]').textContent();
     assert.ok(returnHref.includes("#confirm="));
 
-    // Open return link on Hub (new tab B) -> both Tab B and original Tab A reach 2/4 with green edge!
-    const tabB = await context.newPage();
-    await tabB.goto(returnHref, { waitUntil: "domcontentloaded" });
-    await tabB.waitForSelector('[data-testid="proposal-progress"]', { timeout: 10000 });
-    assert.equal(await tabB.locator('[data-testid="proposal-progress"]').textContent(), "2/4 confirmed");
-    assert.ok((await tabB.locator('[data-edge-status="confirmed"]').count()) >= 1);
-    await sleep(300);
-    assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "2/4 confirmed");
+    // A same-browser role returns through Maple Hall's own button.
+    await mayaPage.click('[data-testid="confirm-return-link"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-testid="proposal-progress"]')?.textContent === "2/4 confirmed");
+    assert.ok((await page.locator('[data-edge-status="confirmed"]').count()) >= 1);
 
     // Confirm remaining 2 members via paste-code input on original Hub tab -> 4/4 pickup ticket
     const [proposalId, , termsHash] = returnCode.split(".");
     for (const memberId of ["fixit-01", "riverside-01"]) {
       await page.fill('[data-testid="paste-confirm-input"]', `${proposalId}.${memberId}.${termsHash}`);
       await page.click('[data-testid="paste-confirm-btn"]');
-      await sleep(150);
+      await page.click('[data-testid="record-reply"]');
+      await page.waitForFunction(id =>
+        !document.querySelector('[data-testid="confirm-link-' + id + '"]'), memberId);
     }
     assert.equal(await page.locator('[data-testid="proposal-progress"]').textContent(), "4/4 confirmed");
     assert.equal(await page.locator('[data-testid="pickup-ticket"]').isVisible(), true);

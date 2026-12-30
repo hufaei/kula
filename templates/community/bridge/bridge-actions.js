@@ -1,8 +1,7 @@
-// Cross-origin bridge actions shared with Kula Hub and other open agentic sites.
-// To restrict access to Kula Hub only, set CALLERS to ["https://kula-hub.pages.dev"].
+// Only the Hub may call these actions through the bridge. Listings remain public.
 import { registerCommunityActions } from "../lib/community-actions.js";
 
-const CALLERS = ["*"];
+const CALLERS = ["https://kula-hub.pages.dev"];
 
 export function registerActions(actions) {
   registerCommunityActions(actions, {

@@ -1,5 +1,7 @@
 // Shared community swap-desk action definitions and validation.
 // Used by site-actions.js (availability: "local-only") and bridge/bridge-actions.js (availability: "bridge").
+import { isValidCategoryTag, offerCapability, PRESCREEN_VERDICTS } from "./catalog.js";
+
 const ID_RE = /^[a-z0-9_-]{1,48}$/;
 
 function isActiveListing(listing, today) {
@@ -60,7 +62,8 @@ export function createCommunityHandlers({
       return {
         ok: true,
         offer_id: listing.id,
-        offer_tag: listing.offer?.tag,
+        offer_tag: isValidCategoryTag(listing.offer?.category, listing.offer?.tag) ? listing.offer.tag : "unspecified",
+        capability: offerCapability(listing.offer),
         handoff: listing.handoff,
         concessions: (listing.concessions || []).map(({ id, text }) => ({ id, text })),
       };
@@ -73,17 +76,17 @@ export function createCommunityHandlers({
         ? ""
         : String(args.clause_id).trim().toLowerCase();
       const verdict = String(args?.verdict || "").trim().toLowerCase();
-      const reason = String(args?.terms || "").trim();
+      const reason = typeof args?.terms === "string" ? args.terms.trim() : "";
 
       if (!offer_id) return { ok: false, reason: "Missing offer_id." };
       if (!ID_RE.test(want_id)) {
         return { ok: false, reason: "Copy want_id exactly from the request, including any ASCII hyphen. Keep 'you' unchanged." };
       }
-      if (verdict !== "pass" && verdict !== "fail") {
-        return { ok: false, reason: "verdict must be 'pass' or 'fail'." };
+      if (!PRESCREEN_VERDICTS.includes(verdict)) {
+        return { ok: false, reason: "verdict must be 'pass', 'fail' or 'clarify'." };
       }
-      if (reason.length > 200 || (verdict === "fail" && !reason)) {
-        return { ok: false, reason: "For fail, supply a 1–200 character reason in terms. For pass, omit terms." };
+      if (reason.length > 200 || (verdict !== "pass" && !reason)) {
+        return { ok: false, reason: "For fail or clarify, supply a 1–200 character reason in terms. For pass, omit terms." };
       }
 
       const { active, boardCommunity } = await readBoard();
@@ -100,12 +103,13 @@ export function createCommunityHandlers({
           reason: `Choose a published clause for ${listing.id}. Available clause_ids: ${availableIds}.`,
         };
       }
-      if (verdict === "fail" && clause_id) {
-        return { ok: false, reason: "Use an empty string for clause_id when the verdict is fail." };
+      if (verdict !== "pass" && clause_id) {
+        return { ok: false, reason: "Use an empty string for clause_id when the verdict is fail or clarify." };
       }
 
       const record = {
         offer_id: listing.id,
+        capability: offerCapability(listing.offer),
         want_id,
         clause_id: clause ? clause.id : null,
         clause_text: clause ? clause.text : null,
@@ -152,7 +156,7 @@ export function registerCommunityActions(actions, {
   const id = { type: "string", minLength: 1, maxLength: 48 };
   const offerId = { ...id, description: "Copy offer_id from the current request, including ASCII hyphens." };
   const clauseId = { type: "string", maxLength: 32 };
-  const verdict = { type: "string", enum: ["pass", "fail"] };
+  const verdict = { type: "string", enum: PRESCREEN_VERDICTS };
   // The runtime validates just the public receipt. Failure receipts carry ok and reason.
   const result = (properties, required = []) => ({
     type: "object",
@@ -174,7 +178,7 @@ export function registerCommunityActions(actions, {
 
   actions.register({
     name: "check_concession",
-    description: "Read the offer's handoff and published clauses before a pre-screen. Use only IDs returned for this offer.",
+    description: "Read the offer’s capability, handoff and published clauses before a pre-screen. Use only IDs returned for this offer.",
     effect: "read",
     ...baseMeta,
     slyData: { reads: [], writes: [] },
@@ -187,6 +191,7 @@ export function registerCommunityActions(actions, {
     outputSchema: result({
       offer_id: id,
       offer_tag: text,
+      capability: text,
       handoff: text,
       concessions: {
         type: "array",
@@ -212,9 +217,9 @@ export function registerCommunityActions(actions, {
       properties: {
         offer_id: offerId,
         want_id: { ...id, description: "Copy want_id from this request, including ASCII hyphens. Preserve 'you'." },
-        clause_id: { ...clauseId, description: "For pass, the exact id from check_concession. For fail, an empty string." },
-        verdict: { ...verdict, description: "Pass only if the published clause covers the request." },
-        terms: { type: "string", maxLength: 200, description: "For fail, required short reason. For pass, omit this field. The board supplies the exact terms." },
+        clause_id: { ...clauseId, description: "For pass, the exact id from check_concession. For fail or clarify, an empty string." },
+        verdict: { ...verdict, description: "Pass for a compatible clause, fail for a conflict, clarify for missing detail." },
+        terms: { type: "string", maxLength: 200, description: "For fail, explain the conflict. For clarify, name the missing detail. For pass, omit this field. The board supplies the exact terms." },
       },
       required: ["offer_id", "want_id", "clause_id", "verdict"],
       additionalProperties: false,

@@ -1,0 +1,998 @@
+{
+  "asOf": "2026-12-30",
+  "status": "unmeasured",
+  "questions": [
+    {
+      "id": 1,
+      "request": "Pre-screen offer_id=tool-03 want_id=riverside-02: Compact woodworking router",
+      "terms": {
+        "ok": true,
+        "offer_id": "tool-03",
+        "offer_tag": "pressure_washer",
+        "capability": "Electric pressure washer",
+        "handoff": "public_spot",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "Happy to do a quick 2-min demo at our Oak Street counter when you pick it up."
+          }
+        ]
+      },
+      "wantTag": "woodworking_router",
+      "occurrences": 8
+    },
+    {
+      "id": 2,
+      "request": "Pre-screen offer_id=riverside-02 want_id=you: Folding bike, public meetup required",
+      "terms": {
+        "ok": true,
+        "offer_id": "riverside-02",
+        "offer_tag": "commuter_bike",
+        "capability": "Commuter bike",
+        "handoff": "doorstep_pickup",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "Normally porch pickup, or I can bring it by Library Front Steps Sunday afternoon."
+          }
+        ]
+      },
+      "wantTag": "folding_bike",
+      "occurrences": 9
+    },
+    {
+      "id": 3,
+      "request": "Pre-screen offer_id=fixit-11 want_id=maple-03: Metric socket wrench set",
+      "terms": {
+        "ok": true,
+        "offer_id": "fixit-11",
+        "offer_tag": "pressure_washer",
+        "capability": "Electric pressure washer",
+        "handoff": "doorstep_pickup",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "I can throw it in the trunk for Saturday Fixit Cafe so you can test the wand there."
+          }
+        ]
+      },
+      "wantTag": "socket_set",
+      "occurrences": 4
+    },
+    {
+      "id": 4,
+      "request": "Pre-screen offer_id=maple-03 want_id=you: public meetup required",
+      "terms": {
+        "ok": true,
+        "offer_id": "maple-03",
+        "offer_tag": "turntable",
+        "capability": "Belt-drive turntable",
+        "handoff": "doorstep_pickup",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "Can carry it over to Campus Library Plaza Saturday afternoon if dorm pickup doesn't work."
+          }
+        ]
+      },
+      "wantTag": "turntable",
+      "occurrences": 6
+    },
+    {
+      "id": 5,
+      "request": "Pre-screen offer_id=maple-10 want_id=you: 2-person backpacking tent",
+      "terms": {
+        "ok": true,
+        "offer_id": "maple-10",
+        "offer_tag": "camp_stove",
+        "capability": "Two-burner camp stove",
+        "handoff": "public_spot",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "I'll throw in a half-full propane canister if we meet on campus."
+          }
+        ]
+      },
+      "wantTag": "two_person_tent",
+      "occurrences": 17
+    },
+    {
+      "id": 6,
+      "request": "Pre-screen offer_id=maple-08 want_id=you: Standing desk converter, public meetup required",
+      "terms": {
+        "ok": true,
+        "offer_id": "maple-08",
+        "offer_tag": "bookshelf",
+        "capability": "Narrow pine bookshelf",
+        "handoff": "doorstep_pickup",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "Can break it down flat and haul it over to Campus Library Plaza on Sunday."
+          }
+        ]
+      },
+      "wantTag": "standing_desk",
+      "occurrences": 11
+    },
+    {
+      "id": 7,
+      "request": "Pre-screen offer_id=riverside-13 want_id=you: Commuter bike, public meetup required",
+      "terms": {
+        "ok": true,
+        "offer_id": "riverside-13",
+        "offer_tag": "folding_bike",
+        "capability": "Folding bike",
+        "handoff": "doorstep_pickup",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "Folds right into my trunk, happy to drop by Campus Library Plaza on Saturday."
+          }
+        ]
+      },
+      "wantTag": "commuter_bike",
+      "occurrences": 12
+    },
+    {
+      "id": 8,
+      "request": "Pre-screen offer_id=riverside-13 want_id=you: public meetup required",
+      "terms": {
+        "ok": true,
+        "offer_id": "riverside-13",
+        "offer_tag": "folding_bike",
+        "capability": "Folding bike",
+        "handoff": "doorstep_pickup",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "Folds right into my trunk, happy to drop by Campus Library Plaza on Saturday."
+          }
+        ]
+      },
+      "wantTag": "folding_bike",
+      "occurrences": 12
+    },
+    {
+      "id": 9,
+      "request": "Pre-screen offer_id=fixit-04 want_id=you: Electronics soldering, fault unspecified, parts unspecified",
+      "terms": {
+        "ok": true,
+        "offer_id": "fixit-04",
+        "offer_tag": "bike_tuneup",
+        "capability": "wheel truing, flat tires",
+        "handoff": "public_spot",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "Works for any commuter or hybrid bike — bring a spare inner tube if yours is torn."
+          }
+        ]
+      },
+      "wantTag": "soldering",
+      "occurrences": 12
+    },
+    {
+      "id": 10,
+      "request": "Pre-screen offer_id=fixit-04 want_id=you: stereo amplifier, fault unspecified, parts unspecified",
+      "terms": {
+        "ok": true,
+        "offer_id": "fixit-04",
+        "offer_tag": "bike_tuneup",
+        "capability": "wheel truing, flat tires",
+        "handoff": "public_spot",
+        "concessions": [
+          {
+            "id": "c1",
+            "text": "Works for any commuter or hybrid bike — bring a spare inner tube if yours is torn."
+          }
+        ]
+      },
+      "wantTag": "stereo_amp_repair",
+      "occurrences": 12
+    }
+  ],
+  "routes": [
+    {
+      "offer": "monitor_ultrawide",
+      "want": "turntable",
+      "route": [
+        "you",
+        "fixit-15",
+        "fixit-11",
+        "maple-03"
+      ],
+      "inputs": [
+        3,
+        4
+      ]
+    },
+    {
+      "offer": "monitor_ultrawide",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "fixit-15",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "bike_rack",
+      "want": "turntable",
+      "route": [
+        "you",
+        "tool-05",
+        "fixit-11",
+        "maple-03"
+      ],
+      "inputs": [
+        3,
+        4
+      ]
+    },
+    {
+      "offer": "bike_rack",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "riverside-07",
+        "fixit-06",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "bike_rack",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "tool-05",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "instant_camera",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "riverside-14",
+        "fixit-08",
+        "riverside-13"
+      ],
+      "inputs": [
+        7
+      ]
+    },
+    {
+      "offer": "instant_camera",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "riverside-14",
+        "fixit-08",
+        "riverside-13"
+      ],
+      "inputs": [
+        8
+      ]
+    },
+    {
+      "offer": "instant_camera",
+      "want": "soldering",
+      "route": [
+        "you",
+        "riverside-14",
+        "maple-04",
+        "fixit-04"
+      ],
+      "inputs": [
+        9
+      ]
+    },
+    {
+      "offer": "instant_camera",
+      "want": "stereo_amp_repair",
+      "route": [
+        "you",
+        "riverside-14",
+        "maple-04",
+        "fixit-04"
+      ],
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "offer": "instant_camera",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "riverside-14",
+        "riverside-08",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "tripod",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "fixit-09",
+        "tool-05",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "cordless_drill_repair",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "tool-01",
+        "riverside-02"
+      ],
+      "inputs": [
+        2
+      ]
+    },
+    {
+      "offer": "woodworking_router",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "riverside-02"
+      ],
+      "inputs": [
+        2
+      ]
+    },
+    {
+      "offer": "socket_set",
+      "want": "turntable",
+      "route": [
+        "you",
+        "maple-03"
+      ],
+      "inputs": [
+        4
+      ]
+    },
+    {
+      "offer": "pressure_washer",
+      "want": "soldering",
+      "route": [
+        "you",
+        "riverside-05",
+        "tool-12",
+        "fixit-04"
+      ],
+      "inputs": [
+        9
+      ]
+    },
+    {
+      "offer": "pressure_washer",
+      "want": "stereo_amp_repair",
+      "route": [
+        "you",
+        "riverside-05",
+        "tool-12",
+        "fixit-04"
+      ],
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "offer": "pressure_washer",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "fixit-07",
+        "tool-10",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "stud_finder",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "riverside-10",
+        "maple-05",
+        "riverside-13"
+      ],
+      "inputs": [
+        7
+      ]
+    },
+    {
+      "offer": "stud_finder",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "riverside-10",
+        "maple-05",
+        "riverside-13"
+      ],
+      "inputs": [
+        8
+      ]
+    },
+    {
+      "offer": "stud_finder",
+      "want": "soldering",
+      "route": [
+        "you",
+        "riverside-10",
+        "fixit-04"
+      ],
+      "inputs": [
+        9
+      ]
+    },
+    {
+      "offer": "stud_finder",
+      "want": "stereo_amp_repair",
+      "route": [
+        "you",
+        "riverside-10",
+        "fixit-04"
+      ],
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "offer": "stud_finder",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "tool-13",
+        "tool-10",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "bookshelf_speakers",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "tool-10",
+        "tool-03",
+        "riverside-02"
+      ],
+      "inputs": [
+        1,
+        2
+      ]
+    },
+    {
+      "offer": "bookshelf_speakers",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "tool-10",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "bookshelf_speakers",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "tool-10",
+        "maple-08",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "studio_headphones",
+      "want": "turntable",
+      "route": [
+        "you",
+        "tool-02",
+        "maple-03"
+      ],
+      "inputs": [
+        4
+      ]
+    },
+    {
+      "offer": "cast_iron",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "tool-03",
+        "riverside-02"
+      ],
+      "inputs": [
+        1,
+        2
+      ]
+    },
+    {
+      "offer": "cast_iron",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "cast_iron",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "maple-08",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "rice_cooker",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "fixit-08",
+        "riverside-13"
+      ],
+      "inputs": [
+        7
+      ]
+    },
+    {
+      "offer": "rice_cooker",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "fixit-08",
+        "riverside-13"
+      ],
+      "inputs": [
+        8
+      ]
+    },
+    {
+      "offer": "rice_cooker",
+      "want": "soldering",
+      "route": [
+        "you",
+        "maple-04",
+        "fixit-04"
+      ],
+      "inputs": [
+        9
+      ]
+    },
+    {
+      "offer": "rice_cooker",
+      "want": "stereo_amp_repair",
+      "route": [
+        "you",
+        "maple-04",
+        "fixit-04"
+      ],
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "offer": "rice_cooker",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "riverside-08",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "stand_mixer",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "tool-12",
+        "maple-05",
+        "riverside-13"
+      ],
+      "inputs": [
+        7
+      ]
+    },
+    {
+      "offer": "stand_mixer",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "tool-12",
+        "maple-05",
+        "riverside-13"
+      ],
+      "inputs": [
+        8
+      ]
+    },
+    {
+      "offer": "stand_mixer",
+      "want": "soldering",
+      "route": [
+        "you",
+        "tool-12",
+        "fixit-04"
+      ],
+      "inputs": [
+        9
+      ]
+    },
+    {
+      "offer": "stand_mixer",
+      "want": "stereo_amp_repair",
+      "route": [
+        "you",
+        "tool-12",
+        "fixit-04"
+      ],
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "offer": "stand_mixer",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "maple-13",
+        "tool-10",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "desk_lamp",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "maple-05",
+        "riverside-13"
+      ],
+      "inputs": [
+        7
+      ]
+    },
+    {
+      "offer": "desk_lamp",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "maple-05",
+        "riverside-13"
+      ],
+      "inputs": [
+        8
+      ]
+    },
+    {
+      "offer": "desk_lamp",
+      "want": "soldering",
+      "route": [
+        "you",
+        "fixit-04"
+      ],
+      "inputs": [
+        9
+      ]
+    },
+    {
+      "offer": "desk_lamp",
+      "want": "stereo_amp_repair",
+      "route": [
+        "you",
+        "fixit-04"
+      ],
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "offer": "desk_lamp",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "tool-07",
+        "fixit-06",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "bookshelf",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "camp_stove",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "riverside-04",
+        "tool-03",
+        "riverside-02"
+      ],
+      "inputs": [
+        1,
+        2
+      ]
+    },
+    {
+      "offer": "camp_stove",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "riverside-04",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "camp_stove",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "maple-12",
+        "tool-05",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "sleeping_pad",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "fixit-06",
+        "tool-03",
+        "riverside-02"
+      ],
+      "inputs": [
+        1,
+        2
+      ]
+    },
+    {
+      "offer": "sleeping_pad",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "fixit-06",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "sleeping_pad",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "fixit-06",
+        "maple-08",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "design_books",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "riverside-13"
+      ],
+      "inputs": [
+        7
+      ]
+    },
+    {
+      "offer": "design_books",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "riverside-13"
+      ],
+      "inputs": [
+        8
+      ]
+    },
+    {
+      "offer": "design_books",
+      "want": "soldering",
+      "route": [
+        "you",
+        "fixit-05",
+        "fixit-04"
+      ],
+      "inputs": [
+        9
+      ]
+    },
+    {
+      "offer": "design_books",
+      "want": "stereo_amp_repair",
+      "route": [
+        "you",
+        "fixit-05",
+        "fixit-04"
+      ],
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "offer": "design_books",
+      "want": "standing_desk",
+      "route": [
+        "you",
+        "riverside-15",
+        "riverside-04",
+        "maple-08"
+      ],
+      "inputs": [
+        6
+      ]
+    },
+    {
+      "offer": "cookbooks",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "tool-14",
+        "fixit-08",
+        "riverside-13"
+      ],
+      "inputs": [
+        7
+      ]
+    },
+    {
+      "offer": "cookbooks",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "tool-14",
+        "fixit-08",
+        "riverside-13"
+      ],
+      "inputs": [
+        8
+      ]
+    },
+    {
+      "offer": "cookbooks",
+      "want": "soldering",
+      "route": [
+        "you",
+        "tool-14",
+        "maple-04",
+        "fixit-04"
+      ],
+      "inputs": [
+        9
+      ]
+    },
+    {
+      "offer": "cookbooks",
+      "want": "stereo_amp_repair",
+      "route": [
+        "you",
+        "tool-14",
+        "maple-04",
+        "fixit-04"
+      ],
+      "inputs": [
+        10
+      ]
+    },
+    {
+      "offer": "cookbooks",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "tool-14",
+        "riverside-08",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    },
+    {
+      "offer": "board_games",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "maple-06",
+        "fixit-08",
+        "riverside-13"
+      ],
+      "inputs": [
+        7
+      ]
+    },
+    {
+      "offer": "board_games",
+      "want": "folding_bike",
+      "route": [
+        "you",
+        "maple-06",
+        "fixit-08",
+        "riverside-13"
+      ],
+      "inputs": [
+        8
+      ]
+    },
+    {
+      "offer": "board_games",
+      "want": "two_person_tent",
+      "route": [
+        "you",
+        "maple-06",
+        "riverside-08",
+        "maple-10"
+      ],
+      "inputs": [
+        5
+      ]
+    }
+  ]
+}

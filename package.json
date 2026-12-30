@@ -9,6 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "create-board": "node scripts/create-board.mjs",
     "build": "node scripts/build.mjs",
     "build:check": "node scripts/build.mjs --check",
     "test": "node scripts/build.mjs --sync-shared && node --test \"tests/*.test.mjs\"",

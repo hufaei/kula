@@ -46,9 +46,21 @@ describe("Hub actions & HubState behavior", () => {
       assistant.dispatchEvent(new Event("click"));
     };
     assistant.querySelector = selector => selector === "#ns-newchat" ? { click: () => click("ns-newchat") } : null;
-    bindSwapSession({ assistant, resetButton, state, selectedBoards, onReset: () => state.resetSession() });
-    return { state, storage, click, resetButton, cleared: () => cleared };
+    const tourLink = new EventTarget();
+    tourLink.closest = () => null;
+    bindSwapSession({ assistant, resetButton, draftLinks: [tourLink], state, selectedBoards, onReset: () => state.resetSession() });
+    return { state, storage, click, resetButton, tourLink, cleared: () => cleared };
   }
+
+  it("restores a hand-written search after visiting the interactive demo", t => {
+    const { state, tourLink } = session(t);
+    state.setYouConfig({ offer: { category: "custom", tag: "free_text", text: "Spare bike" } });
+    tourLink.dispatchEvent(new Event("click"));
+    assert.deepEqual(takeSearchDraft(), {
+      youConfig: state.youConfig, boards: ["maple", "riverside"], excludedIds: [],
+    });
+    assert.equal(takeSearchDraft(), null);
+  });
 
   it("keeps the 2/3 proposal and final reply valid across New chat, but clears both on Start over", async t => {
     const { state, storage, click, resetButton, cleared } = session(t);
@@ -152,6 +164,7 @@ describe("Hub actions & HubState behavior", () => {
       want: { category: "bike", tag: "commuter_bike", text: "Commuter bike" },
       rules: { publicSpotOnly: true },
     });
+    state.beginGapChecks(state.lastRingResult.gaps);
     const t2 = h.findRings({}, {
       slyData: {
         prescreen_fixit: [{ offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass", terms: "Sam checks Saturday; Leo buys parts." }],
@@ -177,6 +190,7 @@ describe("Hub actions & HubState behavior", () => {
     assert.equal(noRing.sly_data, undefined);
 
     h.findRings({}, { slyData: loadOffersSlyData() });
+    state.beginGapChecks(state.lastRingResult.gaps);
     h.findRings({}, {
       slyData: {
         prescreen_fixit: [{ offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass", terms: "Sam checks Saturday; Leo buys parts." }],
@@ -236,6 +250,7 @@ describe("Hub actions & HubState behavior", () => {
     const hA = createHubActionHandlers(tabA);
 
     hA.findRings({}, { slyData: loadOffersSlyData() });
+    tabA.beginGapChecks(tabA.lastRingResult.gaps);
     hA.findRings({}, {
       slyData: {
         prescreen_fixit: [{ offer_id: "fixit-01", want_id: "riverside-01", clause_id: "c1", verdict: "pass", terms: "Sam checks Saturday; Leo buys parts." }],

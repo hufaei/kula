@@ -224,6 +224,7 @@ export class HubState {
     }
 
     const listingsById = new Map(this.allCommunityListings().map(l => [l.id, l]));
+    listingsById.set(HUB_USER_ID, makeYouListing(this.youConfig));
     let prescreensAccepted = 0;
 
     for (const key of COMMUNITY_KEYS) {
@@ -237,12 +238,10 @@ export class HubState {
         const check = validatePrescreenRecord(rec, listingsById, HUB_USER_ID);
         if (!check.ok) continue;
         const edgeKey = `${rec.offer_id}->${rec.want_id}`;
-        const requested = this.pendingGapChecks.size
-          ? this.pendingGapChecks.has(edgeKey)
-          : this.lastRingResult?.gaps.some(g => g.fromId === rec.offer_id && g.toId === rec.want_id);
-        if (!requested) continue;
+        const pending = this.pendingGapChecks.get(edgeKey);
+        if (pending?.fromCommunity !== key || !this.currentGap(pending)) continue;
         this.prescreens.set(edgeKey, check.record);
-        if (rec.verdict === "pass") {
+        if (rec.verdict !== "fail") {
           this.failedGapAttempts.delete(edgeKey);
         } else {
           this.failedGapAttempts.set(edgeKey, {
@@ -301,13 +300,14 @@ export class HubState {
     }));
   }
 
-  onTurnEnd({ declinedOrigins = [], erroredOrigins = [], billingOrigins = new Set(), turnError = false } = {}) {
+  onTurnEnd({ declinedOrigins = [], erroredOrigins = [], billingOrigins = new Set(), checkIssues = new Map(), turnError = false } = {}) {
     this.isTurnRunning = false;
     this.activeCommunities.clear();
     const statusFor = key => {
       const host = new URL(COMMUNITY_META[key].origin).host;
       if (declinedOrigins.some(origin => origin.includes(host))) return "consent";
       if (billingOrigins.has(host)) return "billing";
+      if (checkIssues.has(host)) return checkIssues.get(host);
       if (erroredOrigins.some(origin => origin.includes(host))) return "connection";
       // A Hub model refusal can stop the search before any board was asked.
       // Keep earlier board outcomes in that case.
@@ -323,11 +323,16 @@ export class HubState {
     }
     for (const [edgeKey, gap] of this.pendingGapChecks) {
       const ps = this.prescreens.get(edgeKey);
-      if (ps?.verdict === "pass") continue;
+      if (ps?.verdict === "pass" || ps?.verdict === "clarify") continue;
       const name = COMMUNITY_META[gap.fromCommunity].shortName;
       const kind = ps?.verdict === "fail" ? "terms" : statusFor(gap.fromCommunity) ?? "billing";
       const reason = {
         terms: ps?.terms,
+        model: `${name}’s model stopped before returning a complete answer.`,
+        invalid_decision: `${name} returned an invalid answer twice. Nothing was submitted.`,
+        receipt: `${name}’s receipt could not be verified. No swap was approved.`,
+        unavailable: `${name}’s check is unavailable. Refresh the listings.`,
+        concession: `${name}’s published conditions could not be verified.`,
         consent: `You chose not to contact ${name}. You can review the request again.`,
         billing: `The ${name} check needs AI credit. Retry after updating your model settings.`,
         connection: `The connection to ${name} failed. No member declined.`,
@@ -356,6 +361,12 @@ export class HubState {
   currentGap(gap) {
     return this.lastRingResult?.gaps.find(g => g.fromId === gap.fromId && g.toId === gap.toId &&
       g.fromCommunity === gap.fromCommunity && g.prescreenPrompt === gap.prescreenPrompt);
+  }
+
+  // A clarification stays attached to its edge until a listing changes.
+  // Retrying the same question cannot supply the missing information.
+  get clarification() {
+    return this.lastRingResult?.gaps.find(g => g.prescreen?.verdict === "clarify");
   }
 
   get retryGaps() {
@@ -497,8 +508,11 @@ export class HubState {
     const ringSnapshot = {
       isRepaired: cycle.isRepaired,
       communityKeys: cycle.communityKeys,
-      nodes: cycle.nodes.map(n => ({ id: n.id, member: n.member, community: n.community, offer: n.offer, offerText: n.offer?.text || "" })),
-      edges: cycle.edges.map(e => ({ fromId: e.fromId, toId: e.toId, kind: e.kind, status: e.status, reason: e.reason })),
+      nodes: cycle.nodes.map(n => ({ id: n.id, member: n.member, community: n.community, wantTag: n.want?.tag, offer: n.offer, offerText: n.offer?.text || "" })),
+      edges: cycle.edges.map(e => ({
+        fromId: e.fromId, toId: e.toId, kind: e.kind, status: e.status, reason: e.reason,
+        publishedTerm: e.prescreen?.terms, clauseId: e.prescreen?.clause_id,
+      })),
     };
     this.activeProposal = proposal;
     this.ringSnapshot = ringSnapshot;
@@ -554,7 +568,9 @@ export class HubState {
     return true;
   }
 
-  handleReturnCode(input, now = Date.now()) {
+  // Preview and commit use the same validation, including a fresh read of
+  // storage on commit in case the organizer changed routes in another tab.
+  previewReturnCode(input, now = Date.now()) {
     const parsed = parseConfirmReturnCode(input);
     if (!parsed.ok) {
       this.setNotice("error", parsed.reason);
@@ -576,8 +592,16 @@ export class HubState {
       this.setNotice("error", applied.reason);
       return applied;
     }
+    const member = applied.proposal.members.find(m => m.listingId === parsed.listingId);
+    return { ...applied, member };
+  }
+
+  handleReturnCode(input, now = Date.now(), { requireStorage = false } = {}) {
+    const applied = this.previewReturnCode(input, now);
+    if (!applied.ok) return applied;
+    const { member } = applied;
+    const previous = this.activeProposal;
     this.activeProposal = applied.proposal;
-    const member = this.activeProposal.members.find(m => m.listingId === parsed.listingId);
     const done = this.activeProposal.members.filter(m => m.status === "confirmed").length;
     const total = this.activeProposal.members.length;
     const declined = member.status === "declined";
@@ -585,6 +609,13 @@ export class HubState {
       : `${member.member} ${applied.changed ? "confirmed" : "already confirmed"} (${done}/${total}).`;
     this.lastNotice = done === total || declined ? null : { kind: "ok", text: msg };
     if (applied.changed) this._persistProposal(this.activeProposal, this.ringSnapshot);
+    if (requireStorage && this.localOnly) {
+      this.activeProposal = previous;
+      const reason = "Couldn’t save this reply. Paste the code in the original Kula tab.";
+      this.lastNotice = { kind: "error", text: reason, code: input };
+      this._emit();
+      return { ok: false, reason };
+    }
     this._recomputeStage();
     this._emit();
     return { ok: true, changed: applied.changed, message: msg, proposal: this.activeProposal };

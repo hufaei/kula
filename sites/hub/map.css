@@ -71,4 +71,7 @@
 @keyframes pickup { 40% { translate: 0 -7px; } 75% { translate: 0 2px; } }
 @media (prefers-reduced-motion: no-preference) {
   .isle-surf { animation: drift 2s steps(4) infinite alternate; }
+  .kula-map-svg .hermit-feet { animation: scuttle 160ms steps(2) 6; }
+  .kula-map-svg .hermit-feet:last-child { animation-delay: -80ms; }
 }
+@keyframes scuttle { 50% { transform: translate(1px, -2px); } }

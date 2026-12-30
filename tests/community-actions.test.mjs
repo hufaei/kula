@@ -74,13 +74,14 @@ describe("community actions contract", () => {
     const okConc = await bridge.get("check_concession").execute({ offer_id: "fixit-01" });
     assert.equal(okConc.ok, true);
     assert.equal(okConc.concessions[0].id, "c1");
-    assert.deepEqual(Object.keys(okConc).sort(), ["concessions", "handoff", "offer_id", "offer_tag", "ok"]);
+    assert.equal(okConc.capability, "soldering");
+    assert.deepEqual(Object.keys(okConc).sort(), ["capability", "concessions", "handoff", "offer_id", "offer_tag", "ok"]);
 
     const badConc = await bridge.get("check_concession").execute({ offer_id: "fixit-old" });
     assert.equal(badConc.ok, false);
   });
 
-  it("validates submit_prescreen boundaries for pass/fail verdicts and blocks invalid writes", async () => {
+  it("validates submit_prescreen boundaries and blocks invalid writes", async () => {
     const actions = setup("bridge");
     const submit = actions.get("submit_prescreen");
     // Runtime checkSchema forbids 'pattern' keyword
@@ -125,5 +126,21 @@ describe("community actions contract", () => {
     assert.equal(failRes.ok, true);
     assert.equal(failRes.sly_data.prescreen_fixit.length, 2);
     assert.equal(failRes.sly_data.prescreen_fixit[1].clause_id, null);
+  });
+
+  it("requires a short explanation without a selected clause for clarification", async () => {
+    const submit = setup("bridge").get("submit_prescreen");
+    const args = { offer_id: "fixit-01", want_id: "you", clause_id: "", verdict: "clarify" };
+    for (const fields of [
+      {}, { terms: "  " }, { terms: 42 }, { terms: "x".repeat(201) },
+      { terms: "What symptom?", clause_id: "c1" },
+    ]) {
+      const receipt = await submit.execute({ ...args, ...fields });
+      assert.equal(receipt.ok, false);
+      assert.equal(receipt.sly_data, undefined);
+    }
+    const question = await submit.execute({ ...args, terms: "What symptom?" });
+    const updated = await submit.execute({ ...args, clause_id: "c1", verdict: "pass" }, { slyData: question.sly_data });
+    assert.deepEqual(updated.sly_data.prescreen_fixit.map(r => r.verdict), ["pass"]);
   });
 });

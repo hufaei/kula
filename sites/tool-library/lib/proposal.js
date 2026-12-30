@@ -1,5 +1,6 @@
 // Canonical swap proposal payload, short SHA-256 termsHash, UTF-8 fragment codec, and confirm parser.
-const HUB_USER_ID = "you";
+import { HUB_USER_ID, offerCapability, repairNeed, supportsRepair } from "./catalog.js";
+import { handoffPlan } from "./handoff.js";
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
 
 const PHRASE_WORDS_A = ["amber", "cedar", "copper", "harbor", "linden", "maple", "meadow", "pebble", "river", "saffron", "silver", "willow", "clover", "cobalt", "acorn", "breeze"];
@@ -49,30 +50,55 @@ function publishedTerms(cycle, edge) {
   const clause = listing?.concessions?.find(c => c.id === check?.clause_id);
   if (check?.verdict !== "pass" || check.offer_id !== edge.fromId || check.want_id !== edge.toId
       || typeof clause?.text !== "string" || !clause.text.trim()
+      || (check.capability != null && check.capability !== offerCapability(listing.offer))
       || (check.clause_text != null && check.clause_text !== clause.text)) {
     throw new Error("The published condition is no longer available. Check this swap again.");
   }
   return clause.text;
 }
 
+function participant(node) {
+  return node.id === HUB_USER_ID ? "the organizer" : node.member;
+}
+
+// One description for review, both participants and the terms reference.
+// Keep the provider's original clause alongside it in termsSummary.
+export function describeExchange(cycle, edge) {
+  const from = cycle.nodes.find(node => node.id === edge.fromId);
+  const to = cycle.nodes.find(node => node.id === edge.toId);
+  const offer = from.offer;
+  const description = offer?.text?.trim() || offer?.tag || from.id;
+  if (offer?.category !== "repair" || edge.kind !== "semantic_gap" || edge.prescreen?.verdict !== "pass") {
+    return description;
+  }
+  const need = repairNeed(to);
+  if (!need) return description;
+  const clause = publishedTerms(cycle, edge);
+  if (!supportsRepair(offer, need, clause)) {
+    throw new Error("The repair request no longer fits the published offer. Check this swap again.");
+  }
+  const provider = participant(from);
+  const owner = participant(to);
+  let subject = `${owner}’s ${need.item}`;
+  if (need.skill === "amplifiers") subject = `${owner}’s humming ${need.item}`;
+  if (need.skill === "wiring") subject = `the wiring on ${subject}`;
+  if (need.skill === "switches") subject = `the trigger switch on ${subject}`;
+  const solder = /\bsolder(?:s|ing)?\b/i.test(clause) ? " and solders as needed" : "";
+  const task = `${provider} checks ${subject}${solder}.`;
+  const costs = [];
+  if (need.parts === "covers a switch if soldered") {
+    const payer = need.libraryPays ? "The tool library" : owner;
+    costs.push(`${payer} can cover a replacement switch if ${provider} inspects and solders it.`);
+  } else if (need.parts === "covers small parts if fixed") {
+    costs.push(`${owner} covers small parts if the fix works.`);
+  } else if (/\b(?:cover|pay for|supply|bring)\b.{0,40}\b(?:parts|components)\b/i.test(clause)) {
+    costs.push(`${owner} would need to cover replacement parts.`);
+  }
+  if (costs.length) costs.push("Agree on other costs first.");
+  return [task, ...costs, "No fix guaranteed."].join(" ");
+}
+
 const DAY_AND_PERIOD = /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?: (morning|afternoon|evening))?\b/i;
-
-function proposedTime(terms) {
-  const day = terms.match(DAY_AND_PERIOD)?.[1] || "Saturday";
-  const clock = terms.match(/\b(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\b/i);
-  const time = clock ? `${clock[1]}:${clock[2] || "00"} ${clock[3].toUpperCase()}`
-    : /\bmorning\b/i.test(terms) ? "10:00 AM"
-    : /\bevening\b/i.test(terms) ? "6:00 PM" : "2:00 PM";
-  return `${day[0].toUpperCase()}${day.slice(1).toLowerCase()}, ${time}`;
-}
-
-function proposedPlace(terms) {
-  if (/\b(?:front|library) steps\b/i.test(terms)) return "Library Front Steps";
-  if (/\blibrary parking lot\b/i.test(terms)) return "Library Parking Lot";
-  if (/\bfixit cafe\b/i.test(terms)) return "Fixit Cafe";
-  if (/\bstudent union\b/i.test(terms)) return "Student Union";
-  return "Campus Library Plaza";
-}
 
 export function deriveMeetingDefaults(cycle) {
   const repairs = (cycle?.nodes || []).filter(node => node.offer?.category === "repair");
@@ -80,15 +106,22 @@ export function deriveMeetingDefaults(cycle) {
   // Repair windows belong to a separate appointment.
   const handoffs = (cycle?.edges || []).filter(edge =>
     edge.prescreen && !repairs.some(node => node.id === edge.fromId));
-  const handoff = publishedTerms(cycle,
-    handoffs.find(edge => edge.toId === HUB_USER_ID) || handoffs.find(edge => edge.kind === "policy_gap"));
+  const handoff = handoffs.find(edge => edge.toId === HUB_USER_ID) || handoffs.find(edge => edge.kind === "policy_gap");
+  const provider = cycle.nodes.find(n => n.id === handoff?.fromId);
+  const organizer = cycle.nodes.find(n => n.id === HUB_USER_ID);
+  const plan = handoffPlan(provider, organizer, publishedTerms(cycle, handoff));
+  if (plan.dayConflict) throw new Error("The meetup no longer fits the requested day. Check the route again.");
   const serviceTime = repairs.map(node => {
-    const day = node.offer.text?.match(DAY_AND_PERIOD)?.[0];
-    return day ? `${node.member} · ${day} (arrange the time separately)` : `${node.member} · Arrange separately`;
+    const edge = cycle.edges?.find(e => e.fromId === node.id);
+    const recipient = cycle.nodes.find(n => n.id === edge?.toId);
+    const people = recipient ? `${participant(node)} & ${participant(recipient)}` : participant(node);
+    const clause = node.concessions?.find(c => c.id === edge?.prescreen?.clause_id);
+    const day = clause?.text?.match(DAY_AND_PERIOD)?.[0] || node.offer.text?.match(DAY_AND_PERIOD)?.[0];
+    return day ? `${people} · ${day} (arrange a time)` : `${people} · Arrange separately`;
   }).join(" / ");
   return {
-    meetingPlace: proposedPlace(handoff),
-    meetingTime: proposedTime(handoff),
+    meetingPlace: plan.place || (organizer?.rules?.publicSpotOnly ? "Public place to agree" : "Place to agree"),
+    meetingTime: plan.day ? `${plan.day}, ${plan.time || "time to agree"}` : "Time to agree",
     ...(serviceTime && { serviceTime }),
   };
 }
@@ -117,6 +150,7 @@ export async function buildProposal({
   const n = cycle.nodes.length;
   const canonicalLegs = [];
   const members = [];
+  const exchanges = cycle.edges.map(edge => describeExchange(cycle, edge));
 
   for (let i = 0; i < n; i++) {
     const node = cycle.nodes[i];
@@ -126,8 +160,8 @@ export async function buildProposal({
 
     const givesItemId = node.offer?.tag || node.id;
     const receivesItemId = giverNode.offer?.tag || giverNode.id;
-    const givesText = node.offer?.text?.trim() || givesItemId;
-    const receivesText = giverNode.offer?.text?.trim() || receivesItemId;
+    const givesText = exchanges[i];
+    const receivesText = exchanges[(i - 1 + n) % n];
 
     const termsSummary = [publishedTerms(cycle, outEdge), publishedTerms(cycle, inEdge)].filter(Boolean).join("\n");
 
@@ -303,13 +337,19 @@ export function applyDecline(proposal, listingId) {
 }
 
 export function formatInviteMessage({ member, confirmUrl, proposal }) {
+  const index = proposal.members.findIndex(m => m.listingId === member.listingId);
+  const partner = offset => {
+    const n = proposal.members.length;
+    const other = proposal.members[(index + offset + n) % n];
+    return other.listingId === HUB_USER_ID ? "the organizer" : other.member;
+  };
   return [
     `Hi ${member.member}, would you join this ${proposal.members.length}-person swap?`,
-    `You give — ${member.gives.text}`,
-    `You receive — ${member.receives.text}`,
+    `You give to ${partner(1)} — ${member.gives.text}`,
+    `You receive from ${partner(-1)} — ${member.receives.text}`,
     `Proposed item handoff — ${proposal.meetingPlace} · ${proposal.meetingTime}`,
-    ...(proposal.serviceTime ? [`Repair — ${proposal.serviceTime}`] : []),
-    "Please review the terms, confirm or decline, then send me your response code here. The swap needs everyone’s confirmation.",
-    confirmUrl,
+    ...(proposal.serviceTime ? [`Separate repair visit — ${proposal.serviceTime}`] : []),
+    "Review the terms, confirm or decline, then send your reply link or code here. Everyone needs to confirm.",
+    ...(confirmUrl ? [confirmUrl] : []),
   ].join("\n");
 }

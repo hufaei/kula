@@ -85,6 +85,23 @@ describe("Hub activity and turn outcomes", () => {
     assert.doesNotMatch(JSON.stringify(feed.entries), /Fixit Cafe request failed/);
   });
 
+  it("distinguishes an invalid decision from transport failure or a refusal", async () => {
+    const { trace, state, call, feed } = setup();
+    await call("find_rings", { slyData: boards });
+    const gap = state.lastRingResult.gaps.find(g => g.fromCommunity === "fixit");
+    state.beginGapChecks([gap]);
+    const run = trace.start("run");
+    const origin = new URL(COMMUNITY_META.fixit.origin).host;
+    const remote = trace.start("remote_call", { peerOrigin: origin });
+    trace.note("kula_check_correction", { origin });
+    trace.note("kula_check_issue", { origin, code: "invalid_decision" });
+    trace.fail(remote, "private data");
+    trace.end(run);
+    assert.deepEqual(state.retryGaps, [gap]);
+    assert.match(feed.entries[0].text, /invalid answer twice/);
+    assert.doesNotMatch(JSON.stringify(feed.entries), /private data/);
+  });
+
   it("keeps an unpaid check retryable alongside a verified check", async () => {
     const { trace, state, call } = setup();
     await call("find_rings", { slyData: boards });

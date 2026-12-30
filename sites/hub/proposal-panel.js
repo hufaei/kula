@@ -1,5 +1,6 @@
 // Organizer view. Real invitations and clearly marked role previews share one terms payload.
 import { itemLabel, itemIcon } from "./item-icons.js";
+import { clearDemoTickets, demoTicket } from "./demo-ticket.js";
 import { COMMUNITY_META, HUB_USER_ID } from "./lib/catalog.js";
 import { encodeProposalFragment, formatInviteMessage } from "./lib/proposal.js";
 
@@ -20,7 +21,90 @@ function resolveMemberOrigin(member) {
   return "";
 }
 
-export function renderProposalPanel(container, state) {
+function inviteActions(row, actions, proposal, member, confirmUrl) {
+  const note = el("p", "share-note");
+  note.setAttribute("role", "status");
+  row.append(note);
+  const invitation = formatInviteMessage({ member, proposal, confirmUrl });
+  const copy = el("button", "kula-btn", "Copy invite");
+  copy.type = "button";
+  copy.setAttribute("aria-label", `Copy invite for ${member.member}`);
+  let field;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(invitation);
+      field?.remove();
+      note.textContent = `Copied. Send the invite to ${member.member} in your board chat.`;
+    } catch {
+      field ??= el("textarea", "kula-input");
+      field.readOnly = true;
+      field.value = invitation;
+      field.setAttribute("aria-label", `Invitation for ${member.member}`);
+      note.textContent = "Copy the selected invitation and send it in your board chat.";
+      row.append(field);
+      field.focus();
+      field.select();
+    }
+  });
+  actions.append(copy);
+
+  if (typeof navigator.share !== "function") return;
+  const data = {
+    title: "Kula swap invitation",
+    text: formatInviteMessage({ member, proposal }),
+    url: confirmUrl,
+  };
+  if (navigator.canShare && !navigator.canShare(data)) return;
+  const share = el("button", "kula-btn kula-btn--quiet", "Share");
+  share.type = "button";
+  share.setAttribute("aria-label", `Share invite for ${member.member}`);
+  share.addEventListener("click", async () => {
+    try {
+      await navigator.share(data);
+      field?.remove();
+      note.textContent = `Check your board chat for ${member.member}’s reply.`;
+    } catch (error) {
+      if (error.name !== "AbortError") note.textContent = "Sharing is unavailable. Use Copy invite instead.";
+    }
+  });
+  actions.append(share);
+}
+
+function memberActions(row, state, member, tour, sample) {
+  const proposal = state.activeProposal;
+  const actions = el("div", "kula-member-actions");
+  row.append(actions);
+  const path = `${resolveMemberOrigin(member)}/confirm.html`;
+  const fragment = `#proposal=${encodeProposalFragment(proposal, member.listingId)}`;
+  if (!tour) inviteActions(row, actions, proposal, member, path + fragment);
+
+  const mode = new URLSearchParams({ demo: "1" });
+  if (tour) mode.set("tour", "1");
+  if (tour && sample) mode.set("sample", sample);
+  const ticket = state.localOnly ? "" : demoTicket(proposal.id, member.listingId);
+  if (!ticket) mode.set("manual", "1");
+  const link = el("a", tour ? "kula-btn" : "kula-btn kula-btn--quiet", `Demo as ${member.member}`);
+  link.href = `${path}?${mode}${fragment}${ticket ? "&ticket=" + ticket : ""}`;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.title = `Open ${COMMUNITY_META[member.community]?.shortName || member.community} in a new tab`;
+  link.dataset.testid = `confirm-link-${member.listingId}`;
+  actions.append(link);
+  if (tour) return;
+
+  const exclude = el("button", "kula-btn kula-btn--quiet", "Exclude");
+  exclude.type = "button";
+  exclude.title = `Exclude ${member.member} and search for another ring`;
+  exclude.setAttribute("aria-label", `Exclude ${member.member}`);
+  exclude.dataset.testid = `exclude-member-${member.listingId}`;
+  exclude.addEventListener("click", () => {
+    clearDemoTickets(proposal);
+    state.excludeMember(member.listingId);
+  });
+  actions.append(exclude);
+}
+
+export function renderProposalPanel(container, state, { previewReply, tour = false, sample = "" } = {}) {
   const proposal = state.activeProposal;
   if (!proposal) {
     container.hidden = true;
@@ -47,7 +131,7 @@ export function renderProposalPanel(container, state) {
   const heading = el(
     "h2",
     isComplete ? "kula-serif-title kula-serif-title--green" : "kula-serif-title",
-    isComplete ? "Swap confirmed" : declined.length ? "Route interrupted" : "Invite your group"
+    isComplete ? "Swap confirmed" : declined.length ? "Route interrupted" : tour ? "Reply as each member" : "Invite your group"
   );
   const progressPill = el(
     "span",
@@ -71,15 +155,21 @@ export function renderProposalPanel(container, state) {
     const reroute = el("button", "kula-cta", "Find another route");
     reroute.dataset.testid = "reroute";
     reroute.addEventListener("click", () => {
+      clearDemoTickets(proposal);
       for (const member of declined) state.excludeMember(member.listingId);
     });
-    panel.append(el("p", "kula-story", "Find a swap without the people who declined. Everyone on the new route will need to reply again."));
+    panel.append(el("p", "kula-story", "Everyone on the new route will need to reply again."));
     if (!state.offersByCommunity.size) {
       panel.append(el("p", "kula-muted", "Return to your original Hub tab to use the listings there, or search the boards again here."));
     }
     panel.append(reroute);
   } else if (!isComplete) {
-    panel.append(el("p", "kula-rail-sub", "Send each invite in the member’s board chat. To try both roles in one browser, open a demo link."));
+    panel.append(el("p", "kula-story", tour
+      ? "Open a role to confirm or decline on that person’s board."
+      : "Send each invite in the member’s board chat. To try a role yourself, open a demo in this browser."));
+    if (tour && !state.excludedIds.size && proposal.members.some(m => m.listingId === "maple-01" && m.status === "pending")) {
+      panel.append(el("p", "kula-muted", "Try declining as Maya to see another route."));
+    }
   }
 
   if (isComplete) {
@@ -88,7 +178,7 @@ export function renderProposalPanel(container, state) {
     if (freshPass) ticket.classList.add("new-pass");
     const top = el("div", "kula-ticket-top");
     const brand = el("strong");
-    brand.append(itemIcon("shell", 24), "Kula Handoff Pass");
+    brand.append(itemIcon("shell", 24), tour ? "Demo handoff pass" : "Kula Handoff Pass");
     top.append(brand, el("span", "", proposal.termsHash));
     ticket.append(
       top,
@@ -109,7 +199,13 @@ export function renderProposalPanel(container, state) {
     if (proposal.serviceTime) ticket.append(el("p", "pass-service", "Separate visit · " + proposal.serviceTime));
     const print = el("button", "kula-btn", "Print / save PDF");
     print.addEventListener("click", () => window.print());
-    panel.append(ticket, print);
+    const evidence = el("a", "swap-evidence", "How many more people could swap? ↗");
+    const entry = new URLSearchParams({ tour: "1" });
+    if (sample) entry.set("sample", sample);
+    evidence.href = tour ? "experiments/?" + entry : "experiments/";
+    evidence.target = "_blank";
+    evidence.rel = "noopener";
+    panel.append(ticket, print, evidence);
   }
 
   const list = el("ul", "kula-member-list");
@@ -123,6 +219,9 @@ export function renderProposalPanel(container, state) {
     const badge = el("span", `kula-comm-badge kula-comm-badge--${badgeKey}`);
     badge.setAttribute("aria-hidden", "true");
     nameWrap.append(badge, el("strong", "", member.member));
+    if (tour && member.listingId !== HUB_USER_ID) {
+      nameWrap.append(el("span", "kula-muted", COMMUNITY_META[member.community]?.shortName || member.community));
+    }
     const pillClass = member.status === "confirmed"
       ? "kula-pill kula-pill--green"
       : member.status === "declined"
@@ -137,54 +236,11 @@ export function renderProposalPanel(container, state) {
 
     const detail = el("p", "kula-muted", `Gives ${itemLabel(member.gives)} · Gets ${itemLabel(member.receives)}`);
     row.append(topLine, detail);
-    if (!declined.length && member.listingId !== HUB_USER_ID && member.contactChannel) {
+    if (!tour && !declined.length && member.listingId !== HUB_USER_ID && member.contactChannel) {
       row.append(el("p", "kula-muted", member.contactChannel));
     }
     if (!isComplete && !declined.length && member.status === "pending") {
-      const actions = el("div", "kula-member-actions");
-      const origin = resolveMemberOrigin(member);
-      const frag = encodeProposalFragment(proposal, member.listingId);
-      const confirmUrl = `${origin}/confirm.html#proposal=${frag}`;
-      const inviteText = formatInviteMessage({ member, confirmUrl, proposal });
-
-      const openLink = el("a", "kula-btn kula-btn--quiet", `Demo as ${member.member}`);
-      openLink.href = `${origin}/confirm.html?demo=1#proposal=${frag}`;
-      openLink.target = "_blank";
-      openLink.rel = "noopener";
-      openLink.dataset.testid = `confirm-link-${member.listingId}`;
-
-      const copyBtn = el("button", "kula-btn", "Copy invite");
-      copyBtn.type = "button";
-      copyBtn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(inviteText);
-          let note = row.querySelector(".share-note");
-          if (!note) {
-            note = el("p", "share-note");
-            note.setAttribute("role", "status");
-            row.append(note);
-          }
-          note.textContent = `Copied. Send the invite to ${member.member} in your board chat.`;
-        } catch {
-          const field = el("textarea", "kula-input");
-          field.readOnly = true;
-          field.value = inviteText;
-          field.setAttribute("aria-label", "Copy this invitation");
-          row.append(field);
-          field.select();
-        }
-      });
-
-      const excludeBtn = el("button", "kula-btn kula-btn--quiet", "Exclude");
-      excludeBtn.type = "button";
-      excludeBtn.title = `Exclude ${member.member} and search for another ring`;
-      excludeBtn.dataset.testid = `exclude-member-${member.listingId}`;
-      excludeBtn.addEventListener("click", () => state.excludeMember(member.listingId));
-
-      copyBtn.setAttribute("aria-label", `Copy invite for ${member.contactChannel}`);
-      excludeBtn.setAttribute("aria-label", `Exclude ${member.member}`);
-      actions.append(copyBtn, openLink, excludeBtn);
-      row.append(actions);
+      memberActions(row, state, member, tour, sample);
     }
 
     list.append(row);
@@ -196,46 +252,74 @@ export function renderProposalPanel(container, state) {
     previous.append(el("summary", "", isComplete ? "Everyone who confirmed" : "Previous invitations"), list);
     panel.append(previous);
   } else panel.append(list);
-  const terms = new Set(proposal.members.flatMap(m => (m.termsSummary || "").split("\n")).filter(Boolean));
-  if (terms.size) {
-    const details = el("details", "kula-disclosure kula-muted");
-    details.open = Boolean(container.querySelector("details.kula-muted")?.open);
-    details.append(el("summary", "", "Swap conditions"));
-    for (const term of terms) details.append(el("p", "", term));
-    panel.append(details);
+  // The signed-off item text travels with the actual proposal. Relate
+  // published conditions to the giver and recipient, even after a reload.
+  const terms = el("details", "kula-disclosure kula-muted");
+  terms.open = Boolean(container.querySelector("details.kula-muted")?.open);
+  terms.append(el("summary", "", "Swap conditions"));
+  proposal.members.forEach((giver, i, members) => {
+    const receiver = members[(i + 1) % members.length];
+    const edge = state.ringSnapshot?.edges?.[i];
+    if (edge?.status !== "prescreened_pass") return;
+    const block = el("div", "member-terms");
+    const board = COMMUNITY_META[giver.community]?.shortName;
+    const label = [`${giver.member} → ${receiver.member}`, board, edge.clauseId].filter(Boolean).join(" · ");
+    block.append(el("strong", "", label));
+    if (edge.kind === "semantic_gap") block.append(el("p", "", giver.gives.text));
+    // Older snapshots only saved the outgoing term in the first line.
+    const source = edge.publishedTerm || giver.termsSummary?.split("\n")[0];
+    if (source) block.append(el("p", "", source));
+    terms.append(block);
+  });
+  if (terms.children.length === 1) {
+    const legacyTerms = new Set(proposal.members.flatMap(m => (m.termsSummary || "").split("\n")).filter(Boolean));
+    for (const term of legacyTerms) terms.append(el("p", "", term));
   }
+  if (terms.children.length > 1) panel.append(terms);
 
   if (!isComplete && !declined.length) {
     const pasteRow = el("form", "kula-paste-row");
     const input = el("input", "kula-input");
     input.type = "text";
     input.value = prevPasteValue;
-    input.placeholder = "Paste a reply code or link";
-    input.setAttribute("aria-label", "Paste confirmation or decline code");
+    input.placeholder = "Paste reply code or link";
+    input.setAttribute("aria-label", "Paste reply code or link");
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.autocapitalize = "off";
     input.dataset.testid = "paste-confirm-input";
 
-    const applyBtn = el("button", "kula-btn", "Record");
+    const applyBtn = el("button", "kula-btn", "Review");
     applyBtn.type = "submit";
     applyBtn.dataset.testid = "paste-confirm-btn";
     pasteRow.addEventListener("submit", event => {
       event.preventDefault();
       const code = input.value.trim();
       if (!code) return input.focus();
-      input.value = "";
-      if (!state.handleReturnCode(code).ok) {
-        const current = container.querySelector("input");
-        if (current) { current.value = code; current.select(); }
+      const currentInput = () => container.querySelector('[data-testid="paste-confirm-input"]');
+      if (previewReply(code, () => {
+        const current = currentInput();
+        if (current?.value.trim() === code) current.value = "";
+      }) === false) {
+        const current = currentInput();
+        if (current) { current.focus(); current.select(); }
       }
     });
     pasteRow.append(input, applyBtn);
-    panel.append(pasteRow);
+    if (tour && !state.localOnly) {
+      const fallback = el("details", "kula-disclosure paste-fallback");
+      fallback.open = Boolean(container.querySelector(".paste-fallback")?.open);
+      fallback.append(el("summary", "", "Enter a reply code manually"), pasteRow);
+      panel.append(fallback);
+    } else panel.append(pasteRow);
   }
 
   const dismissBar = el("div", "kula-rail-dismiss");
-  dismissBar.append(
-    el("span", "", isComplete ? `${new Set(proposal.members.filter(m => m.listingId !== HUB_USER_ID).map(m => m.community)).size} community boards` : "Verify replies in board chat")
-  );
-  const dismissBtn = el("button", "kula-btn kula-btn--quiet", isComplete ? "New search" : "Dismiss");
+  const communities = new Set(proposal.members.filter(m => m.listingId !== HUB_USER_ID).map(m => m.community));
+  dismissBar.append(el("span", "", isComplete
+    ? `${communities.size} community ${communities.size === 1 ? "board" : "boards"}`
+    : tour ? "Demo replies stay in this browser" : "Verify replies in board chat"));
+  const dismissBtn = el("button", "kula-btn kula-btn--quiet", tour ? "Restart demo" : isComplete ? "New search" : "Dismiss");
   dismissBtn.type = "button";
   dismissBtn.addEventListener("click", () => {
     document.querySelector("#reset-session-btn").click();

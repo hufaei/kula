@@ -1,3 +1,4 @@
+import { runBoardCheck } from "./board-check.js";
 import { COMMUNITY_META } from "./lib/catalog.js";
 import { runAgentManual } from "./runtime/runner.js";
 import { matchReport } from "./site-actions.js";
@@ -99,11 +100,13 @@ function verifiedReply(state, feed) {
       const meta = COMMUNITY_META[gap.fromCommunity];
       const status = report.checks[i].status;
       if (status === "pass") messages.push(`${meta.shortName}’s pre-screen passed. Member confirmation is pending.`);
+      else if (status === "clarify") messages.push(`${meta.shortName} needs more detail.`);
       else if (status === "fail") messages.push(`${meta.shortName}’s conditions didn’t match.`);
       else if (feed.declinedOrigins.includes(new URL(meta.origin).host)) messages.push(`You skipped the ${meta.shortName} check.`);
       else if (!state.currentGap(gap)) messages.push(`${meta.shortName} returned no check for the previous route.`);
       else messages.push(`${meta.shortName}’s check is still open.`);
     }
+    if (state.clarification) return [...messages, report.summary].join(" ");
     if (requestedChecks.length) return [...messages, report.status === "incomplete"
       ? "You can retry the open checks." : "You can try another route."].join(" ");
   }
@@ -115,6 +118,29 @@ function verifiedReply(state, feed) {
 export function bindVerifiedReplies(engine, state, feed) {
   const run = engine.agentRunner || runAgentManual;
   engine.agentRunner = async (ctx, agent, prompt, span, chain, helpers) => {
+    if (!ctx.isTop && agent === ctx.frontMan) {
+      const board = Object.values(COMMUNITY_META).find(b =>
+        b.networkName === ctx.network.name && b.origin === new URL(ctx.baseOrigin).origin);
+      const pending = board && [...state.pendingGapChecks.values()].find(g => g.fromCommunity === board.key);
+      if (pending || /\b(?:offer_id|want_id)\s*=|^Pre-screen /i.test(prompt)) {
+        const gap = pending && state.currentGap(pending);
+        if (!gap || gap.prescreen?.verdict === "clarify" || state.activeProposal || gap.prescreenPrompt !== prompt) {
+          throw new Error("This board request does not match the current swap.");
+        }
+        return runBoardCheck({ ctx, agent, span, chain, helpers, gap });
+      }
+      // Unbound chat can discover offers, never attest to a swap. Limit both
+      // the runtime's tool table and the private values returned to the Hub.
+      if (!board) throw new Error("Unknown board.");
+      const actions = ctx.manifest?.actions;
+      const agentTools = (actions?.agentTools || []).filter(name => name === "list_open_offers");
+      const manifest = { ...ctx.manifest, actions: { ...actions, agentTools } };
+      const local = { ...ctx, manifest, slyData: {} };
+      const answer = await run(local, agent, prompt, span, chain, helpers);
+      const field = "offers_" + board.key;
+      if (Array.isArray(local.slyData[field])) ctx.slyData[field] = local.slyData[field];
+      return answer;
+    }
     if (!ctx.isTop || agent !== ctx.frontMan || feed.turn.turnId !== span) {
       return run(ctx, agent, prompt, span, chain, helpers);
     }

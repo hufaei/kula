@@ -20,7 +20,8 @@ export function canRunStructuredTurn(state, intent) {
   }
   return keys.length === state.pendingGapChecks.size && intent.gaps.every(g => {
     const pending = state.pendingGapChecks.get(`${g.fromId}->${g.toId}`);
-    return !!state.currentGap(g) && pending?.fromCommunity === g.fromCommunity && !!g.prescreenPrompt &&
+    const current = state.currentGap(g);
+    return !!current && current.prescreen?.verdict !== "clarify" && pending?.fromCommunity === g.fromCommunity && !!g.prescreenPrompt &&
       pending.prescreenPrompt === g.prescreenPrompt && g.prescreenPrompt.length <= 140;
   });
 }
@@ -83,6 +84,8 @@ export async function runStructuredTurn({ ctx, agent, span, chain, helpers, stat
       ? await selectBoards(ctx, spec, helpers, agentSpan, available, toolSchemas)
       : available;
     const preview = new HubState({ storage: null, getToday: state.getToday });
+    preview.youConfig = state.youConfig;
+    preview.lastRingResult = state.lastRingResult;
     preview.offersByCommunity = new Map(state.offersByCommunity);
     preview.pendingGapChecks = new Map(state.pendingGapChecks);
     preview.excludedIds = new Set(state.excludedIds);

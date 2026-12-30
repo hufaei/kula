@@ -19,18 +19,24 @@
 
 ---
 
+### 给评委的体验入口
+
+- [免密钥演示](https://kula-hub.pages.dev/?tour=1) 也可从空白首页的 **Try a full swap** 进入。明确说明显示器换自行车的四个条件核验结果来自上次 Gemini 3.8 Flash 实测，匹配、改道和角色决定均在当前浏览器完成。现场体验真实 Agent 时请走普通首页入口。
+- [实验页](https://kula-hub.pages.dev/experiments/) 分开展示历史读者覆盖、虚构目录、单人拒绝后的改道和两组语义核验（原 10 题、新增 8 题）。对比两个模型时分开看二分类和三分类，原始判断与修复后的离线复核分别展示。演示时可以切换拒绝者。528 条模拟拒绝里有 301 条仍能精确匹配，不能据此推算真实成交率。
+- [实验页](https://kula-hub.pages.dev/experiments/) 可切换交换人数，另附[实验方法、数据和复现脚本](../experiments/README.md)。BookMooch 的历史清单统计人数，Kula 示例目录统计可匹配的查询数。两项实验都没有测量成交率。
+
 ## 2. <2 分钟 YouTube 演示视频结构提纲（本人出声讲解）
 
 - **0:00–0:15｜主角的烦恼**：快毕业一周后搬走，24 寸显示器挂宿舍群两周没人要；去新城市上班需要通勤车，但有车的人不要显示器——典型的"你要的人不要你的东西"。
 - **0:15–0:45｜发现人眼看不见的跨社区换物环**：
   - 录制前配置模型。在 Hub 选择 **Examples** → **24-inch monitor → Commuter bike**，点击 **Find a swap**，查看四个独立社区的授权卡。
   - 四站全部回复时有 60 条示例挂单。两条虚线对应 Sam 能否检查 Leo 的功放，以及 Maya 能否在公共场所交车。
-  - 展开 **What will AI see?** 查看将要核对的问题与条款。点 **Ask 2 boards to check**，只有社区返回有效预审结果后，相应的条件才会标记为通过。
+  - 展开 **What will each board receive?** 查看将要核对的问题与条款。点 **Ask 2 boards to check**，只有社区返回有效预审结果后，相应的条件才会标记为通过。
 - **0:45–1:30｜创建提案与跨站回应**
   - **Create proposal** 打开确认框，核对路线、拟议交接时间、单独安排的维修和分享范围。
-  - 同浏览器演示可用 **Demo as Maya** 打开 Maple Hall 的 `confirm.html`。确认或拒绝后，点 **Record this reply in Kula Hub**。
-  - 确认可以观察人数变化。若演示拒绝，切回原 Hub 标签，选择 **Find another route**，检查 Sam、Nadia、Devon 组成的备选路线。新提案要重新收集回应。
-  - 不同设备间需由成员通过原社区聊天发送回复码，发起人粘贴后点 **Record**。全员确认才显示交接凭证。
+  - 同浏览器演示可用 **Demo as Maya** 打开 Maple Hall 的 `confirm.html`。确认或拒绝后，点 **Record & return to Kula**，原 Hub 标签会更新。
+  - 确认可以观察人数变化。若演示拒绝，在原 Hub 标签选择 **Find another route**，检查 Sam、Nadia、Devon 组成的备选路线。新提案要重新收集回应。
+  - 不同设备间由成员通过原社区聊天发回链接或回复码。发起人打开链接，或粘贴后点 **Review**，核对发送者与条款后再点 **Record reply**。全员确认才显示交接凭证。
 - **1:30–1:55｜社区接入**
   - 展示[社区模板](../templates/community/README.md)与显式授权名单。超过四个社区时，可选择本次查询的社区，每轮最多访问四个。
   - 标明演示使用样例数据。若使用脚本模拟模型回应，要在演示中说明。

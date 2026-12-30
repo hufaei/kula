@@ -49,7 +49,7 @@ describe("ring-engine behavioral invariants", () => {
   it("blocks T=0 on semantic and policy gaps (not community-to-community handoff), validates prescreens, and handles fail verdict", () => {
     const listings = [
       makeListing("fixit-01", "fixit", "Sam",
-        { category: "repair", tag: "soldering", text: "Soldering bench" },
+        { category: "repair", tag: "soldering", text: "Soldering bench for amps" },
         { category: "monitor", tag: "monitor_24", text: "Monitor" },
         { concessions: [{ id: "c1", text: "Will solder if requester brings parts." }] }
       ),
