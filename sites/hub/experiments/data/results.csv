@@ -1,0 +1,4 @@
+dataset,have_rows,wish_rows,either_list_users,both_list_users,overlapping_user_item_pairs_removed,direct_users,up_to_3_users,up_to_4_users,added_users,uncovered_users,direct_pct,up_to_4_pct,coverage_ratio,disjoint_max_2_users,disjoint_max_3_users,disjoint_max_4_users
+bookmooch/bm1y,77285,398030,12360,4506,15,28,84,153,125,4353,0.621,3.395,5.464,22,67,94
+bookmooch/bm6m,49214,217013,8715,3300,11,13,33,44,31,3256,0.394,1.333,3.385,10,25,30
+ratebeer,62879,118453,2215,1544,0,1461,1521,1521,60,23,94.624,98.51,1.041,,,

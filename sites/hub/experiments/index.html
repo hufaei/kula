@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Who could swap books? · Kula matching experiments</title>
+  <meta name="description" content="Change the size of a swap on historical BookMooch lists, then compare Kula’s fictional boards together and apart. Download the data and code.">
+  <link rel="icon" href="../assets/shell-a.svg">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="experiments.css">
+  <script type="module" src="experiments.js"></script>
+</head>
+<body>
+  <header class="kula-topbar">
+    <a class="brand small" href="../" aria-label="Back to Kula">
+      <img class="wordmark" src="../assets/kula-wordmark.svg" width="128" height="54" alt="Kula">
+    </a>
+    <nav aria-label="Experiments">
+      <a href="#boards">Demo boards</a>
+      <a href="#sources">Data &amp; code</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="books" aria-labelledby="question">
+      <div>
+        <h1 id="question">Who could swap books?</h1>
+        <p>We checked a year of BookMooch lists for circles where everyone gives a book and gets one they want.</p>
+        <fieldset hidden>
+          <legend>How many people in a swap?</legend>
+          <div class="limits">
+            <label><input type="radio" name="limit" value="2"><span>Pairs only</span></label>
+            <label><input type="radio" name="limit" value="3"><span>Up to 3</span></label>
+            <label><input type="radio" name="limit" value="4" checked><span>Up to 4</span></label>
+          </div>
+        </fieldset>
+        <div class="finding" role="status" aria-atomic="true">
+          <p><strong id="matched">153</strong> of 4,506 readers <span id="share">(3.40%)</span></p>
+          <p id="difference">125 more than the 28 who could swap in pairs.</p>
+        </div>
+      </div>
+
+      <figure class="library" hidden>
+        <svg class="shelves" aria-hidden="true" viewBox="0 0 336 222" fill="currentColor" shape-rendering="crispEdges">
+          <defs>
+            <g id="shelf">
+              <path d="M3 0h330v3h-3v2H6V3H3zM13 5h7v3h-4v3h-3zm310 0h-7v3h4v3h3z"/>
+              <path class="paper" d="M32 3h27v1H32zm36 0h4v1h-4zm175 0h44v1h-44zm51 0h8v1h-8z"/>
+            </g>
+            <g id="novel">
+              <path d="M0 0v-28h1v-1h5v1h1V0z"/>
+              <path class="paper" d="M1-26h5v1H1zm1 4h3v7H2zm-1 17h5v1H1z"/>
+            </g>
+            <g id="folio">
+              <path d="M0 0v-34h7V0z"/>
+              <path class="paper" d="M0-32h7v1H0zm0 2h7v1H0zm2 4h3v2H2zm1 4h1v8H3zM0-7h7v1H0zm0 3h7v1H0z"/>
+            </g>
+            <g id="poems">
+              <path d="M1 0v-25h5V0z"/>
+              <path class="paper" d="M2-23h3v1H2zm1 3h1v8H3zm-1 10h3v1H2zm0 6h3v2H2z"/>
+            </g>
+            <g id="atlas">
+              <path d="M0 0v-31h1v-1h5v1h1V0z"/>
+              <path class="paper" d="M1-30h5v4H1zm2 7h1v2h1v1H4v2H3v-2H2v-1h1zM1-9h5v1H1zm0 3h5v1H1z"/>
+            </g>
+            <g id="pocket">
+              <path d="M0 0v-23h7V0z"/>
+              <path class="paper" d="M0-21h7v1H0zm0 2h7v1H0zm2 4h3v2H2zm1 3h1v3H3zm-1 7h3v2H2z"/>
+            </g>
+          </defs>
+          <use href="../assets/low-tide.svg#hermit" x="258" y="0"/>
+          <use href="../assets/low-tide.svg#gull" x="92" y="12"/>
+          <use href="../assets/low-tide.svg#gull" transform="translate(117 22) scale(.63)"/>
+          <!-- A trailing plant on the top ledge. -->
+          <path d="M31 23h26v5h-2v7h-2v5H35v-4h-2v-8h-2zM42 24v-9h-4v-3h-3V6h5v2h3v5h2v7h2v-9h2V6h3V4h5v6h-2v3h-5v5h5v-2h4v-3h6v6h-3v2h-8v-1h-4v4z"/>
+          <path d="M42 22h-6v-4h-6v-2h-6v2h-7v5h-4v5h-2v8H7v10H5v11H3v-9H1v-7h3v-8h2v-8h2v-4h5v-5h6v-3h5v-2h6v2h6v2h5zm-13-5v7h-3v4h-6v-8h3v-3zM12 35h6v-5h4v-6h-6v4h-4zM6 53h5v4H9v7H5v-5H3v-3h3z"/>
+          <path class="paper" d="M33 25h22v1H33zm3 4h2v5h2v3h-2v-2h-2z"/>
+          <path d="M9 41h4v178H8v-3h1zm314 0h4v175h1v3h-5z"/>
+          <use href="#shelf" y="40"/>
+          <use href="#shelf" y="82"/>
+          <use href="#shelf" y="124"/>
+          <use href="#shelf" y="166"/>
+          <use href="#shelf" y="208"/>
+          <g id="spines"></g>
+        </svg>
+        <figcaption>Each dark book stands for one reader with a possible swap.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="history" class="section">
+      <h2 id="history">Does a fourth person always help?</h2>
+      <p>On RateBeer, most people could already swap in pairs. Adding a fourth person brought in no new matches there.</p>
+      <table>
+        <caption>People with a possible swap on each historical list</caption>
+        <thead>
+          <tr><th scope="col">Historical lists</th><th scope="col">Pairs</th><th scope="col">Up to 3</th><th scope="col">Up to 4</th></tr>
+        </thead>
+        <tbody>
+          <tr id="year">
+            <th scope="row">BookMooch<span>1 year · 4,506 people</span></th>
+            <td>28<span>0.62%</span></td><td>84<span>1.86%</span></td><td>153<span>3.40%</span></td>
+          </tr>
+          <tr>
+            <th scope="row">BookMooch<span>6 months · 3,300 people</span></th>
+            <td>13<span>0.39%</span></td><td>33<span>1.00%</span></td><td>44<span>1.33%</span></td>
+          </tr>
+          <tr>
+            <th scope="row">RateBeer<span>1,544 people</span></th>
+            <td>1,461<span>94.62%</span></td><td>1,521<span>98.51%</span></td><td>1,521<span>98.51%</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">We counted each person once per column. The BookMooch periods overlap. Even at four, 4,353 readers in the yearlong sample had no match.</p>
+      <details>
+        <summary>Could all 153 readers trade at once?</summary>
+        <p>Some swaps need the same reader. If everyone trades at most once, the largest possible round on the yearlong lists includes 22 readers in pairs, 67 with up to three people, or 94 with up to four.</p>
+        <p>We matched exact item IDs for people with both offers and wishes. These lists tell us nothing about consent, shipping or whether the books were available together. The counts measure possibilities. We observed no handoffs.</p>
+      </details>
+    </section>
+
+    <section id="boards" aria-labelledby="demo" class="section">
+      <h2 id="demo">What if boards work together?</h2>
+      <p>We tried 992 offer and request combinations on Kula’s 60 fictional listings. With the same four-person limit, combining boards gave <strong>150 more queries</strong> an exact match.</p>
+      <figure class="queries">
+        <div class="comparison">
+          <div>
+            <h3>Any one board</h3>
+            <svg aria-hidden="true" viewBox="0 0 128 128" hidden></svg>
+            <p>92 of 992</p>
+          </div>
+          <div>
+            <h3>All four boards</h3>
+            <svg aria-hidden="true" viewBox="0 0 128 128" hidden></svg>
+            <p>242 of 992</p>
+          </div>
+        </div>
+        <figcaption hidden>Each square is the same query in both charts. Dark squares have an exact match.</figcaption>
+      </figure>
+      <details>
+        <summary>How did we test the boards?</summary>
+        <p>We paired each of 32 items with every other item as a request, with public meetups required. We searched each board separately and counted a query once if any board could solve it. Then we let a swap span boards.</p>
+        <p>Of the 242 exact matches, 51 were possible in pairs. Another 424 queries needed checks and 326 had no route. These numbers apply only to the demo catalog.</p>
+      </details>
+    </section>
+
+    <section id="sources" aria-labelledby="download" class="section">
+      <h2 id="download">Data &amp; code</h2>
+      <p>We recalculated coverage from the historical lists released by <a href="https://swapit.github.io/">SwapIt</a> for their <a href="https://swapit.github.io/data/wsdm238-rappazA.pdf">2017 study</a>. Get the <a href="https://swapit.github.io/data/swapit-data.zip">original lists</a> from the authors.</p>
+      <nav class="downloads" aria-label="Download results and code">
+        <a href="kula-experiments.zip" download>Code, methods &amp; results (ZIP)</a>
+        <a href="data/results.csv" download>Historical counts (CSV)</a>
+        <a href="data/coverage.csv" download>Demo queries (CSV)</a>
+      </nav>
+      <a class="back" href="../">Back to Kula</a>
+    </section>
+  </main>
+  <div class="beach" aria-hidden="true"></div>
+</body>
+</html>
