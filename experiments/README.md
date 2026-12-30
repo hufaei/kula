@@ -46,6 +46,26 @@ node experiments/demo/compare.mjs > comparison.json
 diff -u sites/hub/experiments/data/comparison.json comparison.json
 ```
 
+### First routes awaiting checks
+
+```sh
+node experiments/demo/pending.mjs > pending.json
+diff -u sites/hub/experiments/data/pending.json pending.json
+node experiments/demo/pending.mjs --questions > questions.json
+node experiments/demo/pending.mjs --pilot > pilot.json
+diff -u sites/hub/experiments/data/pilot.json pilot.json
+```
+
+Fix the first candidate for each of the 424 public-meetup queries with no exact route. There are 319 with one check and 105 with two. Group the 529 checks by the complete request, published board response and requested tag. This gives 117 inputs on this frozen catalog. The question export omits answers and reports how often each input occurs.
+
+Only five inputs match labeled tests with saved observations from both models. Score a route only when every check is covered. A route should advance if every label is a pass. Compare tags, keywords and each board, then feed passing records back into the Hub and build a proposal only for the same ordered route. Inspect the suggested handoff in the output. A pass measures eligibility to propose, with no claim about human acceptance or independent validation of the meeting details.
+
+Eight routes qualify for this replay and 416 are unscored. One unresolved plaza check affects three routes. The Hub catches a mistaken pass on the unspecified drill fault. A single question can affect several routes, so these eight are a small selected sample. To extend the experiment, label the remaining 112 inputs before collecting new decisions. Keep refusals, requests for clarification and unresolved calls separate.
+
+**Proposed pilot, unmeasured.** Pick the two most frequent pairs of new questions, then fill a budget of ten distinct inputs with frequent single checks. Break ties by catalog order. This covers 58 single-check and six two-check routes without using older decisions. The manifest maps each route to its question IDs. Occurrence counts refer to the entire frozen catalog. The sample favors common questions.
+
+Before running any model, independently label each input as pass, fail or clarify and record the acceptable clause IDs for passes. Resolve disagreements first. Give each method only the evidence it normally receives. Compare the ten distinct decisions and the 64 route outcomes separately. Check that proposed terms match an accepted clause. Report false passes, missed routes and unresolved cases. Two models with at most one retry each would take at most 40 calls. The offline commands here make none.
+
 ## Historical exchange lists
 
 Jérémie Rappaz, Maria Vladarean, Julian McAuley and Michele Catasta released these lists for [SwapIt](https://swapit.github.io/) at WSDM 2017. See the [study](https://swapit.github.io/data/wsdm238-rappazA.pdf) and [field definitions](https://github.com/swapit/code/blob/master/data/README.md). We calculated these results from their public files using a different denominator from the study. The original lists stay with the authors.

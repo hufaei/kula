@@ -3,7 +3,7 @@ import { HubState } from "./hub-state.js";
 import { recording } from "./tour-recording.js";
 import { sampleId, sampleSwap } from "./demo-selection.js";
 
-export function createTour(storage, selection = "") {
+export function createTour(storage, selection = "", session = null) {
   const swap = selection ? sampleSwap(selection) : recording.swap;
   if (!swap) throw new Error("Unknown demo selection");
   const sample = sampleId(swap) === sampleId(recording.swap) ? "" : sampleId(swap);
@@ -64,8 +64,39 @@ export function createTour(storage, selection = "") {
       clause_id: clause.id, clause_text: clause.text }]);
   }
 
+  // Only save the steps taken in this tab. Rebuild the route and verify each
+  // recorded answer again. Never restore a verdict or listing from the draft.
+  const draftKey = prefix + "steps";
+  function saveProgress() {
+    try {
+      const excluded = [...state.excludedIds];
+      const checked = state.stage === "ring" && state.prescreens.size > 0;
+      if (state.activeProposal || (!excluded.length && !checked)) session?.removeItem(draftKey);
+      else session?.setItem(draftKey, JSON.stringify({ excluded, checked }));
+    } catch { /* Storage disabled. The demo still works in this page. */ }
+  }
+
   restart();
-  state.restoreActiveProposal();
-  return { state, restart, replayChecks, checkPlan, chooseMeetup, prefix, sample,
+  let restored = state.restoreActiveProposal();
+  if (!restored) {
+    let steps;
+    try { steps = JSON.parse(session?.getItem(draftKey) || "null"); } catch {}
+    if (Array.isArray(steps?.excluded) && typeof steps.checked === "boolean") {
+      const ids = new Set(state.allCommunityListings().map(l => l.id));
+      if (steps.excluded.every(id => ids.has(id))) {
+        state.excludedIds = new Set(steps.excluded);
+        state.computeRings();
+        if (steps.checked) {
+          const plan = checkPlan();
+          if (plan?.kind === "manual") chooseMeetup(plan);
+          else replayChecks();
+        }
+        restored = !!(state.excludedIds.size || state.prescreens.size);
+      }
+    }
+  }
+  state.subscribe(saveProgress);
+  saveProgress();
+  return { state, restart, replayChecks, checkPlan, chooseMeetup, prefix, sample, restored,
     hasRecording: swap.id === recording.swap.id, hasManualCheck: swap.id === "headphones-for-turntable" && swap.rules.publicSpotOnly };
 }

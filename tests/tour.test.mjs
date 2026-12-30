@@ -165,3 +165,45 @@ it("only accepts catalog values in sample URLs and never sends a typed descripti
   assert.equal(sampleSwap("monitor_24.commuter_bike.1.extra"), null);
   assert.throws(() => createTour(null, "fake.unknown.1"), /Unknown demo/);
 });
+
+it("recreates verified demo steps after visiting experiments, including the replacement route", async () => {
+  const store = memory(), session = memory();
+  const reopen = () => createTour(store, "", session);
+  const first = reopen();
+  assert.equal(first.restored, false);
+  first.replayChecks();
+  const back = reopen();
+  assert.equal(back.state.stage, "ring");
+  assert.equal(back.restored, true);
+  const { proposal } = await back.state.createProposalFromActiveRing();
+  const resumed = reopen();
+  assert.equal(resumed.restored, true);
+  assert.equal(resumed.state.activeProposal.id, proposal.id);
+  assert.equal(resumed.state.handleReturnCode(code(proposal, "maple-01") + ".decline").ok, true);
+  resumed.state.excludeMember("maple-01");
+  const alternative = reopen();
+  assert.deepEqual(checks(alternative.state), [["fixit-01", "tool-01"], ["riverside-02", "you"]]);
+  alternative.replayChecks();
+  const next = reopen();
+  assert.equal(next.state.stage, "ring");
+  assert.deepEqual(next.state.lastRingResult.activeRing.nodes.map(n => n.id),
+    ["you", "fixit-01", "tool-01", "riverside-02"]);
+  next.restart();
+  assert.equal(reopen().restored, false);
+  assert.equal(store.getItem("kula:activeProposalId"), "live");
+});
+
+it("restores a manual meetup only for its own sample and tolerates unavailable tab storage", () => {
+  const store = memory(), session = memory();
+  const id = sampleId(HUB_PRESETS[2]);
+  const sample = createTour(store, id, session);
+  sample.chooseMeetup(sample.checkPlan());
+  const restored = createTour(store, id, session);
+  assert.equal(restored.state.stage, "ring");
+  assert.equal(restored.restored, true);
+  assert.equal(createTour(store, "", session).restored, false);
+  const denied = () => { throw new Error("Storage disabled"); };
+  const tour = createTour(null, "", { getItem: denied, setItem: denied, removeItem: denied });
+  tour.replayChecks();
+  assert.equal(tour.state.stage, "ring");
+});

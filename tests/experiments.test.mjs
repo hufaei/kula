@@ -52,6 +52,30 @@ it("reproduces every fictional query and plots one square per query in the same 
   assert.throws(() => queryMatrices(csv.slice(0, 9000)), /Incomplete/);
 });
 
+it("only scores fully covered first routes and keeps repeated checks together", () => {
+  const replay = (...args) => {
+    const run = spawnSync(process.execPath, ["experiments/demo/pending.mjs", ...args], { cwd, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout);
+  };
+  const report = replay();
+  assert.deepEqual(report, JSON.parse(read("data/pending.json")));
+  assert.deepEqual([report.queries, report.covered, report.unscored, report.expectedReady], [424, 8, 416, 7]);
+  assert.equal(report.casesUsed.length, 5);
+  assert.deepEqual(report.models.map(m => [m.board.falsePasses, m.hub.falsePasses, m.unresolved]), [[1, 0, 3], [0, 0, 0]]);
+  const inputs = replay("--questions");
+  assert.equal(inputs.length, 117);
+  assert.equal(inputs.reduce((sum, q) => sum + q.occurrences, 0), 529);
+  assert(inputs.every(q => !("expected" in q) && !("board" in q)));
+  const pilot = replay("--pilot");
+  assert.deepEqual(pilot, JSON.parse(read("data/pilot.json")));
+  assert.equal(pilot.status, "unmeasured");
+  assert.deepEqual([pilot.questions.length, pilot.routes.length], [10, 64]);
+  assert.equal(pilot.routes.filter(r => r.inputs.length === 2).length, 6);
+  assert(pilot.routes.every(r => r.inputs.every(id => pilot.questions[id - 1]?.id === id)));
+  for (const file of ["pending", "pilot"]) assert(read("index.html").includes('href="data/' + file + '.json"'));
+});
+
 it("packages only the declared files and the same scripts, fixtures and results as the checkout", t => {
   const check = spawnSync("python3", ["-B", "experiments/package.py", "--check"], { cwd, encoding: "utf8" });
   if (check.error?.code === "ENOENT") return t.skip("Archive validation requires Python 3.");

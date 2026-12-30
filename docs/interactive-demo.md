@@ -10,6 +10,8 @@ Open [the demo](https://kula-hub.pages.dev/?tour=1) or choose **Try a full swap*
 
 You can accept the first proposal instead. If someone declines and there is no other route, restart the demo. No messages go to real participants.
 
+Open **Experiments** on the home page or use the Kula logo during a demo. **Back to demo** returns to the same example and step in that tab. If you revisit a saved demo from the home page, choose **Continue demo** or **Start over**. **Exit demo** clears the current example.
+
 ## Other routes
 
 Choose **Examples**, select a pair, then choose **Try this swap**. You can also open this link in **Assistant → Settings** before adding a key. Your choice of catalog items and the public meetup setting carry over. Typed descriptions stay off demo links. If either item needs classification, the demo link names the monitor and bike example explicitly.

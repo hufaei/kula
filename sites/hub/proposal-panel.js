@@ -200,7 +200,9 @@ export function renderProposalPanel(container, state, { previewReply, tour = fal
     const print = el("button", "kula-btn", "Print / save PDF");
     print.addEventListener("click", () => window.print());
     const evidence = el("a", "swap-evidence", "How many more people could swap? ↗");
-    evidence.href = "experiments/";
+    const entry = new URLSearchParams({ tour: "1" });
+    if (sample) entry.set("sample", sample);
+    evidence.href = tour ? "experiments/?" + entry : "experiments/";
     evidence.target = "_blank";
     evidence.rel = "noopener";
     panel.append(ticket, print, evidence);

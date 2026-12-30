@@ -503,6 +503,9 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
   if (tour) {
     const label = document.querySelector("#tour-label");
     label.hidden = false;
+    const evidence = document.querySelector("#about .experiment-link");
+    evidence.href = "experiments/" + demoUrl(hubState.youConfig);
+    evidence.addEventListener("click", () => evidence.closest("dialog").close());
     if (!tour.hasRecording) label.querySelector("span").textContent = "Sample listings";
     const exit = document.querySelector("#exit-tour");
     exit.hidden = false;
@@ -515,7 +518,7 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
     resetBtn.addEventListener("click", restartTour);
   } else bindSwapSession({
     assistant: document.querySelector("#agent-app"), resetButton: resetBtn, state: hubState, selectedBoards,
-    draftLinks: document.querySelectorAll("[data-try-swap], .experiment-link"),
+    draftLinks: document.querySelectorAll("[data-try-swap], .experiment-link, .experiment-entry"),
     onReset() {
       selectedNode = null;
       editing = false;
@@ -1001,6 +1004,8 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
             el("b", "", recipient.member + " requested"), el("p", "", recipient.want.text),
             el("b", "", provider.member + " offered"), el("p", "", provider.offer.text),
             el("b", "", `${board} · ${edge.prescreen.clause_id}`), el("p", "", edge.prescreen.terms));
+          const source = repairNeed(recipient)?.partsClause;
+          if (source) evidence.append(el("b", "", recipient.member + " · parts offer"), el("p", "", source.text));
           item.append(evidence);
         }
         terms.append(item);

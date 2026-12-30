@@ -31,7 +31,7 @@
 - **0:15–0:45｜发现人眼看不见的跨社区换物环**：
   - 录制前配置模型。在 Hub 选择 **Examples** → **24-inch monitor → Commuter bike**，点击 **Find a swap**，查看四个独立社区的授权卡。
   - 四站全部回复时有 60 条示例挂单。两条虚线对应 Sam 能否检查 Leo 的功放，以及 Maya 能否在公共场所交车。
-  - 展开 **What will AI see?** 查看将要核对的问题与条款。点 **Ask 2 boards to check**，只有社区返回有效预审结果后，相应的条件才会标记为通过。
+  - 展开 **What will each board receive?** 查看将要核对的问题与条款。点 **Ask 2 boards to check**，只有社区返回有效预审结果后，相应的条件才会标记为通过。
 - **0:45–1:30｜创建提案与跨站回应**
   - **Create proposal** 打开确认框，核对路线、拟议交接时间、单独安排的维修和分享范围。
   - 同浏览器演示可用 **Demo as Maya** 打开 Maple Hall 的 `confirm.html`。确认或拒绝后，点 **Record & return to Kula**，原 Hub 标签会更新。

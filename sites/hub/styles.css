@@ -623,8 +623,22 @@ dialog form button { width: 44px; height: 44px; margin-right: -10px; font-size: 
   clip-path: polygon(0 0,25% 0,25% 14%,50% 14%,50% 29%,75% 29%,75% 43%,100% 43%,100% 57%,75% 57%,75% 71%,50% 71%,50% 86%,25% 86%,25% 100%,0 100%);
 }
 .demo-entry small { color: var(--ink-secondary); font: .87rem/1.3 var(--font-sans); }
-.kula-rail > .demo-entry { margin-top: calc(6px - var(--gap,16px)); }
-body:not([data-view="entry"]) .kula-rail > .demo-entry,
+.entry-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  margin-top: calc(6px - var(--gap,16px));
+}
+.experiment-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 1rem var(--font-serif);
+  text-underline-offset: .18em;
+}
+body:not([data-view="entry"]) .entry-links,
+[data-tour="true"] .entry-links,
 [data-tour="true"] .demo-entry,
 .kula-drawer:not([data-panel="settings"]) .demo-entry { display: none; }
 .kula-drawer .demo-entry { margin-bottom: 0; }

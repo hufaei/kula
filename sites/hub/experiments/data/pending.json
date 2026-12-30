@@ -1,0 +1,343 @@
+{
+  "asOf": "2026-12-30",
+  "queries": 424,
+  "oneCheck": 319,
+  "twoChecks": 105,
+  "checks": 529,
+  "distinctInputs": 117,
+  "knownInputs": 5,
+  "covered": 8,
+  "unscored": 416,
+  "casesUsed": [
+    "amplifier-hum",
+    "plaza",
+    "fault-unspecified",
+    "drill-switch",
+    "library-steps"
+  ],
+  "expectedReady": 7,
+  "tagOnly": {
+    "correctPasses": 4,
+    "falsePasses": 0
+  },
+  "rules": {
+    "correctPasses": 7,
+    "falsePasses": 0
+  },
+  "models": [
+    {
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "unresolved": 3,
+      "board": {
+        "correctPasses": 4,
+        "falsePasses": 1
+      },
+      "hub": {
+        "correctPasses": 4,
+        "falsePasses": 0
+      }
+    },
+    {
+      "model": "models/gemini-3.8-flash",
+      "unresolved": 0,
+      "board": {
+        "correctPasses": 7,
+        "falsePasses": 0
+      },
+      "hub": {
+        "correctPasses": 7,
+        "falsePasses": 0
+      }
+    }
+  ],
+  "rows": [
+    {
+      "offer": "monitor_24",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "fixit-01",
+        "riverside-01",
+        "maple-01"
+      ],
+      "cases": [
+        "amplifier-hum",
+        "plaza"
+      ],
+      "expectedReady": true,
+      "tagOnly": false,
+      "rules": true,
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "passed": false,
+          "unresolved": true,
+          "hubReady": false
+        },
+        {
+          "model": "models/gemini-3.8-flash",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Campus Library Plaza",
+            "meetingTime": "Saturday, time to agree",
+            "serviceTime": "Sam & Leo · Saturday (arrange a time)"
+          }
+        }
+      ]
+    },
+    {
+      "offer": "monitor_24",
+      "want": "film_camera",
+      "route": [
+        "you",
+        "fixit-01",
+        "riverside-01"
+      ],
+      "cases": [
+        "amplifier-hum"
+      ],
+      "expectedReady": true,
+      "tagOnly": false,
+      "rules": true,
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Campus Library Plaza",
+            "meetingTime": "Saturday, 2:00 PM",
+            "serviceTime": "Sam & Leo · Saturday (arrange a time)"
+          }
+        },
+        {
+          "model": "models/gemini-3.8-flash",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Campus Library Plaza",
+            "meetingTime": "Saturday, 2:00 PM",
+            "serviceTime": "Sam & Leo · Saturday (arrange a time)"
+          }
+        }
+      ]
+    },
+    {
+      "offer": "monitor_24",
+      "want": "cordless_drill_repair",
+      "route": [
+        "you",
+        "fixit-01"
+      ],
+      "cases": [
+        "fault-unspecified"
+      ],
+      "expectedReady": false,
+      "tagOnly": false,
+      "rules": false,
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": false
+        },
+        {
+          "model": "models/gemini-3.8-flash",
+          "passed": false,
+          "unresolved": false,
+          "hubReady": false
+        }
+      ]
+    },
+    {
+      "offer": "monitor_24",
+      "want": "woodworking_router",
+      "route": [
+        "you",
+        "fixit-01",
+        "tool-01"
+      ],
+      "cases": [
+        "drill-switch"
+      ],
+      "expectedReady": true,
+      "tagOnly": false,
+      "rules": true,
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Campus Library Plaza",
+            "meetingTime": "Saturday, 2:00 PM",
+            "serviceTime": "Sam & Nadia · Saturday (arrange a time)"
+          }
+        },
+        {
+          "model": "models/gemini-3.8-flash",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Campus Library Plaza",
+            "meetingTime": "Saturday, 2:00 PM",
+            "serviceTime": "Sam & Nadia · Saturday (arrange a time)"
+          }
+        }
+      ]
+    },
+    {
+      "offer": "film_camera",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "maple-01"
+      ],
+      "cases": [
+        "plaza"
+      ],
+      "expectedReady": true,
+      "tagOnly": true,
+      "rules": true,
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "passed": false,
+          "unresolved": true,
+          "hubReady": false
+        },
+        {
+          "model": "models/gemini-3.8-flash",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Campus Library Plaza",
+            "meetingTime": "Saturday, time to agree"
+          }
+        }
+      ]
+    },
+    {
+      "offer": "stereo_amp_repair",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "riverside-01",
+        "maple-01"
+      ],
+      "cases": [
+        "plaza"
+      ],
+      "expectedReady": true,
+      "tagOnly": true,
+      "rules": true,
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "passed": false,
+          "unresolved": true,
+          "hubReady": false
+        },
+        {
+          "model": "models/gemini-3.8-flash",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Campus Library Plaza",
+            "meetingTime": "Saturday, time to agree",
+            "serviceTime": "the organizer & Leo · Arrange separately"
+          }
+        }
+      ]
+    },
+    {
+      "offer": "cordless_drill_repair",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "tool-01",
+        "riverside-02"
+      ],
+      "cases": [
+        "library-steps"
+      ],
+      "expectedReady": true,
+      "tagOnly": true,
+      "rules": true,
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Library Front Steps",
+            "meetingTime": "Sunday, 2:00 PM",
+            "serviceTime": "the organizer & Nadia · Arrange separately"
+          }
+        },
+        {
+          "model": "models/gemini-3.8-flash",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Library Front Steps",
+            "meetingTime": "Sunday, 2:00 PM",
+            "serviceTime": "the organizer & Nadia · Arrange separately"
+          }
+        }
+      ]
+    },
+    {
+      "offer": "woodworking_router",
+      "want": "commuter_bike",
+      "route": [
+        "you",
+        "riverside-02"
+      ],
+      "cases": [
+        "library-steps"
+      ],
+      "expectedReady": true,
+      "tagOnly": true,
+      "rules": true,
+      "models": [
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Library Front Steps",
+            "meetingTime": "Sunday, 2:00 PM"
+          }
+        },
+        {
+          "model": "models/gemini-3.8-flash",
+          "passed": true,
+          "unresolved": false,
+          "hubReady": true,
+          "proposal": {
+            "meetingPlace": "Library Front Steps",
+            "meetingTime": "Sunday, 2:00 PM"
+          }
+        }
+      ]
+    }
+  ],
+  "proposedPilot": {
+    "newInputs": 10,
+    "singleCheckRoutes": 58,
+    "twoCheckRoutes": 6
+  }
+}

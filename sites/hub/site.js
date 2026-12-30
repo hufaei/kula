@@ -144,13 +144,35 @@ export class AssistantMount {
           return;
         }
       }
-      const tour = createTour(storage, selection);
+      let session;
+      try { session = window.sessionStorage; } catch {}
+      const tour = createTour(storage, selection, session);
+      const source = document.referrer && new URL(document.referrer);
+      const fromExperiments = source && source.origin === location.origin && source.pathname === "/experiments/"
+        && source.searchParams.get("tour") === "1" && (source.searchParams.get("sample") || "") === tour.sample;
+      const returning = history.state?.tour === tour.prefix || fromExperiments;
+      const roleReply = !!new URLSearchParams(location.hash.slice(1)).get("confirm");
+      if (!roleReply) history.replaceState({ ...history.state, tour: tour.prefix }, "");
+
       initHubApp({ tour, review, reviewDetails: () => {
         const details = AssistantMount.reviewDetails("issue_proposal", tour.state);
         delete details.Privacy;
         delete details["Confirmation status"];
         return details;
       } });
+      // A fresh demo visit is a choice. Back, reload and role returns should
+      // go straight back to the current step without a second decision.
+      if (tour.restored && !returning && !roleReply) {
+        const { activeProposal: proposal } = tour.state;
+        const step = proposal?.members.some(m => m.status === "declined") ? "A member declined."
+          : proposal ? `${proposal.members.filter(m => m.status === "confirmed").length} of ${proposal.members.length} confirmed.`
+          : tour.state.stage === "ring" ? "Your swap is ready to propose." : "You left a route in progress.";
+        const restart = await review({
+          title: "Saved demo", sentence: step + " Starting over clears this demo’s progress.",
+          details: {}, confirm: "Start over", decline: "Continue demo", testid: "restart-saved-demo",
+        });
+        if (restart) document.querySelector("#reset-session-btn").click();
+      }
       return;
     }
     const app = initHubApp({

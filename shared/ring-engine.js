@@ -1,5 +1,6 @@
 // Deterministic, domain-agnostic multi-party swap ring finder.
 import { HANDOFF_MODES, HUB_USER_ID, isValidCategoryTag, labelForTag, offerCapability, PRESCREEN_VERDICTS, repairNeed, supportsRepair } from "./catalog.js";
+import { handoffPlan, requiredDay } from "./handoff.js";
 
 export function makeYouListing(hubInput) {
   const publicSpotOnly = Boolean(hubInput?.rules?.publicSpotOnly);
@@ -74,14 +75,6 @@ function isExpired(listing, today) {
   return String(listing.expiresAt) < String(today);
 }
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(day => ({
-  day, pattern: new RegExp(`\\b(?:only (?:meet )?(?:on )?${day}|${day} only)\\b`, "i"),
-}));
-
-function requiredDay(want) {
-  return DAYS.find(({ pattern }) => pattern.test(want?.text || ""))?.day;
-}
-
 const INCOMPLETE = "insufficient detail";
 
 function buildPrescreenPrompt(from, to) {
@@ -109,22 +102,7 @@ function buildPrescreenPrompt(from, to) {
 function canUseClause(from, to, clause) {
   if (!from.offer || !to.want) return false;
   if (buildPrescreenPrompt(from, to).endsWith(INCOMPLETE)) return false;
-  const day = requiredDay(to.want);
-  if (day) {
-    const mentions = text => DAYS.filter(({ day }) => new RegExp("\\b" + day + "\\b", "i").test(text));
-    const dates = mentions(clause.text);
-    if (!dates.some(d => d.day === day)) return false;
-    // For alternative dates, never borrow a public venue from another day.
-    // Leave ambiguous schedules open for clarification.
-    if (dates.length > 1 && to.rules?.publicSpotOnly && from.handoff === HANDOFF_MODES.DOORSTEP) {
-      const sameDay = clause.text.split(/[.!?;\n]+/).filter(part => {
-        const days = mentions(part);
-        return days.length === 1 && days[0].day === day;
-      });
-      if (!sameDay.some(part => /\b(public|library|plaza|market|park|station|square)\b/i.test(part)
-        && !/\b(no|not|never|only at home|can['’]t|cannot)\b/i.test(part))) return false;
-    }
-  }
+  if (handoffPlan(from, to, clause.text).dayConflict) return false;
   const need = repairNeed(to);
   return !need || from.offer.tag === to.want.tag || supportsRepair(from.offer, need, clause.text);
 }

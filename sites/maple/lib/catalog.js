@@ -273,12 +273,13 @@ export function repairNeed(listing) {
   const refusal = /\b(?:cannot|can['’]t|won['’]t|will not|unable to)\s+(?:pay|cover|buy|afford|supply)\b/i;
   const switchOffer = conditions.find(s => /\b(?:cover|pay(?:ing)? for)\b.{0,24}\breplacement switch\b/i.test(s)
     && /\bif\b.{0,32}\binspects?\b.{0,16}\bsolders?\b/i.test(s));
+  const partsOffer = conditions.find(s => /\b(?:pay(?:ing)? for|cover)\b.{0,40}\bsmall parts\b/i.test(s)
+    && /\bif\b.{0,64}\b(?:fix it|fixed|repair works)\b/i.test(s));
   if (conditions.some(s => refusal.test(s))) {
     parts = "won’t pay for parts";
   } else if (switchOffer) {
     parts = "covers a switch if soldered";
-  } else if (conditions.some(s => /\b(?:pay(?:ing)? for|cover)\b.{0,40}\bsmall parts\b/i.test(s)
-    && /\bif\b.{0,64}\b(?:fix it|fixed|repair works)\b/i.test(s))) {
+  } else if (partsOffer) {
     parts = "covers small parts if fixed";
   }
 
@@ -302,7 +303,9 @@ export function repairNeed(listing) {
     fault = "hum";
     skill = "amplifiers";
   }
-  return { item, fault, parts, skill, libraryPays: /\btool library\b/i.test(switchOffer || "") };
+  const source = switchOffer || partsOffer;
+  const partsClause = terms.find(c => c.text === source && source !== text);
+  return { item, fault, parts, skill, partsClause, libraryPays: /\btool library\b/i.test(switchOffer || "") };
 }
 
 // Only a veto. The board must still judge the job against its published terms.

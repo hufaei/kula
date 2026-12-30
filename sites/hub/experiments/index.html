@@ -143,6 +143,13 @@
         <p>We paired each of 32 items with every other item as a request, with public meetups required. We searched each board separately and counted a query once if any board could solve it. Then we let a swap span boards.</p>
         <p>Of the 242 exact matches, 51 were possible in pairs. Another 424 queries needed checks and 326 had no route. These numbers apply only to the demo catalog.</p>
       </details>
+      <details>
+        <summary>What about the 424 that needed checks?</summary>
+        <p>Their first routes needed 529 checks, but only 117 distinct questions with public terms. Our saved tests covered every check on just <strong>8 routes</strong>. The other 416 remain unscored.</p>
+        <p>Seven of the eight met the labeled conditions. Keyword rules and Gemini each passed those seven. Nemotron passed four and the Hub caught one mistaken pass. One unanswered question affected three routes.</p>
+        <p>These eight reuse five examples. They cannot predict results for the other routes.</p>
+        <p><a href="data/pending.json" download>Eight-route replay (JSON)</a> · <a href="data/pilot.json" download>Proposed test for 64 more routes (JSON)</a></p>
+      </details>
     </section>
 
     <section id="declines" aria-labelledby="decline" class="section">

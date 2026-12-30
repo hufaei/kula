@@ -14,7 +14,7 @@ const SHARED_DIR = path.join(ROOT, "shared");
 const RUNTIME_SRC = path.join(SHARED_DIR, "runtime");
 const HEADERS_TPL = path.join(SHARED_DIR, "headers-template.txt");
 
-const BOARD_LIBS = ["community-actions.js", "proposal.js", "catalog.js", "board.js", "board.css", "confirm.js", "confirm.css", "community.css", "board-marks.svg", "pixel-items.js"];
+const BOARD_LIBS = ["community-actions.js", "handoff.js", "proposal.js", "catalog.js", "board.js", "board.css", "confirm.js", "confirm.css", "community.css", "board-marks.svg", "pixel-items.js"];
 
 // Local previews and verification can coexist with another checkout.
 const basePort = Number(process.env.KULA_BASE_PORT || 8080);
@@ -30,7 +30,7 @@ export const SITES = [
     cfProject: "kula-hub",
     origin: "https://kula-hub.pages.dev",
     host: "127.0.0.1",
-    sharedLibs: ["catalog.js", "ring-engine.js", "proposal.js", "board-marks.svg", "pixel-items.js"],
+    sharedLibs: ["catalog.js", "handoff.js", "ring-engine.js", "proposal.js", "board-marks.svg", "pixel-items.js"],
   },
   {
     dir: "maple",

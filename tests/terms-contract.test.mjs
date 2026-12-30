@@ -155,7 +155,21 @@ it("never borrows a public meeting place from another date", () => {
   const clause = "Friday at the public station. Wednesday at home.";
   assert.equal(attempt(clause, "Wednesday"), "gaps");
   assert.equal(attempt(clause, "Friday"), "ring");
+  assert.equal(attempt("I can't meet at the plaza on Saturday or the public market on Sunday.", "Sunday"), "gaps");
   assert.equal(attempt("Wednesday or Friday at home or at the park.", "Friday"), "gaps");
+});
+
+it("respects a public repair bench without asking the provider to repeat its handoff mode", () => {
+  const want = { category: "repair", tag: "cordless_drill_repair",
+    text: "The trigger on my cordless drill cuts out. I can meet Saturday only." };
+  const youListing = makeYouListing({ offer: sam.want, want, rules: { publicSpotOnly: true } });
+  const search = from => findRings({
+    today, youListing, communityListings: [from],
+    prescreens: [{ ...check, want_id: "you" }],
+  });
+  const { activeRing } = search(sam);
+  assert.match(deriveMeetingDefaults(activeRing).serviceTime, /Saturday/);
+  assert.equal(search({ ...sam, handoff: "doorstep_pickup" }).status, "gaps");
 });
 
 it("binds the reviewed task, scope, limited parts offer and visit to both invitations", async () => {
@@ -267,4 +281,39 @@ it("keeps service appointments separate from the proposed item exchange", () => 
     assert.equal(meeting.meetingTime, "Saturday, 2:00 PM");
     assert.equal(meeting.meetingPlace, "Campus Library Plaza");
   }
+});
+
+it("carries the accepted meetup option from the recorded cases through every invitation", async () => {
+  const { buildCase, evaluate, readJSON } = await import("../experiments/demo/semantic.mjs");
+  const recorded = readJSON("../../sites/hub/experiments/data/gemini-run.json");
+  const labels = readJSON("./semantic-cases.json");
+  await evaluate(recorded);
+  for (const [id, place, time] of [
+    ["porch-saturday", "Campus Library Plaza", "Sunday, time to agree"],
+    ["market-afternoon", "Public Market", "Saturday, 2:00 PM"],
+  ]) {
+    const test = await buildCase(labels.find(row => row.id === id));
+    const { activeRing } = test.search([recorded.results.find(row => row.id === id)]);
+    const proposal = await buildProposal({ cycle: activeRing });
+    assert.deepEqual(deriveMeetingDefaults(activeRing), { meetingTime: time, meetingPlace: place });
+    for (const member of proposal.members) {
+      const { listingId } = member;
+      const { payload } = await decodeProposalFragment(encodeProposalFragment(proposal, listingId));
+      assert.equal(payload.meetingPlace, place);
+      assert.equal(payload.meetingTime, time);
+      const invite = formatInviteMessage({ proposal, member });
+      assert(invite.includes(time) && invite.includes(place));
+    }
+  }
+});
+
+it("keeps a required weekday on exact matches even without a board question", async () => {
+  const { all } = await import("../experiments/demo/catalog.mjs");
+  const preset = structuredClone(HUB_PRESETS.find(p => p.id === "tent-for-espresso"));
+  preset.want.text = "Espresso maker. I can meet Sunday only.";
+  const { activeRing, gaps } = findRings({ youListing: makeYouListing(preset), communityListings: all, today });
+  assert.equal(gaps.length, 0);
+  const proposal = await buildProposal({ cycle: activeRing });
+  assert.match(proposal.meetingTime, /^Sunday/);
+  assert.equal(proposal.meetingTime, deriveMeetingDefaults(activeRing).meetingTime);
 });

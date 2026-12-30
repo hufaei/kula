@@ -1,5 +1,17 @@
 import { declineQueries, queryMatrices } from "./queries.js";
 
+// Return only to catalog demos on this origin. Never accept a redirect URL.
+const entry = new URLSearchParams(location.search);
+if (entry.get("tour") === "1") {
+  const params = new URLSearchParams({ tour: "1" });
+  if (entry.has("sample")) params.set("sample", entry.get("sample"));
+  for (const link of document.querySelectorAll('a[href="../"]')) {
+    link.href = "../?" + params;
+    if (link.classList.contains("back")) link.textContent = "Back to demo";
+    else link.setAttribute("aria-label", "Back to demo");
+  }
+}
+
 // Each spine is one reader in the four-person column of the yearlong sample.
 const options = document.querySelector(".books fieldset");
 const spines = document.querySelector("#spines");

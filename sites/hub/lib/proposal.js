@@ -1,5 +1,6 @@
 // Canonical swap proposal payload, short SHA-256 termsHash, UTF-8 fragment codec, and confirm parser.
 import { HUB_USER_ID, offerCapability, repairNeed, supportsRepair } from "./catalog.js";
+import { handoffPlan } from "./handoff.js";
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
 
 const PHRASE_WORDS_A = ["amber", "cedar", "copper", "harbor", "linden", "maple", "meadow", "pebble", "river", "saffron", "silver", "willow", "clover", "cobalt", "acorn", "breeze"];
@@ -99,31 +100,17 @@ export function describeExchange(cycle, edge) {
 
 const DAY_AND_PERIOD = /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?: (morning|afternoon|evening))?\b/i;
 
-function proposedTime(terms) {
-  const day = terms.match(DAY_AND_PERIOD)?.[1] || "Saturday";
-  const clock = terms.match(/\b(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)\b/i);
-  const time = clock ? `${clock[1]}:${clock[2] || "00"} ${clock[3].toUpperCase()}`
-    : /\bmorning\b/i.test(terms) ? "10:00 AM"
-    : /\bevening\b/i.test(terms) ? "6:00 PM" : "2:00 PM";
-  return `${day[0].toUpperCase()}${day.slice(1).toLowerCase()}, ${time}`;
-}
-
-function proposedPlace(terms) {
-  if (/\b(?:front|library) steps\b/i.test(terms)) return "Library Front Steps";
-  if (/\blibrary parking lot\b/i.test(terms)) return "Library Parking Lot";
-  if (/\bfixit cafe\b/i.test(terms)) return "Fixit Cafe";
-  if (/\bstudent union\b/i.test(terms)) return "Student Union";
-  return "Campus Library Plaza";
-}
-
 export function deriveMeetingDefaults(cycle) {
   const repairs = (cycle?.nodes || []).filter(node => node.offer?.category === "repair");
   // A tag mismatch can also carry the organizer's public handoff requirement.
   // Repair windows belong to a separate appointment.
   const handoffs = (cycle?.edges || []).filter(edge =>
     edge.prescreen && !repairs.some(node => node.id === edge.fromId));
-  const handoff = publishedTerms(cycle,
-    handoffs.find(edge => edge.toId === HUB_USER_ID) || handoffs.find(edge => edge.kind === "policy_gap"));
+  const handoff = handoffs.find(edge => edge.toId === HUB_USER_ID) || handoffs.find(edge => edge.kind === "policy_gap");
+  const provider = cycle.nodes.find(n => n.id === handoff?.fromId);
+  const organizer = cycle.nodes.find(n => n.id === HUB_USER_ID);
+  const plan = handoffPlan(provider, organizer, publishedTerms(cycle, handoff));
+  if (plan.dayConflict) throw new Error("The meetup no longer fits the requested day. Check the route again.");
   const serviceTime = repairs.map(node => {
     const edge = cycle.edges?.find(e => e.fromId === node.id);
     const recipient = cycle.nodes.find(n => n.id === edge?.toId);
@@ -133,8 +120,8 @@ export function deriveMeetingDefaults(cycle) {
     return day ? `${people} · ${day} (arrange a time)` : `${people} · Arrange separately`;
   }).join(" / ");
   return {
-    meetingPlace: proposedPlace(handoff),
-    meetingTime: proposedTime(handoff),
+    meetingPlace: plan.place || (organizer?.rules?.publicSpotOnly ? "Public place to agree" : "Place to agree"),
+    meetingTime: plan.day ? `${plan.day}, ${plan.time || "time to agree"}` : "Time to agree",
     ...(serviceTime && { serviceTime }),
   };
 }
