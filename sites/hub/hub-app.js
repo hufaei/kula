@@ -1,5 +1,5 @@
 // Hub controls, route inspector and native assistant integration.
-import { demoUrl, experimentUrl, sampleId, sampleSwap } from "./demo-selection.js";
+import { demoUrl, experimentUrl, sampleId, sampleSwap } from "./demo-selection.js?v=1dd3aad";
 import { EnterKey } from "./runtime/enter-key.js";
 import { deriveMeetingDefaults, describeExchange } from "./lib/proposal.js";
 import { bindCatalog } from "./catalog-input.js";
@@ -9,7 +9,7 @@ import { hubState as liveHubState } from "./hub-state.js";
 import { bindReplyReview } from "./review-reply.js";
 import { clearDemoTickets } from "./demo-ticket.js";
 import { renderNetworkMap, updateRingSelection } from "./map-svg.js";
-import { renderProposalPanel } from "./proposal-panel.js";
+import { renderProposalPanel } from "./proposal-panel.js?v=1dd3aad";
 import { bindVerifiedReplies, runButtonTurn } from "./verified-replies.js";
 import { canRunStructuredTurn } from "./workflow-runner.js";
 import { TraceFeed } from "./trace-feed.js";
@@ -177,9 +177,12 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
     const custom = [config.offer, config.want].some(item => item?.tag === "free_text");
     const message = drawer.querySelector("#ns-input")?.value.trim();
     const ready = hasUsableKey(getEngine?.());
-    keyRequired.hidden = ready || !(message || custom);
-    keyRequired.textContent = message ? "Add an API key to send your message."
-      : custom ? "Add an API key to match your descriptions." : "";
+    // A returning visitor may still have the previous HTML during a rollout.
+    if (keyRequired) {
+      keyRequired.hidden = ready || !(message || custom);
+      keyRequired.textContent = message ? "Add an API key to send your message."
+        : custom ? "Add an API key to match your descriptions." : "";
+    }
     for (const link of tourLinks) {
       link.hidden = incomplete || (drawer.contains(link) &&
         Boolean(message || ready || hubState.isTurnRunning || hubState.activeProposal));
@@ -1177,7 +1180,7 @@ export function initHubApp({ getEngine, keyStorage, review, tour, reviewDetails,
     const engine = getEngine?.();
     const readyKey = hasUsableKey(engine);
     if (!tour) updateTourLinks();
-    proposalDemo.hidden = Boolean(tour || !state.activeProposal);
+    if (proposalDemo) proposalDemo.hidden = Boolean(tour || !state.activeProposal);
     if (statusDot) {
       statusDot.dataset.state = state.isTurnRunning ? "busy" : readyKey ? "ready" : "needs-key";
     }

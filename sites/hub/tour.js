@@ -1,7 +1,7 @@
 // Only loaded for the opt-in demo. Never reads provider settings or starts a model.
 import { HubState } from "./hub-state.js";
 import { recording } from "./tour-recording.js";
-import { sampleId, sampleSwap } from "./demo-selection.js";
+import { sampleId, sampleSwap } from "./demo-selection.js?v=1dd3aad";
 
 export function createTour(storage, selection = "", session = null) {
   const swap = selection ? sampleSwap(selection) : recording.swap;
