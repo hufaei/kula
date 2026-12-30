@@ -10,22 +10,22 @@
   <h1>Kula</h1>
 
   <p>
-    <strong>Browser-native multi-party barter on the Open Agentic Web.</strong><br />
-    Trade a monitor for a bike, even when the bike owner wants a film camera.
+    <strong>Trade a monitor for a bike, even when the bike owner wants a film camera.</strong><br />
+    Kula finds swaps across independent community websites in your browser.
   </p>
 
   <p>
-    <a href="https://kula-hub.pages.dev"><strong>Live Hub</strong></a>
+    <a href="https://kula-hub.pages.dev/"><strong>Open Kula</strong></a>
     &nbsp;·&nbsp;
-    <a href="#live-network">Community Boards</a>
+    <a href="https://kula-hub.pages.dev/?tour=1"><strong>Try without an API key</strong></a>
     &nbsp;·&nbsp;
-    <a href="#try-it-live">Try It Live</a>
+    <a href="https://youtu.be/Z2v5BBEsnyA">Watch the demo (1:59)</a>
+  </p>
+
+  <p>
+    Built for the <a href="https://cognizant-agenticweb.devpost.com/">Open Agentic Web Challenge</a>
     &nbsp;·&nbsp;
-    <a href="#matching-experiments">Matching Experiments</a>
-    &nbsp;·&nbsp;
-    <a href="#how-it-works">How It Works</a>
-    &nbsp;·&nbsp;
-    <a href="#add-your-own-community-board">Add a Board</a>
+    <a href="https://github.com/hufaei/kula/tree/kula-v0.1.0-freeze">Submitted version</a>
   </p>
 
   <p>
@@ -40,15 +40,34 @@
   <a href="https://kula-hub.pages.dev">
     <img src="docs/assets/hero-ring.jpg" alt="Kula Hub showing a 4-party pre-screened swap ring across three community boards" width="100%" />
   </a>
+  <p>
+    <a href="#live-network">Community boards</a>
+    &nbsp;·&nbsp;
+    <a href="#try-it-live">Walkthrough</a>
+    &nbsp;·&nbsp;
+    <a href="#matching-experiments">Experiments</a>
+    &nbsp;·&nbsp;
+    <a href="#how-it-works">How it works</a>
+    &nbsp;·&nbsp;
+    <a href="#add-your-own-community-board">Add a board</a>
+  </p>
 </div>
 
 ---
 
-## Why Kula
+## Why Kula?
 
-Maya has a bike. She wants a film camera. Leo has a camera and needs his amplifier fixed. Sam can inspect the amplifier and needs a monitor. If you have the monitor, the four of you might have a swap.
+Kula takes its name from the [Kula Ring](https://uoamuseums.wordpress.com/2015/12/22/the-kula-ring-and-sir-william-macgregor/), a tradition of gift exchange in the Massim region of Papua New Guinea. Shell necklaces travel clockwise between islands. Shell armbands travel the other way.
 
-Kula finds that route across independent boards in your browser. Each board can check a specific condition, like whether Maya can meet at a public place. Each person still decides whether to participate. Kula uses static HTML, CSS and JavaScript with the [Open Agentic Web runtime](https://github.com/cognizant-ai-labs/agentic-web). The sample network has 60 fictional listings across four boards.
+**In my version, the islands are websites.** A campus move-out board, a neighborhood exchange, a repair café and a tool library each have their own listings and their own agent.
+
+Say you need a bike. Maya has one, but she wants a film camera. You've got a spare monitor. Why should Maya have to want your monitor?
+
+Sam wants it. In return, he can take a look at Leo's broken amp. Leo has the camera Maya wants, and Maya can give you the bike.
+
+With your permission, Kula asks the boards for offers and finds that route in your browser. A board can check whether Maya offers to meet in public. Each person still decides whether to take part. If Maya declines, you can look for another route.
+
+The demo uses 60 fictional listings across four boards. All five sites run on static HTML, CSS and JavaScript with the [Open Agentic Web runtime](https://github.com/cognizant-ai-labs/agentic-web).
 
 ## Live Network
 
