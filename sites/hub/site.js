@@ -2,7 +2,7 @@
 import { COMMUNITY_META } from "./lib/catalog.js";
 import { hubState } from "./hub-state.js";
 import { deriveMeetingDefaults, describeExchange } from "./lib/proposal.js";
-import { initHubApp } from "./hub-app.js";
+import { initHubApp } from "./hub-app.js?v=1dd3aad";
 
 const KEY_TTL_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
 const BYOK_STORE_KEY = "nsweb-byok-profiles-v1";
@@ -138,7 +138,7 @@ export class AssistantMount {
       try { storage = window.localStorage; } catch {}
       const selection = params.get("sample") || "";
       if (selection) {
-        const { sampleSwap } = await import("./demo-selection.js");
+        const { sampleSwap } = await import("./demo-selection.js?v=1dd3aad");
         if (!sampleSwap(selection)) {
           location.replace("./");
           return;

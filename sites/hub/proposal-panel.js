@@ -1,5 +1,5 @@
 // Organizer view. Real invitations and clearly marked role previews share one terms payload.
-import { experimentUrl } from "./demo-selection.js";
+import { experimentUrl } from "./demo-selection.js?v=1dd3aad";
 import { itemLabel, itemIcon } from "./item-icons.js";
 import { clearDemoTickets, demoTicket } from "./demo-ticket.js";
 import { COMMUNITY_META, HUB_USER_ID } from "./lib/catalog.js";

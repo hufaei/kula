@@ -85,9 +85,9 @@ async function showDeclines() {
   const tags = new Map(allCatalogOptions().map(item => [item.tagLabel, item.tag]));
   const invitees = document.querySelector("#invitees");
   const total = queries.length;
-  const intro = document.querySelector("#decline-intro");
+  const intro = document.querySelector("#declines > p");
   const general = intro.textContent;
-  const { sampleSwap } = await import("../demo-selection.js");
+  const { sampleSwap } = await import("../demo-selection.js?v=1dd3aad");
   const { swapQuery } = await import("./swap-query.js");
   const swap = entry.has("sample") ? sampleSwap(entry.get("sample"))
     : entry.get("tour") === "1" ? recording.swap : null;
