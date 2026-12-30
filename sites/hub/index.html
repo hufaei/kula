@@ -23,6 +23,7 @@
     </button>
     <div class="tools">
       <span id="tour-label" hidden>Demo <span>Recorded checks</span></span>
+      <a id="proposal-demo" href="?tour=1" target="_blank" rel="noopener" hidden>Try demo ↗</a>
       <a id="exit-tour" href="./" hidden>Exit demo</a>
       <button id="reset-session-btn" hidden>Start over</button>
       <button id="assistant-toggle" aria-controls="assistant-drawer" aria-expanded="false" data-testid="assistant-toggle">
@@ -152,6 +153,7 @@
     </div>
     <div class="kula-drawer-body">
       <a class="demo-entry" data-try-swap href="?tour=1"><span>Try a full swap</span> <small>No key needed</small></a>
+      <p id="key-required" role="status" hidden></p>
       <p class="model-note">Your AI provider receives chat messages and custom item descriptions. Leave out personal details.</p>
       <div class="kula-key-guard">
         <label class="kula-guard-toggle">

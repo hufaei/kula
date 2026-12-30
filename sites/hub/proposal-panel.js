@@ -1,4 +1,5 @@
 // Organizer view. Real invitations and clearly marked role previews share one terms payload.
+import { experimentUrl } from "./demo-selection.js";
 import { itemLabel, itemIcon } from "./item-icons.js";
 import { clearDemoTickets, demoTicket } from "./demo-ticket.js";
 import { COMMUNITY_META, HUB_USER_ID } from "./lib/catalog.js";
@@ -199,10 +200,8 @@ export function renderProposalPanel(container, state, { previewReply, tour = fal
     if (proposal.serviceTime) ticket.append(el("p", "pass-service", "Separate visit · " + proposal.serviceTime));
     const print = el("button", "kula-btn", "Print / save PDF");
     print.addEventListener("click", () => window.print());
-    const evidence = el("a", "swap-evidence", "How many more people could swap? ↗");
-    const entry = new URLSearchParams({ tour: "1" });
-    if (sample) entry.set("sample", sample);
-    evidence.href = tour ? "experiments/?" + entry : "experiments/";
+    const evidence = el("a", "swap-evidence", "What if someone says no? ↗");
+    evidence.href = experimentUrl(state.youConfig, tour);
     evidence.target = "_blank";
     evidence.rel = "noopener";
     panel.append(ticket, print, evidence);

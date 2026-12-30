@@ -71,7 +71,7 @@ To try a different path, choose an example and select **Try this swap**. The ten
 ### With a live model
 
 1. Open the [Hub](https://kula-hub.pages.dev). Type your own descriptions, pick catalog suggestions or select **Examples → 24-inch monitor → Commuter bike**. Select **Find a swap**. If prompted, configure your provider key, choose **Save and start** and repeat the search.
-2. Review each board request in place. When all four boards reply, this example has two open questions. **What will AI see?** previews them.
+2. Review each board request in place. When all four boards reply, this example has two open questions. **What will each board receive?** previews them.
 3. Select **Ask 2 boards to check**. Fixit Cafe checks the repair and Maple Hall checks the meetup. If both pass, select **Create proposal** and review the route and times. The organizer counts as confirmed.
 4. To play a role in the same browser, open **Demo as Maya** on Maple Hall. Choose **Confirm my part** or **Decline**, then **Record & return to Kula**. The original Hub tab updates. If Maya declined, **Find another route** uses Sam, Nadia and Devon. Review the new checks and create a fresh proposal. Sam’s Saturday repair visit is separate from the proposed Sunday handoff.
 5. Repeat for the remaining participants. The **Kula Handoff Pass** appears when everyone confirms. Choose **New search** and open **Examples** to try the three-person tent swap or the turntable swap with a meetup check.
