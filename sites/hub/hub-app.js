@@ -310,6 +310,14 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     });
   }
 
+  const entryBrand = document.querySelector(".entry-brand .brand");
+  const cornerMark = document.querySelector(".brand.small .wordmark");
+  function wiggleCrab() {
+    if (document.body.dataset.view !== "entry" || entryBrand.classList.contains("wiggle")) return;
+    entryBrand.classList.add("wiggle");
+    setTimeout(() => entryBrand.classList.remove("wiggle"), 600);
+  }
+
   for (const button of document.querySelectorAll(".brand")) {
     button.addEventListener("click", () => document.querySelector("#about").showModal());
   }
@@ -431,6 +439,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     // Keep the editor open until the user has reviewed both sides.
     if (hubState.offersByCommunity.size) editing = true;
     hubState.setYouConfig({ presetId: "custom", [side]: item || { category: "custom", tag: "free_text", text: "" } });
+    if (item) wiggleCrab();
   }
 
   const closeOffer = bindCatalog(offerInput, CATALOG_OPTIONS, () => commitFreeInput("offer", offerInput));
@@ -457,6 +466,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
         rules: { ...preset.rules },
       }, { clearExclusions: true });
       examplesMenu.close();
+      wiggleCrab();
       if (preferences.hidden) mapHeading.focus();
       else primaryCta.focus();
     });
@@ -904,7 +914,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     const lastView = document.body.dataset.view;
     const changedView = lastView !== view;
     const launch = lastView === "entry" && view === "search" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const origins = launch && [document.querySelector(".entry-brand img"), offerInput, wantInput]
+    const origins = launch && [entryBrand.querySelector(".wordmark"), offerInput, wantInput]
       .map(source => source.getBoundingClientRect());
     document.body.dataset.view = view;
     document.body.dataset.stage = state.stage;
@@ -1127,7 +1137,7 @@ export function initHubApp({ getEngine, keyStorage } = {}) {
     });
     if (origins) {
       const [give,, receive] = summary.querySelectorAll(".search-pair span");
-      [document.querySelector(".brand.small img"), give, receive].forEach((target, i) => {
+      [cornerMark, give, receive].forEach((target, i) => {
         if (!target || !origins[i].width) return;
         const dest = target.getBoundingClientRect();
         const x = origins[i].left - dest.left;
